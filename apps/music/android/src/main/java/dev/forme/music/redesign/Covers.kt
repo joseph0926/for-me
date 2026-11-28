@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,7 +51,6 @@ private object ArtworkCache {
     private val none = Any()
 
     fun peek(key: String): ImageBitmap? = cache.get(key) as? ImageBitmap
-    fun known(key: String) = cache.get(key) != null
 
     suspend fun load(context: Context, uri: String, sizePx: Int): ImageBitmap? = withContext(Dispatchers.IO) {
         val key = "$uri@$sizePx"
@@ -98,10 +98,12 @@ private object ArtworkCache {
 private fun rememberArtwork(uri: String, sizePx: Int): ImageBitmap? {
     val context = LocalContext.current
     val key = "$uri@$sizePx"
-    val artwork by produceState(ArtworkCache.peek(key), uri, sizePx) {
-        if (!ArtworkCache.known(key)) value = ArtworkCache.load(context, uri, sizePx)
+    return key(uri, sizePx) {
+        val artwork by produceState(ArtworkCache.peek(key)) {
+            value = ArtworkCache.load(context, uri, sizePx)
+        }
+        artwork
     }
-    return artwork
 }
 
 /**

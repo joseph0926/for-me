@@ -26,12 +26,19 @@ class MusicLibrary(private val context: Context, private val database: MusicData
     /** 지금 재생할 수 있는 곡. 음악 권한이 없으면 직접 추가한 곡만 나온다. */
     suspend fun load(hasAudioPermission: Boolean): List<Track> = withContext(Dispatchers.IO) {
         val stored = if (hasAudioPermission) mediaStoreTracks() else emptyList()
-        val storedUris = stored.mapTo(HashSet()) { it.uri }
-        // 직접 추가한 파일이 음악 목록에도 있으면 같은 곡이 두 번 보이지 않게 음악 목록 쪽만 남긴다.
-        val picked = database.pickedTracks().all()
-            .filter { it.uri !in storedUris && mediaStoreUriOf(it.uri) !in storedUris }
-            .mapNotNull(::readablePickedTrack)
-        stored + picked
+        val merged = stored.associateByTo(LinkedHashMap()) { it.uri }
+        for (record in database.pickedTracks().all()) {
+            val mediaUri = mediaStoreUriOf(record.uri)
+            val key = mediaUri ?: record.uri
+            val existing = merged[key]
+            if (existing != null) {
+                merged[key] = existing.copy(alternateUris = existing.alternateUris + record.uri)
+            } else {
+                val picked = readablePickedTrack(record) ?: continue
+                merged[key] = picked.copy(alternateUris = setOfNotNull(mediaUri))
+            }
+        }
+        merged.values.toList()
     }
 
     /** 파일 선택기에서 고른 곡의 읽기 권한을 앱을 다시 열어도 쓸 수 있게 보관하고 목록에 더한다. */
@@ -113,7 +120,10 @@ class MusicLibrary(private val context: Context, private val database: MusicData
                 val id = documentId.removePrefix("msf:").toLongOrNull() ?: return null
                 ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString()
             } else {
-                MediaStore.getMediaUri(context, uri)?.toString()
+                MediaStore.getMediaUri(context, uri)?.let { media ->
+                    // 파일 표와 오디오 표는 같은 미디어 ID를 쓴다. 보관함 조회에 쓴 주소와 맞춘다.
+                    ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, ContentUris.parseId(media)).toString()
+                }
             }
         } catch (error: Exception) {
             // 권한이 없거나 MediaStore가 모르는 문서면 예외가 온다. 그때는 겹치지 않는 곡으로 본다.

@@ -266,7 +266,7 @@ private fun GroupDetail(
                 onPlay = { viewModel.player.play(members, members.indexOf(track)) },
                 onPlayNext = viewModel.player::playNext,
                 onAddToQueue = viewModel.player::addToQueue,
-                onAddToPlaylist = { onAdd(AddRequest(listOf(it), "")) },
+                onAddToPlaylist = { onAdd(AddRequest(it)) },
             )
         }
     }
@@ -324,7 +324,7 @@ private fun PlaylistDetail(
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    val reorder = rememberReorderState(listState)
+    val reorder = rememberReorderState(listState, keys)
     val shownKeys = reorder.shown(keys)
     val unavailable = lines.count { it.track == null }
     val playableTracks = lines.mapNotNull { it.track }

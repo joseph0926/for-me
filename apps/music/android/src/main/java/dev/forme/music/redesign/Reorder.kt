@@ -28,21 +28,9 @@ class ReorderState(private val listState: LazyListState) {
     private var order by mutableStateOf<List<String>>(emptyList())
     private var startIndex = -1
 
-    /** 손을 뗀 뒤 저장된 순서가 돌아올 때까지 놓은 순서를 보여 준다. 그 사이 순서가 돌아오면 원래 순서로 튀었다 돌아오기 때문이다. */
-    private var sourceAtStart: List<String> = emptyList()
-    private var settled: Pair<List<String>, List<String>>? = null
-
-    /** 화면에 그릴 순서. 끄는 중이거나 놓은 순서가 아직 저장되지 않았으면 그 순서, 아니면 [source] 그대로다. */
-    fun shown(source: List<String>): List<String> {
-        if (draggingKey != null) return order
-        val (sourceAtEnd, dropped) = settled ?: return source
-        // 저장이 끝났거나, 다른 변경으로 저장된 순서가 바뀌었으면 저장된 순서를 따른다.
-        return if (source == sourceAtEnd) dropped else source
-    }
+    fun shown(source: List<String>): List<String> = if (draggingKey == null) source else order
 
     internal fun start(key: String, source: List<String>) {
-        settled = null
-        sourceAtStart = source
         order = source
         startIndex = source.indexOf(key)
         draggingKey = key
@@ -69,16 +57,20 @@ class ReorderState(private val listState: LazyListState) {
         val key = draggingKey ?: return
         val to = order.indexOf(key)
         if (startIndex >= 0 && to >= 0 && to != startIndex) {
-            settled = sourceAtStart to order
             onMove(startIndex, to)
         }
+        cancel()
+    }
+
+    internal fun cancel() {
         draggingKey = null
         dragOffset = 0f
     }
 }
 
 @Composable
-fun rememberReorderState(listState: LazyListState) = remember(listState) { ReorderState(listState) }
+fun rememberReorderState(listState: LazyListState, keys: List<String>) =
+    remember(listState, keys) { ReorderState(listState) }
 
 /** 끌기 손잡이에 붙인다. [source]는 지금 저장된 순서의 key 목록이다. */
 @Composable
@@ -98,7 +90,7 @@ fun Modifier.reorderHandle(
                 state.drag(amount.y)
             },
             onDragEnd = { state.end(latestOnMove) },
-            onDragCancel = { state.end(latestOnMove) },
+            onDragCancel = state::cancel,
         )
     }
 }

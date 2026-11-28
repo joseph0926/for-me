@@ -258,8 +258,8 @@ private fun PlayerBody(state: PlayerUiState) {
 private fun QueueBody(state: PlayerUiState, connection: PlayerConnection) {
     val current = state.current ?: return
     val listState = rememberLazyListState()
-    val reorder = rememberReorderState(listState)
     val upNextKeys = remember(state.queue, state.upNext) { state.upNext.map { "${state.queue[it].uri}@$it" } }
+    val reorder = rememberReorderState(listState, upNextKeys)
     val shownKeys = reorder.shown(upNextKeys)
     val earlier = remember(state.queue, state.upNext, state.currentIndex) {
         state.queue.indices.filter { it != state.currentIndex && it !in state.upNext }

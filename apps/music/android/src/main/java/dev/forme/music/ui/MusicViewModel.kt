@@ -2,6 +2,7 @@ package dev.forme.music.ui
 
 import android.app.Application
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.forme.music.data.MusicDatabase
@@ -10,6 +11,8 @@ import dev.forme.music.data.PlaylistRecord
 import dev.forme.music.data.PlaylistSummary
 import dev.forme.music.data.PlaylistTrackRecord
 import dev.forme.music.data.Track
+import dev.forme.music.data.bySavedUri
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,10 +34,13 @@ sealed interface LibraryState {
 /** 재생 목록의 한 줄. 파일이 사라졌거나 권한이 없으면 [track]이 null이다. */
 data class PlaylistLine(val record: PlaylistTrackRecord, val track: Track?)
 
-class MusicViewModel(application: Application) : AndroidViewModel(application) {
+class MusicViewModel(application: Application, savedState: SavedStateHandle) : AndroidViewModel(application) {
+    val selectionDraft = SelectionDraft(application, savedState)
     private val database = MusicDatabase.get(application)
     private val library = MusicLibrary(application, database)
     private val playlistEdits = Mutex()
+    private var canReadMedia = false
+    private var refreshJob: Job? = null
     private val _messages = Channel<String>(Channel.BUFFERED)
 
     private val _libraryState = MutableStateFlow<LibraryState>(LibraryState.Loading)
@@ -47,24 +53,27 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 화면이 다시 보일 때마다 부른다. 그 사이 곡이 추가되거나 지워졌을 수 있다. */
     fun refresh(hasAudioPermission: Boolean) {
-        viewModelScope.launch {
+        canReadMedia = hasAudioPermission
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _libraryState.value = LibraryState.Loaded(library.load(hasAudioPermission))
         }
     }
 
     fun addPicked(uris: List<Uri>, hasAudioPermission: Boolean) {
         if (uris.isEmpty()) return
+        canReadMedia = hasAudioPermission
         viewModelScope.launch {
             val added = library.addPicked(uris, System.currentTimeMillis())
             if (added < uris.size) _messages.trySend("${uris.size - added}개 파일은 추가하지 못했습니다.")
-            _libraryState.value = LibraryState.Loaded(library.load(hasAudioPermission))
+            refresh(canReadMedia)
         }
     }
 
     fun playlistLines(playlistId: Long): Flow<List<PlaylistTrackRecord>> = database.playlists().tracks(playlistId)
 
     fun linesOf(records: List<PlaylistTrackRecord>, tracks: List<Track>): List<PlaylistLine> {
-        val byUri = tracks.associateBy { it.uri }
+        val byUri = tracks.bySavedUri()
         return records.map { PlaylistLine(it, byUri[it.uri]) }
     }
 
@@ -98,7 +107,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun addAllToPlaylist(playlist: PlaylistRecord, tracks: List<Track>) = editPlaylist(playlist.id) { current ->
         val existing = current.mapTo(HashSet()) { it.first }
-        val added = tracks.distinctBy { it.uri }.filter { it.uri !in existing }
+        val added = tracks.distinctBy { it.uri }.filter { it.uri !in existing && it.alternateUris.none(existing::contains) }
         val skipped = tracks.size - added.size
         _messages.trySend(
             when {
@@ -143,6 +152,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
+        selectionDraft.clear()
         player.release()
     }
 }

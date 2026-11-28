@@ -17,6 +17,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import dev.forme.music.data.Track
 import dev.forme.music.playback.PlaybackService
 import dev.forme.music.playback.toMediaItem
+import dev.forme.music.playback.forNextPlayback
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,11 +97,7 @@ class PlayerConnection(private val context: Context, private val onMessage: (Str
         it.play()
     }
 
-    fun playNext(track: Track) = send {
-        val at = if (it.mediaItemCount == 0) 0 else it.currentMediaItemIndex + 1
-        it.addMediaItem(at, track.toMediaItem())
-        if (it.mediaItemCount == 1) it.prepare()
-    }
+    fun playNext(track: Track) = playNext(listOf(track))
 
     fun addToQueue(track: Track) = send {
         it.addMediaItem(track.toMediaItem())
@@ -109,10 +106,7 @@ class PlayerConnection(private val context: Context, private val onMessage: (Str
 
     /** [tracks]를 지금 곡 바로 뒤에 그 순서대로 넣는다. */
     fun playNext(tracks: List<Track>) = send {
-        val wasEmpty = it.mediaItemCount == 0
-        val at = if (wasEmpty) 0 else it.currentMediaItemIndex + 1
-        it.addMediaItems(at, tracks.map(Track::toMediaItem))
-        if (wasEmpty) it.prepare()
+        if (tracks.isNotEmpty()) it.addMediaItems(tracks.map { track -> track.toMediaItem().forNextPlayback() })
     }
 
     fun addToQueue(tracks: List<Track>) = send {

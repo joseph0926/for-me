@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.forme.music.R
 import dev.forme.music.data.GroupKind
 import dev.forme.music.data.Track
+import dev.forme.music.data.bySavedUri
 import dev.forme.music.ui.AudioAccess
 import dev.forme.music.ui.LibraryState
 import dev.forme.music.ui.MusicViewModel
@@ -84,19 +85,15 @@ sealed interface Page {
     }
 }
 
-/** 글자 목록을 화면 회전과 프로세스 재시작 너머로 보관한다. null이면 보관하지 않아 처음 값(null)으로 돌아온다. */
-private val stringListSaver = Saver<List<String>?, ArrayList<String>>(
-    save = { list -> list?.let(::ArrayList) },
-    restore = { it },
-)
-
 private val pageStackSaver = Saver<List<String>, ArrayList<String>>(
     save = { ArrayList(it) },
     restore = { it },
 )
 
 /** 여러 곡 담기 창에 넘기는 곡과, 새 재생 목록을 만들 때 미리 넣어 둘 이름. */
-data class AddRequest(val tracks: List<Track>, val suggestedName: String)
+data class AddRequest(val tracks: List<Track>, val suggestedName: String = "", val allowDuplicates: Boolean = false) {
+    constructor(track: Track) : this(listOf(track), allowDuplicates = true)
+}
 
 /**
  * 재설계 화면의 뿌리. 탭은 곡과 보관함 둘이고, 하단에는 미니 플레이어와 탭이 붙는다.
@@ -118,7 +115,7 @@ fun RedesignApp(
     var pageStack by rememberSaveable(stateSaver = pageStackSaver) { mutableStateOf(listOf(Page.Home.encode())) }
     var playerView by rememberSaveable { mutableStateOf(PlayerView.CLOSED) }
     // 고른 곡의 주소. 고른 순서대로 담기므로 집합이 아니라 목록이다. null이면 고르는 중이 아니다.
-    var selection by rememberSaveable(stateSaver = stringListSaver) { mutableStateOf<List<String>?>(null) }
+    var selection by viewModel.selectionDraft::uris
     var addRequest by remember { mutableStateOf<AddRequest?>(null) }
 
     LaunchedEffect(viewModel) {
@@ -126,7 +123,7 @@ fun RedesignApp(
     }
 
     val tracks = (libraryState as? LibraryState.Loaded)?.tracks.orEmpty()
-    val tracksByUri = remember(tracks) { tracks.associateBy { it.uri } }
+    val tracksByUri = remember(tracks) { tracks.bySavedUri() }
     val hasQueue = playerState.queue.isNotEmpty()
     // 대기열을 모두 지우면 재생 화면을 닫는다.
     val shownPlayerView = if (hasQueue) playerView else PlayerView.CLOSED
@@ -151,7 +148,8 @@ fun RedesignApp(
         },
         onSelectAll = { uris ->
             val current = selection.orEmpty()
-            selection = if (uris.all { it in current }) current - uris.toSet() else current + uris.filter { it !in current }
+            val selected = current.toHashSet()
+            selection = if (uris.all(selected::contains)) current - uris.toSet() else current + uris.filterNot(selected::contains)
         },
         onClear = { selection = null },
     )
@@ -175,7 +173,7 @@ fun RedesignApp(
                         onPlay = viewModel.player::play,
                         onPlayNext = viewModel.player::playNext,
                         onAddToQueue = viewModel.player::addToQueue,
-                        onAddToPlaylist = { addRequest = AddRequest(listOf(it), "") },
+                        onAddToPlaylist = { addRequest = AddRequest(it) },
                     )
                     Tab.LIBRARY -> AnimatedContent(
                         targetState = pageStack.size to page,
@@ -263,7 +261,11 @@ fun RedesignApp(
             request = request,
             playlists = playlists,
             onAdd = { playlist ->
-                if (request.tracks.size == 1) viewModel.addToPlaylist(playlist, request.tracks[0]) else viewModel.addAllToPlaylist(playlist, request.tracks)
+                if (request.allowDuplicates) {
+                    viewModel.addToPlaylist(playlist, request.tracks.single())
+                } else {
+                    viewModel.addAllToPlaylist(playlist, request.tracks)
+                }
                 addRequest = null
                 selection = null
             },
@@ -288,7 +290,8 @@ class SelectionHandle(
     val onClear: () -> Unit,
 ) {
     val active: Boolean get() = selected != null
-    fun isSelected(uri: String) = selected?.contains(uri) == true
+    private val selectedUris = selected?.toHashSet().orEmpty()
+    fun isSelected(uri: String) = uri in selectedUris
 }
 
 /** 고르는 동안 목록 맨 위에 두는 줄: 닫기, 고른 수, 보이는 곡 모두 고르기. */

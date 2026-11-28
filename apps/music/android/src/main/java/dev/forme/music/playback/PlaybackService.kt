@@ -20,6 +20,8 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.forme.music.MainActivity
 import dev.forme.music.data.MusicDatabase
+import dev.forme.music.data.QueueItemRecord
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -37,6 +39,7 @@ class PlaybackService : MediaSessionService() {
 
     /** 저장된 대기열을 되살리기 전에는 저장하지 않는다. 비어 있는 재생기 상태로 기록을 덮어쓰지 않기 위해서다. */
     private var restored = false
+    private var queueChangedDuringRestore = false
 
     /** 재생하지 못한 곡을 연달아 건너뛴 횟수. 대기열 전체가 재생되지 않을 때 끝없이 넘기지 않게 한다. */
     private var consecutiveErrors = 0
@@ -59,7 +62,7 @@ class PlaybackService : MediaSessionService() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, player)
+        session = MediaSession.Builder(this, QueuePlayer(player))
             .setCallback(SessionCallback)
             .setSessionActivity(openApp)
             .build()
@@ -91,27 +94,34 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
-    private suspend fun restoreQueue(player: Player) {
+    private suspend fun restoreQueue(player: ExoPlayer) {
         val saved = try {
             queueStore.restore()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             // 기록을 읽지 못해도 재생은 할 수 있게 둔다. 기록은 지우지 않는다.
             Log.e(TAG, "대기열 복원 실패", error)
             null
         }
         // 복원을 기다리는 동안 사용자가 이미 곡을 골랐다면 그 선택을 남긴다.
-        if (saved != null && player.mediaItemCount == 0) {
+        val userChangedQueue = queueChangedDuringRestore
+        if (saved != null && !userChangedQueue) {
             player.shuffleModeEnabled = saved.shuffle
             player.repeatMode = saved.repeatMode
             player.setMediaItems(saved.items.map { it.toMediaItem() }, saved.currentIndex, saved.positionMs)
+            val order = saved.items.sortedBy { it.shufflePosition }
+            if (order.indices.all { order[it].shufflePosition == it }) {
+                player.applyShuffleIndices(order.map { it.position })
+            }
             player.prepare()
         }
         restored = true
-        if (player.mediaItemCount > 0 && saved == null) saveQueue(player)
+        if (userChangedQueue) saveQueue(player)
     }
 
-    private fun snapshotOf(player: Player) = QueueSnapshot(
-        items = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).toQueueItem(it) },
+    private fun snapshotOf(player: Player, items: List<QueueItemRecord> = emptyList()) = QueueSnapshot(
+        items = items,
         currentIndex = player.currentMediaItemIndex,
         positionMs = player.currentPosition,
         shuffle = player.shuffleModeEnabled,
@@ -119,7 +129,17 @@ class PlaybackService : MediaSessionService() {
     )
 
     private fun saveQueue(player: Player) {
-        if (restored) queueStore.saveQueue(snapshotOf(player))
+        if (!restored) {
+            queueChangedDuringRestore = true
+            return
+        }
+        val order = player.currentTimeline.shuffleIndices()
+        val ranks = IntArray(order.size)
+        order.forEachIndexed { rank, index -> ranks[index] = rank }
+        val items = ranks.indices.map { index ->
+            player.getMediaItemAt(index).toQueueItem(index).copy(shufflePosition = ranks[index])
+        }
+        queueStore.saveQueue(snapshotOf(player, items))
     }
 
     private fun savePosition(player: Player) {

@@ -1,6 +1,7 @@
 package dev.forme.music.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -63,6 +64,7 @@ data class QueueItemRecord(
     val uri: String,
     val name: String,
     val tagTitle: String?,
+    val shufflePosition: Int? = null,
 )
 
 /** 대기열에서 재생하던 곡과 위치. 한 줄만 둔다. */
@@ -157,7 +159,8 @@ interface QueueDao {
         QueueItemRecord::class,
         PlaybackStateRecord::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
     exportSchema = true,
 )
 abstract class MusicDatabase : RoomDatabase() {
