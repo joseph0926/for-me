@@ -2,6 +2,7 @@ package dev.forme.gallery.library
 
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.TextStyle
 import java.util.Locale
 
 /**
@@ -17,6 +18,10 @@ class Labels(private val today: LocalDate) {
         if (date.year == today.year) "${date.monthValue}월" else "${date.year}년 ${date.monthValue}월"
 
     fun year(date: LocalDate): String = "${date.year}년"
+
+    /** 사진 정보의 날짜: "2026년 11월 28일 토요일". 올해여도 연도를 쓴다. */
+    fun fullDay(date: LocalDate): String =
+        "${date.year}년 ${date.monthValue}월 ${date.dayOfMonth}일 ${date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.KOREAN)}"
 
     companion object {
         /** "사진 1,234장, 동영상 2개". 0인 형식은 뺀다. */
@@ -43,6 +48,29 @@ class Labels(private val today: LocalDate) {
                 String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds)
             } else {
                 String.format(Locale.ROOT, "%d:%02d", minutes, seconds)
+            }
+        }
+
+        /** 파일 크기: 1MB 미만은 "580KB", 그 이상은 "2.3MB". 1MB는 1,000,000바이트다(휴대폰 설정의 저장공간 표기와 같은 단위). */
+        fun fileSize(bytes: Long): String {
+            val safe = bytes.coerceAtLeast(0)
+            return if (safe < 1_000_000) {
+                "${(safe + 500) / 1000}KB"
+            } else {
+                String.format(Locale.ROOT, "%.1fMB", safe / 1_000_000.0)
+            }
+        }
+
+        /** 사진 정보의 형식 배지: "JPEG", "HEIF", "MP4". 형식을 모르면 파일 확장자를 대문자로 쓴다. */
+        fun formatName(mimeType: String, displayName: String): String {
+            val subtype = mimeType.substringAfter('/', "").lowercase(Locale.ROOT)
+            return when (subtype) {
+                "jpeg" -> "JPEG"
+                "heic", "heif" -> "HEIF"
+                "quicktime" -> "MOV"
+                "x-matroska" -> "MKV"
+                "" -> displayName.substringAfterLast('.', "").uppercase(Locale.ROOT)
+                else -> subtype.uppercase(Locale.ROOT)
             }
         }
 

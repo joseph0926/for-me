@@ -1,10 +1,11 @@
 // 앱 버전은 시맨틱 버전 하나만 고친다. 올리는 규칙은 README의 버전 절을 따른다.
-val appVersion = "0.1.0"
+val appVersion = "0.4.0"
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -39,6 +40,9 @@ android {
 
 kotlin { jvmToolchain(17) }
 
+// 앱 앨범 저장 구조를 남긴다. 구조를 바꿀 때 기존 앨범을 옮기는 변환을 이 기록과 함께 검사한다.
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
 /**
  * Android는 versionCode가 커져야 업데이트로 설치하므로 주 * 10000 + 부 * 100 + 수로 계산한다.
  * 부와 수가 100 이상이면 다음 자리와 겹쳐 순서가 틀어지므로 빌드를 멈춘다.
@@ -59,6 +63,15 @@ dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
+    // 사진 보기의 확대와 큰 사진 나눠 읽기. Coil 없이 content 주소를 직접 읽는다(2026-11-28 사용자 결정 "Telephoto만").
+    implementation("me.saket.telephoto:zoomable:0.19.0")
+    implementation("me.saket.telephoto:sub-sampling-image:0.19.0")
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    // 앱에서 만든 앨범(2026-11-28 사용자 결정 "Room")
+    implementation("androidx.room:room-runtime:2.8.4")
+    ksp("androidx.room:room-compiler:2.8.4")
+    // 사진 정보의 촬영 기기와 노출. Telephoto가 이미 같은 버전을 가져오며, 직접 쓰므로 밝혀 둔다.
+    implementation("androidx.exifinterface:exifinterface:1.4.1")
 
     testImplementation("junit:junit:4.13.2")
 }
