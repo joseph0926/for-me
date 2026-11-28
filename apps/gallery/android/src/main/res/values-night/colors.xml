@@ -1,0 +1,5 @@
+<resources>
+    <!-- 어두운 화면의 바탕색(낱장 styles.css의 prefers-color-scheme: dark). 앱을 켤 때 첫 화면 전에도 같은 바탕이 보인다.
+         강조색(gallery_accent)은 런처 아이콘이 쓰므로 어두운 화면에서도 바꾸지 않는다. -->
+    <color name="gallery_background">#FF0E0E0F</color>
+</resources>

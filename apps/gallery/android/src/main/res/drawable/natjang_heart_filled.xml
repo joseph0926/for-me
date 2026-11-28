@@ -1,0 +1,9 @@
+<!-- 화면 레퍼런스 "낱장"(apps/today-ref/works/2026-11-28-gallery-app/src/components/Icon.tsx)의 선 아이콘 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:autoMirrored="false"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.75" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#FFFFFFFF" android:pathData="M12,19.5s-7.5,-4.4 -7.5,-9.6A4.1,4.1 0,0 1,12 7.6a4.1,4.1 0,0 1,7.5 2.3c0,5.2 -7.5,9.6 -7.5,9.6Z" />
+</vector>
