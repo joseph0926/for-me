@@ -58,7 +58,13 @@ fun SongsScreen(
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item {
-            ScreenTitle("곡", if (libraryState is LibraryState.Loaded) "${all.size}곡" else null)
+            Row(
+                Modifier.fillMaxWidth().padding(end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ScreenTitle("곡", if (libraryState is LibraryState.Loaded) "${all.size}곡" else null, Modifier.weight(1f))
+                TrackfoldLogo()
+            }
         }
         if (audioAccess != AudioAccess.GRANTED) {
             item { AudioAccessNotice(audioAccess, onRequestAudio) }

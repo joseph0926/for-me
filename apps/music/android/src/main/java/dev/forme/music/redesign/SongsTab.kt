@@ -25,6 +25,7 @@ import dev.forme.music.data.Track
 import dev.forme.music.data.TrackOrder
 import dev.forme.music.data.matching
 import dev.forme.music.data.sortedFor
+import dev.forme.music.ui.TrackfoldLogo
 import dev.forme.music.ui.AudioAccess
 import dev.forme.music.ui.LibraryState
 
@@ -53,7 +54,7 @@ fun SongsTab(
             if (selection.active) {
                 SelectionHeader(selection, shownUris)
             } else {
-                ScreenHeader("곡", if (libraryState is LibraryState.Loaded) "${all.size}곡" else null)
+                ScreenHeader("곡", if (libraryState is LibraryState.Loaded) "${all.size}곡" else null) { TrackfoldLogo() }
             }
         }
         if (audioAccess != AudioAccess.GRANTED) {
