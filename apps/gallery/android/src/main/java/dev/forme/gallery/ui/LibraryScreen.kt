@@ -1,6 +1,13 @@
 package dev.forme.gallery.ui
 
-import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,18 +15,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -28,16 +31,13 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,323 +45,297 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.forme.gallery.GalleryViewModel
-import dev.forme.gallery.LibraryState
 import dev.forme.gallery.MediaAccess
 import dev.forme.gallery.R
 import dev.forme.gallery.library.Labels
 import dev.forme.gallery.library.Library
 import dev.forme.gallery.library.LibraryRow
 import dev.forme.gallery.library.LibraryUnit
-import dev.forme.gallery.library.MediaItem
-import dev.forme.gallery.library.MediaKind
 import dev.forme.gallery.library.drillDown
-import dev.forme.gallery.library.libraryRows
 import dev.forme.gallery.library.rowIndexOf
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+
+/** 보관함의 고르기 이름. 사진 보기에서 넘길 목록 이름이기도 하다. */
+const val LIBRARY_SCOPE = "library"
 
 /**
- * 보관함. 연, 월, 일, 전체 네 단위로 같은 사진을 다르게 묶는다(화면 레퍼런스 "낱장"의 Library.tsx).
- * 추억 줄과 장소 이름은 첫 버전에서 뺐다(docs/scope.md#첫-버전).
+ * 보관함. 연, 월, 일, 전체 네 단위로 같은 사진을 다르게 묶는다(오늘의레퍼런스 "낱장"의 Library.tsx).
+ * 추억 줄과 장소 이름은 첫 버전에서 뺐다(docs/scope.md#첫-버전). 단위([unit])는 사진 보기가 같은 순서로 넘기도록 위에서 갖는다.
  */
 @Composable
-fun LibraryScreen(
-    viewModel: GalleryViewModel,
+fun LibraryTab(
+    library: Library?,
     access: MediaAccess,
     canAskAccess: Boolean,
     onRequestAccess: () -> Unit,
+    unit: LibraryUnit,
+    onUnitChange: (LibraryUnit) -> Unit,
+    rows: List<LibraryRow>,
+    ui: GalleryUi,
 ) {
-    val state by viewModel.library.collectAsStateWithLifecycle()
-    val library = (state as? LibraryState.Loaded)?.library
-    Box(Modifier.fillMaxSize().background(GalleryColors.Surface)) {
-        when {
-            access == MediaAccess.NONE -> Column {
-                LibraryHeader(subtitle = null)
-                if (canAskAccess) {
-                    Message("기기의 사진과 동영상을 날짜별로 보려면 접근을 허용해 주세요.", "허용하기", onRequestAccess)
-                } else {
-                    Message("사진과 동영상 접근이 꺼져 있습니다. 설정의 권한에서 허용해 주세요.", "설정 열기", onRequestAccess)
-                }
+    when {
+        access == MediaAccess.NONE -> Column {
+            ScreenHeader("보관함")
+            if (canAskAccess) {
+                EmptyState(R.drawable.natjang_library, "기기의 사진과 동영상을 날짜별로 보려면 접근을 허용해 주세요.", "허용하기", onRequestAccess)
+            } else {
+                EmptyState(R.drawable.natjang_library, "사진과 동영상 접근이 꺼져 있습니다. 설정의 권한에서 허용해 주세요.", "설정 열기", onRequestAccess)
             }
-            // 처음 읽는 동안은 머리줄만 둔다. 빈 보관함 안내가 잠깐 보였다 사라지지 않게 하기 위해서다.
-            library == null -> LibraryHeader(subtitle = null)
-            else -> LibraryContent(library, access, viewModel.thumbnails, onRequestAccess)
         }
+        // 처음 읽는 동안은 머리줄만 둔다. 빈 보관함 안내가 잠깐 보였다 사라지지 않게 하기 위해서다.
+        library == null -> ScreenHeader("보관함")
+        else -> LibraryContent(library, access, onRequestAccess, unit, onUnitChange, rows, ui)
     }
 }
 
 @Composable
-private fun LibraryContent(library: Library, access: MediaAccess, thumbnails: ThumbnailLoader, onRequestAccess: () -> Unit) {
-    var unit by rememberSaveable { mutableStateOf(LibraryUnit.DAY) }
+private fun LibraryContent(
+    library: Library,
+    access: MediaAccess,
+    onRequestAccess: () -> Unit,
+    unit: LibraryUnit,
+    onUnitChange: (LibraryUnit) -> Unit,
+    rows: List<LibraryRow>,
+    ui: GalleryUi,
+) {
     // 카드를 눌러 단위를 바꿀 때 새 단위에서 처음 보여 줄 묶음
     var anchor by remember { mutableStateOf<String?>(null) }
-    val rows = remember(library, unit) { libraryRows(library, unit) }
-    val labels = remember(library) { Labels(LocalDate.now()) }
-    val zone = remember(library) { ZoneId.systemDefault() }
     val widthPx = LocalWindowInfo.current.containerSize.width.coerceAtLeast(1)
+    val selecting = ui.selection?.scope == LIBRARY_SCOPE
+    // 월과 연 카드에는 고를 칸이 없으므로 일과 전체 단위에서만 고른다(Library.tsx의 canSelect).
+    val canSelect = library.items.isNotEmpty() && (unit == LibraryUnit.DAY || unit == LibraryUnit.ALL)
 
     fun switchTo(next: LibraryUnit, groupKey: String?) {
         anchor = groupKey
-        unit = next
+        onUnitChange(next)
     }
 
     Box(Modifier.fillMaxSize()) {
-        // 단위마다 새 스크롤 상태를 만들어, 바꾼 단위의 맨 위나 고른 묶음에서 시작한다.
-        key(unit) {
-            val gridState = rememberLazyGridState(
-                initialFirstVisibleItemIndex = if (anchor == null) 0 else HEADER_ROWS + rowIndexOf(rows, anchor),
+        Column(Modifier.fillMaxSize()) {
+            ScreenHeader(
+                title = "보관함",
+                subtitle = Labels.count(library.photoCount, library.videoCount),
+                selecting = ui.selectionHeader(LIBRARY_SCOPE),
+                onSelect = if (canSelect) ({ ui.startSelection(LIBRARY_SCOPE, null) }) else null,
             )
-            val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                state = gridState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = bottomInset + 88.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-                    Column {
-                        LibraryHeader(subtitle = Labels.count(library.photoCount, library.videoCount))
+            // 단위마다 새 스크롤 상태를 만들어, 바꾼 단위의 맨 위나 고른 묶음에서 시작한다.
+            key(unit) {
+                val gridState = rememberLazyGridState(
+                    initialFirstVisibleItemIndex = if (anchor == null) 0 else LEADING_ROWS + rowIndexOf(rows, anchor),
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    state = gridState,
+                    modifier = Modifier.fillMaxSize(),
+                    // 떠 있는 단위 전환에 마지막 줄이 가리지 않게 한다(완성작의 pb-28).
+                    contentPadding = PaddingValues(bottom = 112.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    item(key = "lead", span = { GridItemSpan(maxLineSpan) }) {
                         if (access == MediaAccess.PARTIAL) PartialAccessBar(onRequestAccess)
                     }
-                }
-                if (rows.isEmpty()) {
-                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                        if (access == MediaAccess.PARTIAL) {
-                            Message("고른 사진과 동영상이 없습니다.", null, null)
-                        } else {
-                            Message("사진을 찍으면 여기에 날짜별로 모입니다.", null, null)
+                    if (rows.isEmpty()) {
+                        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                            if (access == MediaAccess.PARTIAL) {
+                                EmptyState(R.drawable.natjang_library, "고른 사진과 동영상이 없습니다.")
+                            } else {
+                                EmptyState(R.drawable.natjang_library, "사진을 찍으면 여기에 날짜별로 모입니다")
+                            }
                         }
                     }
-                }
-                itemsIndexed(
-                    rows,
-                    key = { _, row -> row.key },
-                    span = { _, row -> if (row is LibraryRow.Tile) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
-                    contentType = { _, row -> row::class },
-                ) { index, row ->
-                    when (row) {
-                        is LibraryRow.Tile -> MediaTile(row.item, labels, zone, thumbnails, widthPx / 3)
-                        is LibraryRow.DayHero -> DayHero(row, labels, zone, thumbnails, widthPx, first = index == 0)
-                        is LibraryRow.Card -> GroupCard(row, labels, thumbnails, widthPx) {
-                            val (next, groupKey) = drillDown(row)
-                            switchTo(next, groupKey)
+                    itemsIndexed(
+                        rows,
+                        key = { _, row -> row.key },
+                        span = { _, row -> if (row is LibraryRow.Tile) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
+                        contentType = { _, row -> row::class },
+                    ) { index, row ->
+                        when (row) {
+                            is LibraryRow.Tile -> GridTile(row.item, LIBRARY_SCOPE, LIBRARY_SCOPE, ui, widthPx / 3, Modifier.aspectRatio(1f))
+                            is LibraryRow.DayHero -> DayHero(row, ui, widthPx, first = index == 0, selecting = selecting)
+                            is LibraryRow.Card -> GroupCard(row, ui, widthPx, first = index == 0) {
+                                val (next, groupKey) = drillDown(row)
+                                switchTo(next, groupKey)
+                            }
                         }
                     }
                 }
             }
         }
-        if (library.items.isNotEmpty()) {
-            UnitSwitcher(
-                current = unit,
-                onSelect = { switchTo(it, null) },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 12.dp),
-            )
+        // 첫 화면에서는 단위 전환을 바로 보이고, 고르기를 시작하고 끝낼 때만 나가고 들어온다.
+        AnimatedVisibility(
+            visible = library.items.isNotEmpty() && !selecting,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 12.dp),
+            enter = fadeIn(tween(NatjangMotion.QUICK_MILLIS)) + slideInVertically(tween(NatjangMotion.QUICK_MILLIS)) { it / 4 },
+            exit = fadeOut(tween(NatjangMotion.QUICK_MILLIS)) + slideOutVertically(tween(NatjangMotion.QUICK_MILLIS)) { it / 4 },
+        ) {
+            UnitSwitcher(current = unit, onSelect = { switchTo(it, null) })
         }
     }
 }
 
-/** 격자 맨 앞의 머리줄 수. 카드에서 내려갈 때 줄 번호를 맞추는 데 쓴다. */
-private const val HEADER_ROWS = 1
+/** 격자 맨 앞의 줄 수(부분 허용 안내 자리). 카드에서 내려갈 때 줄 번호를 맞추는 데 쓴다. */
+private const val LEADING_ROWS = 1
 
-@Composable
-private fun LibraryHeader(subtitle: String?) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
-    ) {
-        Text("보관함", fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.025).em, color = GalleryColors.Ink)
-        if (subtitle != null) Text(subtitle, fontSize = 13.sp, color = GalleryColors.Muted)
-    }
-}
-
-/** 부분 허용일 때 머리줄 아래에 두는 안내. 누르면 시스템 창에서 사진을 더 고르거나 모두 허용할 수 있다. */
+/** 부분 허용일 때 격자 위에 두는 안내. 누르면 시스템 창에서 사진을 더 고르거나 모두 허용할 수 있다. */
 @Composable
 private fun PartialAccessBar(onRequestAccess: () -> Unit) {
     Row(
         Modifier
             .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
             .fillMaxWidth()
-            .background(GalleryColors.Raised, WorkShape)
+            .background(Natjang.colors.raised, Natjang.shape)
             .padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("고른 사진과 동영상만 보입니다.", Modifier.weight(1f), fontSize = 14.sp, color = GalleryColors.Muted)
-        TextButton(onClick = onRequestAccess) { Text("더 고르기", fontWeight = FontWeight.SemiBold) }
-    }
-}
-
-/** 빈 상태와 권한 안내: 할 일을 먼저 말하는 한 줄과 필요하면 단추 하나. */
-@Composable
-private fun Message(text: String, action: String?, onAction: (() -> Unit)?) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 32.dp, end = 32.dp, top = 80.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text, fontSize = 15.sp, lineHeight = 23.sp, color = GalleryColors.Muted, textAlign = TextAlign.Center)
-        if (action != null && onAction != null) {
-            Button(onClick = onAction, modifier = Modifier.padding(top = 16.dp), shape = WorkShape) {
-                Text(action, fontWeight = FontWeight.SemiBold)
-            }
+        Text("고른 사진과 동영상만 보입니다.", Modifier.weight(1f), style = NatjangType.bar, color = Natjang.colors.muted)
+        Box(
+            Modifier
+                .heightIn(min = 44.dp)
+                .clip(Natjang.shape)
+                .clickable(role = Role.Button, onClick = onRequestAccess)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("더 고르기", style = NatjangType.action.copy(fontSize = NatjangType.bar.fontSize), color = Natjang.colors.accent)
         }
     }
 }
 
-private val OnPhoto = TextStyle(color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.35f), blurRadius = 6f))
-
-private fun accessibleLabel(item: MediaItem, labels: Labels, zone: ZoneId): String {
-    val taken = Instant.ofEpochMilli(item.takenAtMillis).atZone(zone)
-    val kind = if (item.kind == MediaKind.VIDEO) "동영상" else "사진"
-    return "$kind, ${labels.day(taken.toLocalDate())} ${Labels.time(taken.toLocalTime())}"
-}
-
+/**
+ * 일 단위에서 하루의 첫 사진을 화면 폭으로 크게 두고 그 위에 날짜를 얹는다. 장소 줄은 장소 이름 기능을 뺐으므로 없다.
+ * 고르는 중에는 칸 왼쪽 위에 동그라미가 생기므로 날짜를 그만큼 비켜 둔다(Library.tsx의 titleLeft).
+ */
 @Composable
-private fun MediaTile(item: MediaItem, labels: Labels, zone: ZoneId, thumbnails: ThumbnailLoader, sizePx: Int) {
-    Box(
-        Modifier
-            .aspectRatio(1f)
-            .semantics { contentDescription = accessibleLabel(item, labels, zone) },
-    ) {
-        MediaThumbnail(item, thumbnails, sizePx, Modifier.fillMaxSize())
-        if (item.kind == MediaKind.VIDEO) {
-            Row(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(Labels.duration(item.durationMillis), style = OnPhoto, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Image(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(12.dp))
-            }
-        }
-    }
-}
-
-/** 일 단위에서 하루의 첫 사진을 화면 폭으로 크게 두고 그 위에 날짜를 얹는다. */
-@Composable
-private fun DayHero(row: LibraryRow.DayHero, labels: Labels, zone: ZoneId, thumbnails: ThumbnailLoader, sizePx: Int, first: Boolean) {
-    Box(
+private fun DayHero(row: LibraryRow.DayHero, ui: GalleryUi, sizePx: Int, first: Boolean, selecting: Boolean) {
+    val titleStart by animateDpAsState(
+        if (selecting) 40.dp else 16.dp,
+        tween(NatjangMotion.THUMB_MILLIS, easing = NatjangMotion.settle),
+        label = "hero-title",
+    )
+    // 하루 묶음 사이 12dp(완성작의 gap-3). 격자 간격 2dp에 10dp를 더한다.
+    GridTile(
+        row.item,
+        LIBRARY_SCOPE,
+        LIBRARY_SCOPE,
+        ui,
+        sizePx,
         Modifier
             .padding(top = if (first) 0.dp else 10.dp)
             .fillMaxWidth()
-            .aspectRatio(4f / 3f)
-            .semantics { contentDescription = accessibleLabel(row.item, labels, zone) },
+            .aspectRatio(4f / 3f),
     ) {
-        MediaThumbnail(row.item, thumbnails, sizePx, Modifier.fillMaxSize())
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(96.dp)
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
         )
-        Text(
-            labels.day(row.group.date),
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp),
-            style = OnPhoto,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.02).em,
-        )
+        Text(ui.labels.day(row.group.date), Modifier.padding(start = titleStart, top = 12.dp), style = NatjangType.heroTitle)
     }
 }
 
 /** 월과 연 카드: 대표 사진 한 장에 제목과 개수를 얹는다. 누르면 한 단계 아래 단위로 내려간다. */
 @Composable
-private fun GroupCard(row: LibraryRow.Card, labels: Labels, thumbnails: ThumbnailLoader, sizePx: Int, onOpen: () -> Unit) {
+private fun GroupCard(row: LibraryRow.Card, ui: GalleryUi, sizePx: Int, first: Boolean, onOpen: () -> Unit) {
     val large = row.unit == LibraryUnit.YEAR
-    val title = if (large) labels.year(row.group.date) else labels.month(row.group.date)
-    Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
+    val title = if (large) ui.labels.year(row.group.date) else ui.labels.month(row.group.date)
+    Box(Modifier.padding(start = 16.dp, end = 16.dp, top = if (first) 0.dp else 10.dp)) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(if (large) 4f / 5f else 3f / 2f)
-                .clip(WorkShape)
+                .clip(Natjang.shape)
                 .clickable(onClickLabel = "$title 열기", onClick = onOpen),
         ) {
-            MediaThumbnail(row.cover, thumbnails, sizePx, Modifier.fillMaxSize())
+            MediaThumbnail(row.cover, ui.thumbnails, sizePx, Modifier.fillMaxSize(), background = Natjang.colors.sunken)
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
                             0f to Color.Black.copy(alpha = 0.5f),
-                            0.45f to Color.Transparent,
+                            0.5f to Color.Transparent,
                             1f to Color.Black.copy(alpha = 0.4f),
                         ),
                     ),
             )
-            Text(
-                title,
-                modifier = Modifier.padding(start = 16.dp, top = 14.dp),
-                style = OnPhoto,
-                fontSize = if (large) 40.sp else 26.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.025).em,
-            )
+            Text(title, Modifier.padding(start = 16.dp, top = 14.dp), style = if (large) NatjangType.cardTitleLarge else NatjangType.cardTitle)
             Text(
                 Labels.count(row.group.items),
-                modifier = Modifier
+                Modifier
                     .align(Alignment.BottomStart)
                     .padding(start = 16.dp, bottom = 12.dp),
-                style = OnPhoto,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = NatjangType.photoCount,
             )
         }
     }
 }
 
-/** 아래에 떠 있는 연, 월, 일, 전체 전환. 고른 칸은 강조색으로 채운다. */
+/** 단위 전환 칸 하나의 크기(완성작의 h-8 min-w-[52px] px-3) */
+private val UnitHeight = 32.dp
+private val UnitMinWidth = 52.dp
+
+/**
+ * 아래에 떠 있는 연, 월, 일, 전체 전환. 고른 칸 표시는 하나의 상자가 옆 칸까지 미끄러지고(200ms),
+ * 글자색도 같은 곡선으로 바뀐다(Library.tsx의 unit-thumb).
+ */
 @Composable
 private fun UnitSwitcher(current: LibraryUnit, onSelect: (LibraryUnit) -> Unit, modifier: Modifier = Modifier) {
-    Row(
+    val density = LocalDensity.current
+    // 칸마다 놓인 자리. 처음 그려질 때 알게 되므로 그 전에는 표시를 두지 않는다.
+    val slots = remember { mutableStateMapOf<LibraryUnit, Pair<Dp, Dp>>() }
+    val target = slots[current]
+    val thumbStart by animateDpAsState(target?.first ?: 0.dp, tween(NatjangMotion.THUMB_MILLIS, easing = NatjangMotion.settle), label = "unit-thumb-start")
+    val thumbWidth by animateDpAsState(target?.second ?: 0.dp, tween(NatjangMotion.THUMB_MILLIS, easing = NatjangMotion.settle), label = "unit-thumb-width")
+    Box(
         modifier
-            .shadow(12.dp, WorkShape)
-            .background(GalleryColors.Raised.copy(alpha = 0.94f), WorkShape)
-            .padding(4.dp)
-            .selectableGroup(),
+            .shadow(12.dp, Natjang.shape, ambientColor = Color.Black.copy(alpha = Natjang.colors.shadowAlpha), spotColor = Color.Black.copy(alpha = Natjang.colors.shadowAlpha))
+            .background(Natjang.colors.raised.copy(alpha = 0.9f), Natjang.shape)
+            .padding(4.dp),
     ) {
-        LibraryUnit.entries.forEach { option ->
-            val active = option == current
+        if (target != null) {
             Box(
                 Modifier
-                    .heightIn(min = 36.dp)
-                    .widthIn(min = 56.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (active) GalleryColors.Accent else Color.Transparent)
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(option) })
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    option.label,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (active) GalleryColors.AccentInk else GalleryColors.Muted,
+                    .offset { IntOffset(thumbStart.roundToPx(), 0) }
+                    .width(thumbWidth)
+                    .height(UnitHeight)
+                    .background(Natjang.colors.accent, Natjang.thumbShape),
+            )
+        }
+        Row(Modifier.selectableGroup()) {
+            LibraryUnit.entries.forEach { option ->
+                val active = option == current
+                val textColor by animateColorAsState(
+                    if (active) Natjang.colors.accentInk else Natjang.colors.muted,
+                    tween(NatjangMotion.THUMB_MILLIS, easing = NatjangMotion.settle),
+                    label = "unit-text",
                 )
+                Box(
+                    Modifier
+                        .height(UnitHeight)
+                        .widthIn(min = UnitMinWidth)
+                        .onGloballyPositioned { coordinates ->
+                            val start = with(density) { coordinates.positionInParent().x.toDp() }
+                            val width = with(density) { coordinates.size.width.toDp() }
+                            slots[option] = start to width
+                        }
+                        .clip(Natjang.thumbShape)
+                        .selectable(selected = active, role = Role.Tab, onClick = { onSelect(option) })
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(option.label, style = NatjangType.unit, color = textColor)
+                }
             }
         }
     }

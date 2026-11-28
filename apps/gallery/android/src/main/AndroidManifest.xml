@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- 사용자가 설정에서 켜면 휴지통으로 옮기기와 되돌리기, 영구 삭제를 확인 창 없이 처리한다(docs/research.md#개발-스택). -->
+    <uses-permission android:name="android.permission.MANAGE_MEDIA" />
 
     <application
         android:allowBackup="false"

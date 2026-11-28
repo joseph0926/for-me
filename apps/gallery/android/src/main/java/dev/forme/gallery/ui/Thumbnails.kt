@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -76,13 +77,20 @@ class ThumbnailLoader(private val resolver: ContentResolver) {
 }
 
 @Composable
-fun MediaThumbnail(item: MediaItem, loader: ThumbnailLoader, sizePx: Int, modifier: Modifier = Modifier) {
+fun MediaThumbnail(
+    item: MediaItem,
+    loader: ThumbnailLoader,
+    sizePx: Int,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+    background: Color,
+) {
     val bitmap by produceState(loader.cached(item, sizePx), item.id, item.modifiedSeconds, sizePx) {
         if (value == null) value = loader.load(item, sizePx)
     }
-    Box(modifier.background(GalleryColors.Sunken)) {
+    Box(modifier.background(background)) {
         bitmap?.let {
-            Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = contentScale)
         }
     }
 }
