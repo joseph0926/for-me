@@ -86,24 +86,47 @@ const problemText = {
   "doc-behind": (p) => `이 머신 기록은 완료, 문서는 열림: ${p.doc.title} (${p.doc.file}:${p.doc.line})`,
 };
 
+// --json의 출력. journal이 null이면 이 머신에 기록 데이터가 없어 대조하지 않은 것이고, 어긋남 0건과 다르다.
+// 거울(tools/mirror)이 이 출력으로 머신별 할 일을 만든다. 필드를 바꾸면 거울의 forme_todos 읽기도 함께 고친다.
+function jsonReport(docTodos, shown, journal, problems) {
+  return {
+    open: docTodos.filter((todo) => !todo.done).length,
+    done: docTodos.filter((todo) => todo.done).length,
+    todos: shown,
+    journal: journal ? { revision: journal.revision } : null,
+    problems: problems.map((problem) => ({
+      kind: problem.kind,
+      text: problemText[problem.kind](problem),
+      title: problem.record?.title ?? problem.doc.title,
+      file: problem.doc?.file ?? null,
+      line: problem.doc?.line ?? null,
+      recordId: problem.record?.id ?? null,
+    })),
+  };
+}
+
 function main(args) {
-  const unknown = args.filter((arg) => arg !== "--all");
+  const unknown = args.filter((arg) => arg !== "--all" && arg !== "--json");
   if (unknown.length > 0) {
-    console.error(`알 수 없는 인자: ${unknown.join(" ")}\n사용법: node scripts/todos.mjs [--all]`);
+    console.error(`알 수 없는 인자: ${unknown.join(" ")}\n사용법: node scripts/todos.mjs [--all] [--json]`);
     return 2;
   }
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const docTodos = collectDocTodos(root);
   const shown = args.includes("--all") ? docTodos : docTodos.filter((todo) => !todo.done);
+  const journal = readJournal(root);
+  const problems = journal ? compare(docTodos, journal) : [];
+  if (args.includes("--json")) {
+    console.log(JSON.stringify(jsonReport(docTodos, shown, journal, problems), null, 2));
+    return problems.length > 0 ? 1 : 0;
+  }
   const lines = [`문서의 할 일 ${docTodos.filter((t) => !t.done).length}개 열림, ${docTodos.filter((t) => t.done).length}개 완료`];
   for (const todo of shown) lines.push(`  [${todo.done ? "완료" : "열림"}] ${todo.title} (${todo.file}:${todo.line})`);
-  const journal = readJournal(root);
   if (!journal) {
     lines.push("", "이 머신에 기록 도구 데이터가 없어 대조하지 않았습니다.");
     console.log(lines.join("\n"));
     return 0;
   }
-  const problems = compare(docTodos, journal);
   lines.push("", problems.length === 0 ? `기록 대조: 어긋남 없음 (revision ${journal.revision})` : `기록 대조: 어긋남 ${problems.length}개`);
   for (const problem of problems) lines.push(`  ${problemText[problem.kind](problem)}`);
   console.log(lines.join("\n"));

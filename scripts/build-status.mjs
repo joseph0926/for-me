@@ -30,7 +30,7 @@ export const products = [
   },
   {
     id: "music",
-    name: "음악 앱",
+    name: "Trackfold",
     dir: "apps/music",
     version: { file: "android/build.gradle.kts", pattern: /val appVersion = "([^"]+)"/ },
     sources: ["android/src", "android/build.gradle.kts", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle"],
@@ -217,11 +217,16 @@ export function checkBuild(productDir, build, sourceVersion, productSources, pro
   if (!artifact) return { label: build.label, state: "missing", detail: `${build.path}에 산출물 없음` };
   const built = `${formatTime(artifact.mtimeMs)} 빌드`;
   if (sourceVersion && artifact.version && artifact.version !== sourceVersion) {
-    return { label: build.label, state: "old", detail: `${artifact.version}, 소스는 ${sourceVersion} (${built})` };
+    return { label: build.label, state: "old", cause: "version", detail: `${artifact.version}, 소스는 ${sourceVersion} (${built})` };
   }
   const changed = newestSource(productDir, build.sources ?? productSources);
   if (changed && changed.mtimeMs > artifact.mtimeMs) {
-    return { label: build.label, state: "old", detail: `빌드 뒤 소스가 바뀜: ${changed.path} ${formatTime(changed.mtimeMs)} (${built})` };
+    return {
+      label: build.label,
+      state: "old",
+      cause: "source",
+      detail: `빌드 뒤 소스가 바뀜: ${changed.path} ${formatTime(changed.mtimeMs)} (${built})`,
+    };
   }
   if (build.kind !== "dist" && !sourceVersion) {
     return { label: build.label, state: "unchecked", detail: `소스 버전을 읽지 못함 (${built})` };
@@ -237,11 +242,16 @@ function checkExeInstall(productDir, install, sourceVersion, probes) {
   const version = probes.exeVersion(path);
   const installed = `${formatTime(statSync(path).mtimeMs)} 파일`;
   if (sourceVersion && version !== sourceVersion) {
-    return [{ label: install.label, state: "old", detail: `${version ?? "버전 정보 없음"}, 소스는 ${sourceVersion} (${installed})` }];
+    return [{ label: install.label, state: "old", cause: "version", detail: `${version ?? "버전 정보 없음"}, 소스는 ${sourceVersion} (${installed})` }];
   }
   const build = join(productDir, install.sameAs);
   if (existsSync(build) && sha256(build) !== sha256(path)) {
-    return [{ label: install.label, state: "old", detail: `${version}이지만 ${install.sameAs}와 내용이 다름 (${installed}, 빌드 ${formatTime(statSync(build).mtimeMs)})` }];
+    return [{
+      label: install.label,
+      state: "old",
+      cause: "content",
+      detail: `${version}이지만 ${install.sameAs}와 내용이 다름 (${installed}, 빌드 ${formatTime(statSync(build).mtimeMs)})`,
+    }];
   }
   if (!sourceVersion) return [{ label: install.label, state: "unchecked", detail: `소스 버전을 읽지 못함 (${installed})` }];
   const same = existsSync(build) ? `, ${install.sameAs}와 같은 파일` : "";
@@ -267,7 +277,7 @@ function checkAndroidInstall(install, sourceVersion, probes) {
     }
     if (!version) return { label, state: "missing", detail: `${install.packageId} 설치 안 됨` };
     if (!sourceVersion) return { label, state: "unchecked", detail: `설치 버전 ${version}, 소스 버전을 읽지 못함` };
-    if (version !== sourceVersion) return { label, state: "old", detail: `${version}, 소스는 ${sourceVersion}` };
+    if (version !== sourceVersion) return { label, state: "old", cause: "version", detail: `${version}, 소스는 ${sourceVersion}` };
     return { label, state: "ok", detail: version };
   });
 }
@@ -282,7 +292,7 @@ export function checkPnpmInstall(productDir, folder) {
   const lockTime = statSync(lockfile).mtimeMs;
   const installTime = statSync(installed).mtimeMs;
   if (lockTime > installTime) {
-    return { label, state: "old", detail: `마지막 설치(${formatTime(installTime)}) 뒤 pnpm-lock.yaml이 바뀜(${formatTime(lockTime)})` };
+    return { label, state: "old", cause: "lockfile", detail: `마지막 설치(${formatTime(installTime)}) 뒤 pnpm-lock.yaml이 바뀜(${formatTime(lockTime)})` };
   }
   return { label, state: "ok", detail: `${formatTime(installTime)} 설치, 그 뒤 lockfile 변경 없음` };
 }
@@ -296,18 +306,19 @@ export function checkProduct(root, product, probes, platform = process.platform)
     return result;
   }
   const builds = typeof product.builds === "function" ? product.builds(productDir) : (product.builds ?? []);
+  // kind는 점검 대상(build 산출물, install 설치본, deps 의존성)이다. --json을 읽는 쪽이 대상별로 고를 수 있게 남긴다.
   for (const build of builds) {
     if (build.os && build.os !== platform) continue;
-    result.checks.push(checkBuild(productDir, build, result.version, product.sources ?? [], probes));
+    result.checks.push({ kind: "build", ...checkBuild(productDir, build, result.version, product.sources ?? [], probes) });
   }
   for (const install of product.installs ?? []) {
     if (install.os && install.os !== platform) continue;
     const checks = install.kind === "android"
       ? checkAndroidInstall(install, result.version, probes)
       : checkExeInstall(productDir, install, result.version, probes);
-    result.checks.push(...checks);
+    result.checks.push(...checks.map((check) => ({ kind: "install", ...check })));
   }
-  for (const folder of product.pnpm ?? []) result.checks.push(checkPnpmInstall(productDir, folder));
+  for (const folder of product.pnpm ?? []) result.checks.push({ kind: "deps", ...checkPnpmInstall(productDir, folder) });
   return result;
 }
 

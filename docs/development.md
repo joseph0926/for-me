@@ -82,6 +82,8 @@ node scripts/build-status.mjs --json
 
 오래됨이나 없음이 하나라도 있으면 종료 코드 1, 모두 최신이거나 미확인이면 0입니다.
 
+`--json`의 점검마다 `kind`(산출물 `build`, 설치본 `install`, 의존성 `deps`)가 있고, 오래됨이면 `cause`(버전이 다름 `version`, 빌드 뒤 소스가 바뀜 `source`, 설치본이 빌드와 다른 파일 `content`, lockfile이 바뀜 `lockfile`)가 붙습니다. 거울(`~/dev/p/tools/mirror`)은 이 두 값으로 설치본 불일치와 산출물 버전 불일치만 머신별 할 일로 만듭니다. 필드를 바꾸면 거울의 `forme_build_problem`도 함께 고칩니다.
+
 - 대조 대상과 경로는 스크립트 위쪽의 `products`가 정합니다. 제품, 산출물 경로나 설치 위치가 바뀌면 그 표를 함께 고칩니다.
 - 빌드 뒤 소스 변경은 파일 수정 시각으로 판정합니다. `git pull`이나 브랜치 이동처럼 내용 없이 수정 시각만 바뀐 경우에도 오래됨으로 나옵니다.
 - 오늘의레퍼런스는 빌드 폴더에 `index.html`이 있어야 산출물로 셉니다. 갤러리는 설정된 캡처 폴더를, 템플릿과 완성작은 각자의 `public` 폴더를 빌드 입력에 포함합니다.
@@ -102,9 +104,10 @@ node scripts/build-status.mjs --json
 ```sh
 node scripts/todos.mjs
 node scripts/todos.mjs --all
+node scripts/todos.mjs --json
 ```
 
-열린 할 일을 파일과 줄 번호로 보여 줍니다. 기록에 등록된 앱 폴더 아래의 문서와 그 앱의 요청을 제목으로 대조하고, 어긋나면 종료 코드 1을 냅니다. 읽기만 합니다.
+열린 할 일을 파일과 줄 번호로 보여 줍니다. `--json`은 같은 결과를 `open`, `done`, `todos`, `journal`, `problems`로 냅니다. `journal`이 `null`이면 이 머신에 기록 데이터가 없어 대조하지 않은 것으로, 어긋남 0건과 다릅니다. 거울이 이 출력으로 머신별 할 일을 만듭니다. 기록에 등록된 앱 폴더 아래의 문서와 그 앱의 요청을 제목으로 대조하고, 어긋나면 종료 코드 1을 냅니다. 읽기만 합니다.
 
 | 어긋남 | 뜻 |
 |---|---|
