@@ -40,6 +40,8 @@ test("소스 버전과 다른 APK는 오래됨으로 판정한다", () => {
   prepareApk("0.6.0");
   const [apk] = checkProduct(root, videoLike, noDevices, "win32").checks;
   assert.equal(apk.state, "old");
+  assert.equal(apk.kind, "build");
+  assert.equal(apk.cause, "version");
   assert.match(apk.detail, /0\.6\.0, 소스는 0\.6\.1/);
 });
 
@@ -48,6 +50,8 @@ test("버전이 같아도 빌드 뒤에 바뀐 소스가 있으면 그 파일을
   file("app/src/Player.kt", "class Player", 20);
   const [apk] = checkProduct(root, videoLike, noDevices, "win32").checks;
   assert.equal(apk.state, "old");
+  // 거울은 버전 불일치만 할 일로 만들므로, 소스만 바뀐 경우는 다른 원인으로 구분돼야 한다.
+  assert.equal(apk.cause, "source");
   assert.match(apk.detail, /src\/Player\.kt/);
 });
 
@@ -68,6 +72,8 @@ test("기기마다 설치된 버전을 소스와 대조한다", () => {
   };
   const [, emulator, phone] = checkProduct(root, videoLike, probes, "win32").checks;
   assert.equal(emulator.state, "old");
+  assert.equal(emulator.kind, "install");
+  assert.equal(emulator.cause, "version");
   assert.equal(phone.state, "ok");
 });
 

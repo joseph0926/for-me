@@ -22,6 +22,40 @@ test("링크로 접근한 두 스크립트도 인자를 검사한다", (t) => {
   }
 });
 
+// 거울(tools/mirror)이 이 출력으로 머신별 할 일을 만든다. 대조하지 않은 것과 어긋남 0건을 구분해야 한다.
+test("--json은 기록이 없으면 journal을 null로, 문서에 없는 요청은 어긋남으로 낸다", async (t) => {
+  const root = temporaryRoot(t);
+  const scripts = join(root, "scripts");
+  mkdirSync(scripts);
+  copyFileSync(join(import.meta.dirname, "todos.mjs"), join(scripts, "todos.mjs"));
+  const journal = join(root, "apps", "journal");
+  cpSync(new URL("../apps/journal/src/", import.meta.url), join(journal, "src"), {
+    recursive: true,
+    filter: (path) => basename(path) === "src" || path.endsWith(".mjs"),
+  });
+
+  const empty = spawnSync(process.execPath, [join(scripts, "todos.mjs"), "--json"], { encoding: "utf8" });
+  assert.equal(empty.status, 0);
+  assert.equal(JSON.parse(empty.stdout).journal, null);
+
+  const store = new Store(join(journal, "data"));
+  await store.initialize();
+  await store.execute({
+    operationId: "open-request",
+    expectedRevision: 0,
+    actor: "user",
+    command: "record.create",
+    data: { appId: "video", kind: "request", title: "할 일: 자막 확인", body: "시험", authority: "user", stage: "open" },
+  });
+  const result = spawnSync(process.execPath, [join(scripts, "todos.mjs"), "--json"], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.journal, { revision: 1 });
+  assert.equal(report.problems.length, 1);
+  assert.equal(report.problems[0].kind, "doc-missing");
+  assert.equal(report.problems[0].title, "자막 확인");
+});
+
 test("1 MiB를 넘는 기록도 끝까지 읽고 문서와 대조한다", async (t) => {
   const root = temporaryRoot(t);
   const scripts = join(root, "scripts");
