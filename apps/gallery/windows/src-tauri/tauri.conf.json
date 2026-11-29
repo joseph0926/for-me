@@ -1,0 +1,59 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Gallery",
+  "version": "0.1.0",
+  "identifier": "local.gallery.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "갤러리",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 760,
+        "minHeight": 520,
+        "dragDropEnabled": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data: blob: asset: http://asset.localhost thumb: http://thumb.localhost; media-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
+      "dangerousDisableAssetCspModification": ["style-src"],
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/gallery/32x32.png",
+      "icons/gallery/128x128.png",
+      "icons/gallery/128x128@2x.png",
+      "icons/gallery/icon.ico"
+    ],
+    "fileAssociations": [
+      { "name": "Gallery.png", "ext": ["png"], "description": "PNG 이미지", "mimeType": "image/png" },
+      { "name": "Gallery.jpeg", "ext": ["jpg", "jpeg"], "description": "JPEG 이미지", "mimeType": "image/jpeg" },
+      { "name": "Gallery.webp", "ext": ["webp"], "description": "WebP 이미지", "mimeType": "image/webp" },
+      { "name": "Gallery.gif", "ext": ["gif"], "description": "GIF 이미지", "mimeType": "image/gif" },
+      { "name": "Gallery.bmp", "ext": ["bmp"], "description": "BMP 이미지", "mimeType": "image/bmp" },
+      { "name": "Gallery.avif", "ext": ["avif"], "description": "AVIF 이미지", "mimeType": "image/avif" }
+    ],
+    "windows": {
+      "nsis": {
+        "installerHooks": "./windows/hooks.nsh",
+        "installerIcon": "icons/gallery/icon.ico",
+        "uninstallerIcon": "icons/gallery/icon.ico"
+      }
+    }
+  }
+}
