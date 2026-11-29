@@ -77,14 +77,19 @@ struct ItemDto {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct LibraryDto {
     roots: Vec<String>,
+    hidden_roots: Vec<String>,
     items: Vec<ItemDto>,
     warnings: Vec<String>,
 }
 
 fn build_library(state: &AppState) -> LibraryDto {
-    let roots = state.store.lock().unwrap().roots().to_vec();
+    let (roots, hidden_roots) = {
+        let store = state.store.lock().unwrap();
+        (store.roots().to_vec(), store.hidden_roots().to_vec())
+    };
     let scan = state.scanner.lock().unwrap().scan(&roots);
     let mut warnings = scan.warnings;
     if let Some(warning) = state.startup_warning.lock().unwrap().take() {
@@ -109,7 +114,7 @@ fn build_library(state: &AppState) -> LibraryDto {
     drop(store);
     *state.index.write().unwrap() = index;
     state.thumbs.fill_background(missing);
-    LibraryDto { roots, items, warnings }
+    LibraryDto { roots, hidden_roots, items, warnings }
 }
 
 fn to_dto(id: &str, info: &FileInfo, meta: Meta, palette: Option<Vec<String>>) -> ItemDto {
@@ -193,6 +198,12 @@ fn remove_root(state: State<AppState>, path: String) -> Result<(), String> {
     drop(store);
     watch_roots(&state, &roots);
     Ok(())
+}
+
+// 숨김은 보는 곳만 바꾸므로 다시 훑지 않는다. 화면이 숨김 목록을 바로 반영한다.
+#[tauri::command]
+fn set_root_hidden(state: State<AppState>, path: String, hidden: bool) -> Result<(), String> {
+    state.store.lock().unwrap().set_root_hidden_and_save(&path, hidden)
 }
 
 #[tauri::command]
@@ -447,6 +458,7 @@ pub fn run() {
             load_library,
             add_roots,
             remove_root,
+            set_root_hidden,
             apply_meta,
             delete_files,
             move_files,

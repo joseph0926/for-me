@@ -1,7 +1,7 @@
 // 보관함을 불러오고, 폴더가 바뀌면 다시 불러오며, 편집은 화면에 먼저 반영한 뒤 저장한다.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
-import { applyMeta, loadLibrary, onLibraryChanged, onPalettes, type MetaOp } from "./api";
+import { applyMeta, loadLibrary, onLibraryChanged, onPalettes, setRootHidden, type MetaOp } from "./api";
 import { libraryReducer, type EditAction, type MediaItem } from "./library";
 
 export type LoadState = "loading" | "ready" | "failed";
@@ -13,6 +13,7 @@ export function useLibrary(onError: (message: string) => void) {
   const items = useMemo(() => pending.reduce(libraryReducer, savedItems), [pending, savedItems]);
   const writes = useRef(Promise.resolve());
   const [roots, setRoots] = useState<string[]>([]);
+  const [hiddenRoots, setHiddenRoots] = useState<string[]>([]);
   const [palettes, setPalettes] = useState<Record<string, string[]>>({});
   const [loadState, setLoadState] = useState<LoadState>("loading");
   // 불러오기가 겹치면 마지막에 시작한 것의 결과만 쓴다.
@@ -30,6 +31,7 @@ export function useLibrary(onError: (message: string) => void) {
       if (ticket !== latestLoad.current) return;
       dispatch({ type: "load", items: edits.reduce(libraryReducer, library.items) });
       setRoots(library.roots);
+      setHiddenRoots(library.hiddenRoots);
       setPalettes((current) => ({ ...current, ...library.palettes }));
       setLoadState("ready");
       for (const warning of library.warnings) {
@@ -91,5 +93,16 @@ export function useLibrary(onError: (message: string) => void) {
 
   const removeItems = (ids: string[]) => dispatch({ type: "deleteForever", ids });
 
-  return { items, pending, roots, palettes, loadState, reload, edit, removeItems };
+  // 화면에 먼저 반영하고 저장한다. 저장하지 못하면 파일에 남은 상태를 다시 읽어 맞춘다.
+  const setHidden = async (root: string, hidden: boolean) => {
+    setHiddenRoots((current) => [...current.filter((entry) => entry !== root), ...(hidden ? [root] : [])]);
+    try {
+      await setRootHidden(root, hidden);
+    } catch (error) {
+      onError(`숨김을 저장하지 못했습니다: ${String(error)}`);
+      await reload();
+    }
+  };
+
+  return { items, pending, roots, hiddenRoots, palettes, loadState, reload, edit, removeItems, setHidden };
 }

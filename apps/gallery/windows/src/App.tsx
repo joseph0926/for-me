@@ -65,7 +65,7 @@ export function App() {
       setToasts((current) => [...current, { id: Date.now() + Math.random(), message, undo }].slice(-maxToasts)),
     [],
   );
-  const { items, pending, roots, palettes, loadState, reload, edit, removeItems } = useLibrary(showToast);
+  const { items, pending, roots, hiddenRoots, palettes, loadState, reload, edit, removeItems, setHidden } = useLibrary(showToast);
   const [place, setPlace] = useState<Place>({ type: "all" });
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [sort, setSort] = useState<SortKey>("taken");
@@ -96,9 +96,9 @@ export function App() {
 
   const matchesColor = useCallback((item: MediaItem, color: string) => isNear(palettes[item.id] ?? [], color), [palettes]);
   const groups = useMemo(() => {
-    const filtered = applyFilters(itemsInPlace(items, place), filters, matchesColor);
+    const filtered = applyFilters(itemsInPlace(items, place, hiddenRoots), filters, matchesColor);
     return groupItems(sortItems(filtered, sort), sort);
-  }, [items, place, filters, sort, matchesColor]);
+  }, [items, place, hiddenRoots, filters, sort, matchesColor]);
   const ordered = groups.flatMap((group) => group.items);
   const orderedIds = ordered.map((item) => item.id);
   // Ctrl+A로 수천 개를 고른 뒤에도 렌더마다 목록 크기에 비례하는 비용만 들게 Set으로 찾는다.
@@ -110,7 +110,7 @@ export function App() {
   const comparing = compareItems.length === 2;
   const externalIndex = external ? external.items.findIndex((item) => item.id === external.id) : -1;
   const counts = countByKind(ordered);
-  const placeItems = itemsInPlace(items, place);
+  const placeItems = itemsInPlace(items, place, hiddenRoots);
   const tags = allTags(items.filter((item) => !item.trashed));
   const folders = folderChoices(items, roots);
 
@@ -382,7 +382,11 @@ export function App() {
     ) : place.type === "trash" && placeItems.length === 0 ? (
       <EmptyState icon={<TrashIcon size={32} />} title="휴지통이 비어 있습니다" />
     ) : placeItems.length === 0 ? (
-      <EmptyState icon={<FolderIcon size={32} />} title={`${placeLabel(place)}에 항목이 없습니다`} />
+      <EmptyState
+        icon={<FolderIcon size={32} />}
+        title={`${placeLabel(place)}에 항목이 없습니다`}
+        body={place.type !== "folder" && hiddenRoots.length > 0 ? `숨긴 폴더 ${hiddenRoots.length}개의 항목은 보이지 않습니다.` : undefined}
+      />
     ) : (
       <EmptyState
         icon={<SearchIcon size={32} />}
@@ -392,6 +396,18 @@ export function App() {
     );
 
   const sheetOpen = (sidebarOpen && sidebarAsSheet) || (infoOpen && infoAsSheet);
+
+  // 넓은 화면의 옆 칸과 좁은 화면의 서랍이 같은 목록을 그린다.
+  const sidebarProps = {
+    items,
+    roots,
+    hiddenRoots,
+    place,
+    onPlace: changePlace,
+    onAddFolder: () => void pickFolders(),
+    onRemoveRoot: (root: string) => void dropRoot(root),
+    onToggleHidden: (root: string, hidden: boolean) => void setHidden(root, hidden),
+  };
 
   return (
     <>
@@ -461,7 +477,7 @@ export function App() {
 
       <div className="flex min-h-0 flex-1">
         <aside className="hidden w-[212px] shrink-0 bg-[var(--panel)] md:block">
-          <Sidebar items={items} roots={roots} place={place} onPlace={changePlace} onAddFolder={() => void pickFolders()} onRemoveRoot={(root) => void dropRoot(root)} />
+          <Sidebar {...sidebarProps} />
         </aside>
 
         <main className="relative flex min-w-0 flex-1 flex-col" aria-label={`${placeLabel(place)} 격자`}>
@@ -532,7 +548,7 @@ export function App() {
       <AnimatePresence>
         {sidebarOpen && sidebarAsSheet && (
           <Sheet onClose={() => setSidebarOpen(false)} label="보관함 목록">
-            <Sidebar items={items} roots={roots} place={place} onPlace={changePlace} onAddFolder={() => void pickFolders()} onRemoveRoot={(root) => void dropRoot(root)} />
+            <Sidebar {...sidebarProps} />
           </Sheet>
         )}
         {/* 크게 보기 중에는 md 이상에서 옆 패널을 쓰므로 그보다 좁을 때만 서랍을 크게 보기 위로 띄운다. */}

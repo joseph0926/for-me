@@ -171,9 +171,14 @@ function inFolder(item: MediaItem, root: string, dir: string): boolean {
   return dir === "" || item.dir === dir || item.dir.startsWith(`${dir}\\`);
 }
 
-export function itemsInPlace(items: MediaItem[], place: Place): MediaItem[] {
-  if (place.type === "trash") return items.filter((item) => item.trashed);
-  const alive = items.filter((item) => !item.trashed);
+// 숨긴 보관함 폴더의 항목은 여러 폴더를 모아 보는 곳(모든 항목, 즐겨찾기, 최근 추가, 휴지통)에서 뺀다.
+// 그 폴더를 직접 고르면 보여 준다.
+export function itemsInPlace(items: MediaItem[], place: Place, hiddenRoots: readonly string[]): MediaItem[] {
+  if (place.type === "folder") return items.filter((item) => !item.trashed && inFolder(item, place.root, place.dir));
+  const hidden = new Set(hiddenRoots);
+  const shown = items.filter((item) => !hidden.has(item.root));
+  if (place.type === "trash") return shown.filter((item) => item.trashed);
+  const alive = shown.filter((item) => !item.trashed);
   switch (place.type) {
     case "all":
       return alive;
@@ -183,8 +188,6 @@ export function itemsInPlace(items: MediaItem[], place: Place): MediaItem[] {
       const since = Date.now() - recentWindowMs;
       return alive.filter((item) => item.addedAt >= since);
     }
-    case "folder":
-      return alive.filter((item) => inFolder(item, place.root, place.dir));
   }
 }
 

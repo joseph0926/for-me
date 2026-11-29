@@ -31,6 +31,8 @@ interface ItemDto {
 
 export interface Library {
   roots: string[];
+  // 모든 항목처럼 여러 폴더를 모아 보는 곳에서 뺄 보관함 폴더.
+  hiddenRoots: string[];
   items: MediaItem[];
   // 썸네일을 이미 만든 항목의 대표 색.
   palettes: Record<string, string[]>;
@@ -38,12 +40,12 @@ export interface Library {
 }
 
 export async function loadLibrary(): Promise<Library> {
-  const raw = await invoke<{ roots: string[]; items: ItemDto[]; warnings: string[] }>("load_library");
+  const raw = await invoke<{ roots: string[]; hiddenRoots: string[]; items: ItemDto[]; warnings: string[] }>("load_library");
   const palettes: Record<string, string[]> = {};
   for (const dto of raw.items) {
     if (dto.palette) palettes[dto.id] = dto.palette;
   }
-  return { roots: raw.roots, items: raw.items.map(toItem), palettes, warnings: raw.warnings };
+  return { roots: raw.roots, hiddenRoots: raw.hiddenRoots, items: raw.items.map(toItem), palettes, warnings: raw.warnings };
 }
 
 export interface ExternalView {
@@ -117,6 +119,8 @@ export const applyMeta = (op: MetaOp) => invoke<void>("apply_meta", { op });
 export const addRoots = (paths: string[]) => invoke<{ added: string[]; skipped: string[] }>("add_roots", { paths });
 
 export const removeRoot = (path: string) => invoke<void>("remove_root", { path });
+
+export const setRootHidden = (path: string, hidden: boolean) => invoke<void>("set_root_hidden", { path, hidden });
 
 export const deleteFiles = (ids: string[]) => invoke<{ deleted: string[]; failed: string[] }>("delete_files", { ids });
 

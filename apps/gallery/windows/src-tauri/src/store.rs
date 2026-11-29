@@ -22,9 +22,11 @@ pub struct Meta {
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 struct StoreData {
     roots: Vec<String>,
+    // 모든 항목, 즐겨찾기, 최근 추가, 휴지통에서 뺄 보관함 폴더. roots에 있는 것만 둔다.
+    hidden_roots: Vec<String>,
     // 항목 id(경로의 해시)마다 하나.
     meta: HashMap<String, Meta>,
 }
@@ -68,8 +70,28 @@ impl Store {
         &self.data.roots
     }
 
+    // 빠진 보관함 폴더의 숨김 표시도 함께 지운다. 같은 경로를 다시 더하면 보이는 상태로 시작한다.
     pub fn set_roots(&mut self, roots: Vec<String>) {
+        self.data.hidden_roots.retain(|hidden| roots.contains(hidden));
         self.data.roots = roots;
+    }
+
+    pub fn hidden_roots(&self) -> &[String] {
+        &self.data.hidden_roots
+    }
+
+    pub fn set_root_hidden_and_save(&mut self, root: &str, hidden: bool) -> Result<(), String> {
+        if !self.data.roots.iter().any(|existing| existing == root) {
+            return Err(format!("보관함에 없는 폴더입니다: {root}"));
+        }
+        let mut edited = self.clone();
+        edited.data.hidden_roots.retain(|existing| existing != root);
+        if hidden {
+            edited.data.hidden_roots.push(root.to_string());
+        }
+        edited.save()?;
+        self.data = edited.data;
+        Ok(())
     }
 
     pub fn meta(&self, id: &str) -> Option<&Meta> {
@@ -182,6 +204,43 @@ fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Option<S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "gallery-{name}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::create_dir(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn hidden_roots_keep_older_files_and_follow_root_removal() {
+        let dir = temp_dir("hidden");
+        let file = dir.join("library.json");
+        // 숨김 기능 전의 파일: hiddenRoots가 없다.
+        fs::write(&file, r#"{"roots":["C:\\A","C:\\B"],"meta":{"x":{"note":"남김"}}}"#).unwrap();
+        let (mut store, warning) = Store::load(file.clone());
+        assert!(warning.is_none());
+        assert!(store.hidden_roots().is_empty());
+        assert_eq!(store.meta("x").unwrap().note, "남김");
+
+        store.set_root_hidden_and_save("C:\\B", true).unwrap();
+        store.set_root_hidden_and_save("C:\\B", true).unwrap();
+        assert!(store.set_root_hidden_and_save("C:\\Z", true).is_err());
+        let (mut reopened, _) = Store::load(file.clone());
+        assert_eq!(reopened.hidden_roots(), ["C:\\B"]);
+        assert_eq!(reopened.roots(), ["C:\\A", "C:\\B"]);
+
+        reopened.set_roots(vec!["C:\\A".into()]);
+        reopened.save().unwrap();
+        let (after_remove, _) = Store::load(file.clone());
+        fs::remove_file(file).unwrap();
+        fs::remove_dir(dir).unwrap();
+        assert!(after_remove.hidden_roots().is_empty());
+        assert_eq!(after_remove.meta("x").unwrap().note, "남김");
+    }
 
     #[test]
     fn failed_edit_leaves_previous_value_in_memory_and_on_disk() {
