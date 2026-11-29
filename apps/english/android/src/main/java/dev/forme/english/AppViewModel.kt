@@ -17,6 +17,7 @@ import dev.forme.english.study.TaskKind
 import dev.forme.english.study.TodayTask
 import dev.forme.english.study.WordSession
 import dev.forme.english.study.newWordQueue
+import dev.forme.english.study.sessionRandom
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,12 +48,13 @@ data class WordRun(
     val choicesOpenedAtMillis: Long = 0,
 ) : ActiveSession
 
-/** added는 이번 지문에서 단어장에 넣은 단어 id다(결과 화면에 보여 줌). */
+/** added는 이번 지문에서 단어장에 넣은 단어 id다(결과 화면에 보여 줌). short가 참이면 오늘의 지문이 아니라 짧은 글이다. */
 data class ReadRun(
     override val sessionId: Long,
     override val startedAtMillis: Long,
     val run: ReadingRun,
     val added: List<String> = emptyList(),
+    val short: Boolean = false,
 ) : ActiveSession
 
 /** 새 단어 익히기에서 같은 단어 사이를 채울 때 쓰는, 이미 잘 익힌 단어의 단계(완성작 learnQueue의 stage >= 3). */
@@ -103,18 +105,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     .sortedWith(compareBy({ it.due }, { it.wordId }))
                     .filter { it.wordId in words }
                 if (due.isEmpty()) return
-                val session = WordSession.review(due.map { words.getValue(it.wordId) }, due.associate { it.wordId to it.stage })
+                val session = WordSession.review(
+                    due.map { words.getValue(it.wordId) },
+                    due.associate { it.wordId to it.stage },
+                    sessionRandom(today),
+                )
                 open(SessionKind.Review, started, today) { WordRun(it, started, session) }
             }
             TaskKind.Learn -> {
                 val ids = newWordQueue(pack, records).take(task.remaining)
                 if (ids.isEmpty()) return
                 val fillers = records.words.filter { it.stage >= FILLER_MIN_STAGE }.mapNotNull { words[it.wordId] }
-                open(SessionKind.Learn, started, today) { WordRun(it, started, WordSession.learn(ids.map(words::getValue), fillers)) }
+                val session = WordSession.learn(ids.map(words::getValue), fillers, sessionRandom(today))
+                open(SessionKind.Learn, started, today) { WordRun(it, started, session) }
             }
             TaskKind.Reading -> {
                 val passage = task.passage ?: return
                 open(SessionKind.Reading, started, today, passage.id) { ReadRun(it, started, ReadingRun(passage)) }
+            }
+            TaskKind.Short -> {
+                val passage = task.passage ?: return
+                open(SessionKind.Short, started, today, passage.id) { ReadRun(it, started, ReadingRun(passage), short = true) }
             }
         }
     }

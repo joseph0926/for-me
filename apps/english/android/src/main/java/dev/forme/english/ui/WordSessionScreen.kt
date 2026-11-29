@@ -48,6 +48,7 @@ import dev.forme.english.study.Grade
 import dev.forme.english.study.ItemKind
 import dev.forme.english.study.MAX_RETRIES
 import dev.forme.english.study.Phase
+import dev.forme.english.study.QuizFormat
 import dev.forme.english.study.SessionMode
 import dev.forme.english.study.WordSession
 import java.time.LocalDate
@@ -82,6 +83,21 @@ fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSession
     val requestClose = { if (session.started) confirmingClose = true else actions.onClose() }
     BackHandler(enabled = !confirmingClose, onBack = requestClose)
     val slideDistance = rememberSlideDistance()
+    // 쓰기와 배열의 입력은 문제마다 새로 시작한다. 아래 버튼(확인)과 문제 화면이 함께 읽는다.
+    var spelling by rememberSaveable(session.position) { mutableStateOf("") }
+    var placed by rememberSaveable(session.position) { mutableStateOf(listOf<Int>()) }
+    val submit: () -> Unit = {
+        val item = session.item
+        when (item.format) {
+            QuizFormat.Choice -> Unit
+            QuizFormat.Spell -> if (spelling.isNotBlank()) actions.onAnswer(spelling)
+            QuizFormat.Arrange -> {
+                val tiles = item.arrangeTiles
+                if (placed.size == tiles.size) actions.onAnswer(placed.joinToString(" ") { tiles[it] })
+            }
+        }
+    }
+    val input = QuizInput(spelling, { spelling = it }, placed, { placed = it }, submit)
 
     SheetHost(
         open = confirmingClose,
@@ -117,10 +133,15 @@ fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSession
                             .verticalScroll(rememberScrollState())
                             .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = if (shown.phase == Phase.Answered) 260.dp else 24.dp),
                     ) {
-                        if (item.kind == ItemKind.Explain) ExplainCard(shown, speech) else QuizCard(shown, speech, actions.onAnswer)
+                        when {
+                            item.kind == ItemKind.Explain -> ExplainCard(shown, speech)
+                            item.format == QuizFormat.Spell -> SpellQuiz(shown, speech, input)
+                            item.format == QuizFormat.Arrange -> ArrangeQuiz(shown, speech, input)
+                            else -> QuizCard(shown, speech, actions.onAnswer)
+                        }
                     }
                 }
-                BottomActions(session, actions)
+                BottomActions(session, input, actions)
             }
             ResultBand(
                 kind = if (session.phase == Phase.Answered) (if (session.correct) ResultKind.Right else ResultKind.Wrong) else null,
@@ -135,7 +156,7 @@ fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSession
 }
 
 @Composable
-private fun BottomActions(session: WordSession, actions: WordSessionActions) {
+private fun BottomActions(session: WordSession, input: QuizInput, actions: WordSessionActions) {
     val item = session.item
     Box(Modifier.navigationBarsPadding()) {
         when {
@@ -151,7 +172,12 @@ private fun BottomActions(session: WordSession, actions: WordSessionActions) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SecondaryButton("힌트", actions.onHint, Modifier.width(96.dp), enabled = !session.hintShown)
-                PrimaryButton("뜻 고르기", actions.onOpenChoices, Modifier.weight(1f))
+                when (item.format) {
+                    QuizFormat.Choice -> PrimaryButton("뜻 고르기", actions.onOpenChoices, Modifier.weight(1f))
+                    QuizFormat.Spell -> PrimaryButton("확인", input.onSubmit, Modifier.weight(1f), enabled = input.spelling.isNotBlank())
+                    QuizFormat.Arrange ->
+                        PrimaryButton("확인", input.onSubmit, Modifier.weight(1f), enabled = input.placed.size == item.arrangeTiles.size)
+                }
             }
         }
     }
@@ -233,6 +259,10 @@ private fun BandDetail(session: WordSession) {
         style = TextStyle(fontSize = 15.sp, lineHeight = 24.sp, color = EnglishTheme.colors.ink),
     )
     val correct = session.correct
+    // 쓰기는 예문 속 형태를 정답으로 알려 준다. 원형으로 써도 맞힌 것으로 봤다면 그 사실도 알린다.
+    if (item.format == QuizFormat.Spell && (!correct || session.picked?.trim()?.lowercase() != item.target.lowercase())) {
+        BandText("이 문장에서는 ${item.target}")
+    }
     if (!item.counted) {
         val again = !correct && item.retries < MAX_RETRIES
         when {

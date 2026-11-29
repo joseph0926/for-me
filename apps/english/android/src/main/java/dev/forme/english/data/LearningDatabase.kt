@@ -1,6 +1,8 @@
 package dev.forme.english.data
 
 import android.content.Context
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -42,6 +44,8 @@ data class AnswerRow(
     val scheduled: Boolean,
     val answeredAtMillis: Long,
     val answeredEpochDay: Long,
+    // QuizFormat.code: choice, spell, arrange. 구조 버전 2(0.5.0)에서 더했고, 그 전의 답은 모두 뜻 고르기라 choice로 채운다.
+    @ColumnInfo(defaultValue = "choice") val format: String = "choice",
 )
 
 /**
@@ -122,8 +126,9 @@ interface LearningDao {
 
 @Database(
     entities = [WordProgressRow::class, AnswerRow::class, SessionRow::class, WordbookRow::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class LearningDatabase : RoomDatabase() {
     abstract fun dao(): LearningDao

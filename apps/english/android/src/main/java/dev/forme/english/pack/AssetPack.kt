@@ -10,5 +10,5 @@ fun loadPack(assets: AssetManager): Pack {
             .filter { it.endsWith(".json") }
             .associateWith { read("$PACK_DIR/$dir/$it") }
 
-    return parsePack(read("$PACK_DIR/base.json"), jsonFiles("words"), jsonFiles("passages"))
+    return parsePack(read("$PACK_DIR/base.json"), jsonFiles("words"), jsonFiles("passages"), jsonFiles("shorts"))
 }

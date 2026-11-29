@@ -10,10 +10,13 @@ import java.time.LocalDate
 /** 하루에 새로 내주는 단어 수(2026-11-29 사용자 확정 "제안대로", 연구 근거 없는 시작값). */
 const val DAILY_NEW_WORDS = 5
 
+/** 하루에 읽는 짧은 글 수. 묶음에 하루 기술 문서와 일상 글 한 편씩 있다(2026-11-29 사용자가 수정 계획의 권장안을 고름). */
+const val DAILY_SHORTS = 2
+
 /** 익히기를 시작한 단어 하나의 복습 상태. due가 null이면 졸업해 더 묻지 않는다. */
 data class WordProgress(val wordId: String, val stage: Int, val due: LocalDate?, val introducedOn: LocalDate)
 
-enum class SessionKind { Review, Learn, Reading }
+enum class SessionKind { Review, Learn, Reading, Short }
 
 /** 끝까지 마친 학습 한 번. 연속 일수와 오늘 마친 일을 이것으로 센다. */
 data class FinishedSession(val kind: SessionKind, val on: LocalDate, val passageId: String? = null)
@@ -31,7 +34,7 @@ data class LearningRecords(
     val reviewedByDay: Map<LocalDate, Int> = emptyMap(),
 )
 
-enum class TaskKind { Review, Reading, Learn }
+enum class TaskKind { Review, Short, Reading, Learn }
 
 /**
  * 홈의 할 일 판 하나. remaining은 판에 적을 남은 수(단어 수 또는 문제 수)다.
@@ -50,7 +53,12 @@ data class TodayPlan(val tasks: List<TodayTask>, val streakDays: Int, val studie
 }
 
 fun todayPlan(pack: Pack, records: LearningRecords, today: LocalDate): TodayPlan {
-    val tasks = listOfNotNull(reviewTask(records, today), readingTask(pack, records, today), learnTask(pack, records, today))
+    val tasks = listOfNotNull(
+        reviewTask(records, today),
+        shortTask(pack, records, today),
+        readingTask(pack, records, today),
+        learnTask(pack, records, today),
+    )
     val studiedDays = records.sessions.map { it.on }.toSet()
     return TodayPlan(tasks, streakDays(studiedDays, today), today in studiedDays)
 }
@@ -80,6 +88,25 @@ private fun readingTask(pack: Pack, records: LearningRecords, today: LocalDate):
     if (next != null) return TodayTask(TaskKind.Reading, next.questions.size, done = false, passage = next)
     val oldest = ordered.minByOrNull { lastRead.getValue(it.id) }
     return TodayTask(TaskKind.Reading, oldest?.questions?.size ?: 0, done = false, passage = oldest, reread = oldest != null)
+}
+
+/**
+ * 짧은 글은 하루 DAILY_SHORTS편이다. 아직 읽지 않은 글을 묶음 순서(day, 기술 문서 먼저)대로 내고, remaining은 오늘 남은 편수다.
+ * 모두 읽었으면 가장 오래전에 읽은 글을 다시 읽게 한다. 묶음에 짧은 글이 없으면 판을 두지 않는다.
+ */
+private fun shortTask(pack: Pack, records: LearningRecords, today: LocalDate): TodayTask? {
+    if (pack.shorts.isEmpty()) return null
+    val readToday = records.sessions.count { it.kind == SessionKind.Short && it.on == today }
+    if (readToday >= DAILY_SHORTS) return TodayTask(TaskKind.Short, 0, done = true)
+    val remaining = DAILY_SHORTS - readToday
+    val lastRead = records.sessions
+        .filter { it.kind == SessionKind.Short && it.passageId != null }
+        .groupBy { it.passageId!! }
+        .mapValues { (_, sessions) -> sessions.maxOf { it.on } }
+    val next = pack.shorts.firstOrNull { it.id !in lastRead }
+    if (next != null) return TodayTask(TaskKind.Short, remaining, done = false, passage = next)
+    val oldest = pack.shorts.minByOrNull { lastRead.getValue(it.id) }
+    return TodayTask(TaskKind.Short, remaining, done = false, passage = oldest, reread = true)
 }
 
 /** 오늘 새로 익힐 단어 수는 하루 몫에서 오늘 이미 익힌 수를 뺀 값이고, 내줄 단어가 모자라면 그만큼만이다. */

@@ -18,6 +18,7 @@ val SessionKind.code: String
         SessionKind.Review -> "review"
         SessionKind.Learn -> "learn"
         SessionKind.Reading -> "reading"
+        SessionKind.Short -> "short"
     }
 
 private fun sessionKindOf(code: String): SessionKind? = SessionKind.entries.firstOrNull { it.code == code }
@@ -66,6 +67,7 @@ class LearningStore(private val database: LearningDatabase) {
                     scheduled = answered.scheduled,
                     answeredAtMillis = nowMillis,
                     answeredEpochDay = today.toEpochDay(),
+                    format = answered.format.code,
                 ),
             )
             if (!answered.scheduled) return@withTransaction

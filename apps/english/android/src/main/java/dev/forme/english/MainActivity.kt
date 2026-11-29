@@ -102,6 +102,7 @@ private fun AppRoot(viewModel: AppViewModel = viewModel()) {
             )
             is ReadRun -> ReadingScreen(
                 run = session.run,
+                short = session.short,
                 added = session.added,
                 wordbook = currentRecords.wordbook.toSet(),
                 started = currentRecords.words.map { it.wordId }.toSet(),

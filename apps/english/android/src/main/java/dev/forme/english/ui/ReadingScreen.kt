@@ -72,6 +72,7 @@ class ReadingActions(
 @Composable
 fun ReadingScreen(
     run: ReadingRun,
+    short: Boolean,
     added: List<String>,
     wordbook: Set<String>,
     started: Set<String>,
@@ -81,10 +82,10 @@ fun ReadingScreen(
 ) {
     when (val phase = run.phase) {
         ReadingPhase.Read -> ReadPhase(run.passage, wordbook, started, speech, actions)
-        is ReadingPhase.Question -> QuestionPhase(run, phase, actions)
+        is ReadingPhase.Question -> QuestionPhase(run, phase, short, actions)
         ReadingPhase.Summary -> {
             BackHandler(onBack = actions.onFinish)
-            ReadingSummary(run, added.map { wordNames[it] ?: it }, actions.onFinish)
+            ReadingSummary(run, short, added.map { wordNames[it] ?: it }, actions.onFinish)
         }
     }
 }
@@ -237,7 +238,7 @@ private fun kindLabel(kind: QuestionKind) = when (kind) {
 }
 
 @Composable
-private fun QuestionPhase(run: ReadingRun, phase: ReadingPhase.Question, actions: ReadingActions) {
+private fun QuestionPhase(run: ReadingRun, phase: ReadingPhase.Question, short: Boolean, actions: ReadingActions) {
     val colors = EnglishTheme.colors
     var confirmingClose by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = !confirmingClose) { confirmingClose = true }
@@ -252,7 +253,7 @@ private fun QuestionPhase(run: ReadingRun, phase: ReadingPhase.Question, actions
         // 단어장 넣기는 누를 때마다 저장되지만 문제 결과는 마칠 때 한 번에 저장된다
         sheet = {
             CloseConfirmSheet(
-                title = "지문을 그만할까요?",
+                title = if (short) "짧은 글을 그만할까요?" else "지문을 그만할까요?",
                 detail = "지금 그만하면 푼 문제는 저장되지 않아요. 단어장에 넣은 단어는 그대로 남아요.",
                 onStay = { confirmingClose = false },
                 onLeave = actions.onClose,
@@ -319,7 +320,7 @@ private fun QuestionPhase(run: ReadingRun, phase: ReadingPhase.Question, actions
 }
 
 @Composable
-private fun ReadingSummary(run: ReadingRun, addedWords: List<String>, onDone: () -> Unit) {
+private fun ReadingSummary(run: ReadingRun, short: Boolean, addedWords: List<String>, onDone: () -> Unit) {
     val colors = EnglishTheme.colors
     Column(
         Modifier
@@ -329,7 +330,7 @@ private fun ReadingSummary(run: ReadingRun, addedWords: List<String>, onDone: ()
             .navigationBarsPadding()
             .padding(start = 20.dp, end = 20.dp, top = 40.dp, bottom = 20.dp),
     ) {
-        Text("지문을 마쳤어요", style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em))
+        Text(if (short) "짧은 글을 마쳤어요" else "지문을 마쳤어요", style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em))
         Column(Modifier.padding(top = 24.dp).weight(1f).verticalScroll(rememberScrollState())) {
             HorizontalDivider(color = colors.line)
             SummaryRow("맞힌 문제", "${run.score} / ${run.passage.questions.size}")

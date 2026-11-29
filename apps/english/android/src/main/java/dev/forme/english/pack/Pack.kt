@@ -31,11 +31,11 @@ data class Word(
 data class Gloss(val meaning: String, val pron: String, val word: String? = null)
 
 @Serializable
-enum class QuestionKind {
-    @SerialName("요지") Gist,
-    @SerialName("세부") Detail,
-    @SerialName("추론") Inference,
-    @SerialName("문장 구조") Structure,
+enum class QuestionKind(val label: String) {
+    @SerialName("요지") Gist("요지"),
+    @SerialName("세부") Detail("세부"),
+    @SerialName("추론") Inference("추론"),
+    @SerialName("문장 구조") Structure("문장 구조"),
 }
 
 @Serializable
@@ -76,4 +76,8 @@ data class Passage(
 @Serializable
 data class BaseList(val tech: List<String>, val general: List<String>)
 
-data class Pack(val words: List<Word>, val passages: List<Passage>, val base: BaseList)
+/**
+ * shorts는 짧은 글(0.6.0)이다. 지문과 같은 모양을 쓰되 길이와 문제 수가 다르고, 하루에 기술 문서와 일상 글 한 편씩이다.
+ * 2026-11-29 사용자 피드백 "지문 읽는게 너무 길음 단문 읽기도 추가해서 그걸로 연습이 필요함"으로 더했다.
+ */
+data class Pack(val words: List<Word>, val passages: List<Passage>, val base: BaseList, val shorts: List<Passage> = emptyList())

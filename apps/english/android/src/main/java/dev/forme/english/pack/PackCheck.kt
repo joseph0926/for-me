@@ -4,10 +4,12 @@ package dev.forme.english.pack
 // 문제를 모두 모아 돌려주므로 한 번에 여러 파일의 잘못을 고칠 수 있다.
 
 val PASSAGE_WORDS = 150..200
+val SHORT_WORDS = 40..80
 private const val SENTENCES_PER_WORD = 3
 private const val DISTRACTORS_PER_WORD = 3
 private const val CHOICES_PER_QUESTION = 3
 private val questionOrder = QuestionKind.entries
+private val shortQuestionOrder = listOf(QuestionKind.Gist, QuestionKind.Detail)
 private val wordIdPattern = Regex("""[a-z]+(?:-[a-z]+)*""")
 private val hangul = Regex("""[가-힣]""")
 // 낱말 나누기는 ASCII 아포스트로피만 안다. 둥근 따옴표가 섞이면 같은 낱말이 다르게 나뉜다.
@@ -23,7 +25,18 @@ fun checkPack(pack: Pack): List<String> {
     pack.passages.groupBy { it.id }.filterValues { it.size > 1 }.keys.forEach { problems += "지문 id가 겹침: $it" }
     val days = pack.passages.map { it.day }
     if (days != (1..pack.passages.size).toList()) problems += "지문 day는 1부터 빈칸과 겹침 없이 이어져야 함: $days"
-    pack.passages.forEach { problems += checkPassage(it, wordIds) }
+    pack.passages.forEach { problems += checkPassage(it, wordIds, PASSAGE_WORDS, questionOrder, "지문") }
+
+    // 학습 기록은 지문과 짧은 글을 같은 passageId 칸으로 가리키므로 둘 사이에도 id가 겹치면 안 된다.
+    (pack.passages + pack.shorts).groupBy { it.id }.filterValues { it.size > 1 }.keys
+        .filter { id -> pack.shorts.any { it.id == id } }
+        .forEach { problems += "짧은 글 id가 겹침: $it" }
+    val shortDays = pack.shorts.groupBy { it.day }
+    if (shortDays.keys.sorted() != (1..shortDays.size).toList()) problems += "짧은 글 day는 1부터 빈칸 없이 이어져야 함: ${shortDays.keys.sorted()}"
+    shortDays.forEach { (day, shorts) ->
+        if (shorts.map { it.kind }.sorted() != PassageKind.entries) problems += "짧은 글 day $day: 기술 문서와 일상 글이 한 편씩이어야 함"
+    }
+    pack.shorts.forEach { problems += checkPassage(it, wordIds, SHORT_WORDS, shortQuestionOrder, "짧은 글") }
 
     val baseIds = pack.base.tech + pack.base.general
     baseIds.groupBy { it }.filterValues { it.size > 1 }.keys.forEach { problems += "기본 목록에 두 번 나옴: $it" }
@@ -51,11 +64,18 @@ private fun checkWord(word: Word): List<String> {
     return problems
 }
 
-private fun checkPassage(passage: Passage, wordIds: Set<String>): List<String> {
-    val where = "지문 ${passage.id}"
+/** 지문과 짧은 글이 함께 쓰는 검사. 길이와 문제 순서만 다르고, label은 문제 문구의 앞머리다. */
+private fun checkPassage(
+    passage: Passage,
+    wordIds: Set<String>,
+    length: IntRange,
+    order: List<QuestionKind>,
+    label: String,
+): List<String> {
+    val where = "$label ${passage.id}"
     val problems = mutableListOf<String>()
     val count = wordCount(passage.text)
-    if (count !in PASSAGE_WORDS) problems += "$where: 길이는 ${PASSAGE_WORDS.first}~${PASSAGE_WORDS.last}단어여야 함(${count}단어)"
+    if (count !in length) problems += "$where: 길이는 ${length.first}~${length.last}단어여야 함(${count}단어)"
     if (curlyQuotes.containsMatchIn(passage.text)) problems += "$where: 본문에 둥근 따옴표"
 
     val tokens = tokenize(passage.text).toSet()
@@ -66,8 +86,8 @@ private fun checkPassage(passage: Passage, wordIds: Set<String>): List<String> {
         if (gloss.word != null && gloss.word !in wordIds) problems += "$where: '$token'이 가리키는 단어 ${gloss.word}가 words에 없음"
     }
 
-    if (passage.questions.map { it.kind } != questionOrder) {
-        problems += "$where: 문제는 요지, 세부, 추론, 문장 구조 순서로 하나씩이어야 함"
+    if (passage.questions.map { it.kind } != order) {
+        problems += "$where: 문제는 ${order.joinToString(", ") { it.label }} 순서로 하나씩이어야 함"
     }
     passage.questions.forEach { question ->
         val label = "$where ${question.kind} 문제"

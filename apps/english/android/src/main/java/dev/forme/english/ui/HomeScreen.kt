@@ -299,6 +299,7 @@ private fun TaskSlab(task: TodayTask, tone: SlabTone, isLast: Boolean, onClick: 
 
 private fun taskTitle(kind: TaskKind) = when (kind) {
     TaskKind.Review -> "단어 복습"
+    TaskKind.Short -> "짧은 글"
     TaskKind.Reading -> "오늘의 지문"
     TaskKind.Learn -> "새 단어 익히기"
 }
@@ -307,4 +308,5 @@ private fun remainingLabel(task: TodayTask) = when (task.kind) {
     TaskKind.Review, TaskKind.Learn -> "${task.remaining}개"
     // 묶음의 지문을 모두 읽었으면 지난 지문을 다시 읽게 한다(docs/scope.md 첫 버전)
     TaskKind.Reading -> if (task.reread) "다시 읽기" else "${task.remaining}문제"
+    TaskKind.Short -> if (task.reread) "다시 읽기" else "${task.remaining}편"
 }

@@ -73,7 +73,7 @@ fun rememberSlideDistance(): Int = with(androidx.compose.ui.platform.LocalDensit
 
 /** 누르는 동안 0.95배로 줄어드는 반응. 쓸 수 없으면 0.4로 흐리게 둔다. */
 @Composable
-private fun Modifier.pressable(enabled: Boolean, role: Role, onClick: () -> Unit): Modifier {
+internal fun Modifier.pressable(enabled: Boolean, role: Role, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
