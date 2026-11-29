@@ -1,0 +1,66 @@
+package dev.forme.english.study
+
+import java.time.LocalDate
+import java.time.YearMonth
+
+// 기록 화면의 숫자. 완성작 "밑줄" screens/Record.tsx의 계산을 실제 기록으로 옮긴다.
+// 진행은 실제 학습 결과로만 센다(완성작 README "기록").
+
+/** 하루 학습 목표(주제 brief "하루 30분 안쪽")와 일주일 목표. */
+const val GOAL_MINUTES = 30
+const val WEEK_GOAL_MINUTES = GOAL_MINUTES * 7
+
+/** 1주 간격(4단계)에 이른 단어부터 "1주 넘게 기억"으로 센다. */
+private const val LASTING_STAGE = 4
+
+data class DayActivity(val date: LocalDate, val minutes: Int, val reviewed: Int, val passages: Int)
+
+data class MemoryCounts(val learning: Int, val lasting: Int, val graduated: Int) {
+    val total: Int get() = learning + lasting + graduated
+}
+
+data class RecordSummary(
+    // 오늘을 마지막으로 한 7일
+    val week: List<DayActivity>,
+    val streakDays: Int,
+    val memory: MemoryCounts,
+    // 지금까지 공부한 날 수와 이번 달에 공부한 날
+    val totalStudiedDays: Int,
+    val month: YearMonth,
+    val studiedThisMonth: Set<LocalDate>,
+) {
+    val weekMinutes: Int get() = week.sumOf { it.minutes }
+    val weekReviewed: Int get() = week.sumOf { it.reviewed }
+    val weekPassages: Int get() = week.sumOf { it.passages }
+    val goalDays: Int get() = week.count { it.minutes >= GOAL_MINUTES }
+
+    /** 이번 주 목표 원의 비율. 목표를 넘기면 가득 찬 원이다. */
+    val weekRatio: Float get() = (weekMinutes.toFloat() / WEEK_GOAL_MINUTES).coerceAtMost(1f)
+
+    val weekPercent: Int get() = Math.round(weekMinutes * 100f / WEEK_GOAL_MINUTES)
+}
+
+fun recordSummary(records: LearningRecords, today: LocalDate): RecordSummary {
+    val readByDay = records.sessions.filter { it.kind == SessionKind.Reading }.groupingBy { it.on }.eachCount()
+    val week = (6 downTo 0).map { back ->
+        val date = today.minusDays(back.toLong())
+        // 분은 올림한다. 1초라도 공부한 날이 0분으로 보이지 않게 한다.
+        val minutes = (records.studySeconds[date] ?: 0).let { (it + 59) / 60 }
+        DayActivity(date, minutes, records.reviewedByDay[date] ?: 0, readByDay[date] ?: 0)
+    }
+    val studiedDays = records.sessions.map { it.on }.toSet()
+    val month = YearMonth.from(today)
+    val memory = MemoryCounts(
+        learning = records.words.count { it.stage in 1 until LASTING_STAGE || it.stage == 0 },
+        lasting = records.words.count { it.stage in LASTING_STAGE until GRADUATED_STAGE },
+        graduated = records.words.count { it.stage >= GRADUATED_STAGE },
+    )
+    return RecordSummary(
+        week = week,
+        streakDays = streakDays(studiedDays, today),
+        memory = memory,
+        totalStudiedDays = studiedDays.size,
+        month = month,
+        studiedThisMonth = studiedDays.filter { YearMonth.from(it) == month }.toSet(),
+    )
+}
