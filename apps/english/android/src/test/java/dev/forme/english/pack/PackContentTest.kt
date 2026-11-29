@@ -17,6 +17,7 @@ class PackContentTest {
         base = File(packDir, "base.json").readText(),
         wordFiles = jsonFiles("words"),
         passageFiles = jsonFiles("passages"),
+        shortFiles = jsonFiles("shorts"),
     )
 
     @Test
@@ -30,6 +31,13 @@ class PackContentTest {
         assertEquals(28, pack.passages.size)
         assertEquals(14, pack.passages.count { it.kind == PassageKind.Tech })
         assertEquals(14, pack.passages.count { it.kind == PassageKind.Daily })
+    }
+
+    @Test
+    fun `짧은 글은 28일치를 하루 기술 문서와 일상 글 한 편씩 담는다`() {
+        // 2026-11-29 사용자가 고른 수정 계획의 권장안: 40~80단어 글 하루 2편, 4주 분량
+        assertEquals(56, pack.shorts.size)
+        assertEquals((1..28).toList(), pack.shorts.map { it.day }.distinct())
     }
 
     @Test

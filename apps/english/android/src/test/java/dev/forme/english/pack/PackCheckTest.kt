@@ -62,6 +62,42 @@ class PackCheckTest {
         assertEquals(emptyList<String>(), checkPack(pack()))
     }
 
+    // 짧은 글(0.6.0): 40~80단어, 요지와 세부 두 문제, 같은 day에 기술 문서와 일상 글 한 편씩.
+    private fun short(id: String, kind: PassageKind, words: Int = 42) = passage.copy(
+        id = id,
+        kind = kind,
+        text = List(words / 3) { "the tests ensure" }.joinToString(" "),
+        questions = listOf(question(QuestionKind.Gist), question(QuestionKind.Detail)),
+    )
+
+    private val shorts = listOf(short("short01-a", PassageKind.Tech), short("short01-b", PassageKind.Daily))
+
+    @Test
+    fun `규칙을 지킨 짧은 글에는 문제가 없다`() {
+        assertEquals(emptyList<String>(), checkPack(pack().copy(shorts = shorts)))
+    }
+
+    @Test
+    fun `짧은 글이 80단어를 넘거나 문제가 요지와 세부 둘이 아니면 알린다`() {
+        val long = short("short01-a", PassageKind.Tech, words = 81)
+        val fourQuestions = short("short01-b", PassageKind.Daily).copy(questions = passage.questions)
+        val problems = checkPack(pack().copy(shorts = listOf(long, fourQuestions)))
+        assertTrue(problems.any { "짧은 글 short01-a: 길이는 40~80단어" in it })
+        assertTrue(problems.any { "짧은 글 short01-b: 문제는 요지, 세부 순서로" in it })
+    }
+
+    @Test
+    fun `같은 날의 짧은 글이 기술 문서와 일상 글 한 편씩이 아니면 알린다`() {
+        val twoTech = listOf(short("short01-a", PassageKind.Tech), short("short01-b", PassageKind.Tech))
+        assertTrue(checkPack(pack().copy(shorts = twoTech)).any { "짧은 글 day 1" in it })
+    }
+
+    @Test
+    fun `짧은 글 id가 지문 id와 겹치면 알린다`() {
+        val clash = listOf(short("day01-sample", PassageKind.Tech), short("short01-b", PassageKind.Daily))
+        assertTrue(checkPack(pack().copy(shorts = clash)).any { "짧은 글 id가 겹침: day01-sample" in it })
+    }
+
     @Test
     fun `같은 단어 id가 두 파일에 있으면 알린다`() {
         assertTrue(checkPack(pack(words = listOf(ensure, ensure))).any { "단어 id가 겹침: ensure" in it })
