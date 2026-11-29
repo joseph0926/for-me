@@ -7,15 +7,15 @@
 
 오늘의레퍼런스의 [기능 유지, 전면 재설계 절차](../../today-ref/docs/refine.md#d-기능-유지-전면-재설계)를 따랐습니다. 이 문서는 그 절차가 남기라는 행동 목록과 전후 결과입니다. 정체성과 사용자 결정은 [README의 UI 결정](../README.md#ui-결정)에 있습니다.
 
-## 새 화면 켜기
+## 바꿔 끼움
 
-새 화면은 `android/src/main/java/dev/forme/music/redesign`에 있고, Gradle 속성을 줄 때만 켜집니다. 속성이 없으면 옛 화면(`ui` 패키지의 `MusicApp`)이 그대로 나옵니다. 옛 화면을 새 화면으로 바꿔 끼우는 결정은 사용자가 합니다.
+처음에는 새 화면을 `redesign` 패키지에 두고 Gradle 속성 `-Pmusic.redesign=true`를 줄 때만 켰습니다. 두 화면은 같은 데이터(재생 목록, 이어듣기, 직접 추가한 곡)를 썼고, 가상 기기에서 새 화면 빌드와 옛 화면 빌드를 번갈아 덮어 설치해도 재생 목록 네 개와 이어듣기 곡이 그대로 남았습니다.
 
-```bash
-./gradlew --no-daemon -Pmusic.redesign=true :android:assembleDebug
-```
+2026-11-29 사용자가 "Trackfold를 새 화면으로 확정"을 요청해 0.3.0에서 새 화면을 기본으로 바꿨습니다.
 
-두 화면은 같은 데이터(재생 목록, 이어듣기, 직접 추가한 곡)를 씁니다. 가상 기기에서 새 화면 빌드와 옛 화면 빌드를 번갈아 덮어 설치해도 재생 목록 네 개와 이어듣기 곡이 그대로 남았습니다.
+- 옛 화면(`ui/MusicApp.kt`, `ui/SongsScreen.kt`, `ui/PlaylistsScreen.kt`, `ui/NowPlaying.kt`, `ui/MusicTheme.kt`)을 지웠습니다(Mac 휴지통으로 옮김. Git 기록에도 있습니다).
+- 새 화면을 `ui` 패키지로 옮기고 뿌리 함수 이름을 `RedesignApp`에서 `MusicApp`으로 바꿨습니다. 옛 화면 파일에 있던 `AudioAccess`는 `ui/MusicViewModel.kt`로, `formatTime`은 `ui/Parts.kt`로 옮겼습니다.
+- 빌드 옵션(`music.redesign`)과 그 값을 담던 `BuildConfig`를 없앴습니다. 안 쓰게 된 그림 자원은 없었습니다(Android Lint 경고 0건).
 
 ## 바뀐 것
 
