@@ -1,0 +1,77 @@
+{
+  "id": "short02-parcel-locker",
+  "day": 2,
+  "kind": "daily",
+  "topic": "택배 보관함 안내 문자",
+  "title": "Your parcel is ready for pickup",
+  "text": "[Swiftbox] Your parcel from Hanul Books has been delivered to locker 14 at Greenfield Station, Exit 2. Your pickup code is 583920. The locker is open 24 hours a day. Please collect your parcel within 3 days. After that, it will be returned to the sender. To extend the pickup time once by 2 days, reply EXTEND to this message.",
+  "glossary": {
+    "swiftbox": { "meaning": "택배 보관함 업체 이름 (지어낸 이름)", "pron": "스위프트박스" },
+    "your": { "meaning": "당신의", "pron": "유어" },
+    "parcel": { "meaning": "소포, 택배", "pron": "파슬" },
+    "from": { "meaning": "~에서 보낸", "pron": "프롬" },
+    "hanul": { "meaning": "Hanul Books: 서점 이름 (지어낸 이름)", "pron": "하늘" },
+    "books": { "meaning": "서점 이름의 일부 (원래 뜻은 책들)", "pron": "북스" },
+    "has": { "meaning": "has been delivered: 배달되었다 (완료를 나타냄)", "pron": "해즈" },
+    "been": { "meaning": "has been delivered: 배달되었다 (be의 과거분사)", "pron": "빈" },
+    "delivered": { "meaning": "배달하다 (deliver의 과거분사)", "pron": "딜리버드", "word": "deliver" },
+    "to": { "meaning": "~로, ~에게 / ~하기 위해", "pron": "투" },
+    "locker": { "meaning": "보관함", "pron": "라커" },
+    "at": { "meaning": "~에 (장소)", "pron": "앳" },
+    "greenfield": { "meaning": "Greenfield Station: 역 이름 (지어낸 이름)", "pron": "그린필드" },
+    "station": { "meaning": "역 이름의 일부: 역", "pron": "스테이션" },
+    "exit": { "meaning": "출구", "pron": "엑시트" },
+    "pickup": { "meaning": "찾아가기, 수령", "pron": "픽업" },
+    "code": { "meaning": "번호, 코드", "pron": "코드", "word": "code" },
+    "is": { "meaning": "~이다 (be의 3인칭 단수 현재형)", "pron": "이즈" },
+    "the": { "meaning": "그 (가리키는 대상이 정해진)", "pron": "더" },
+    "open": { "meaning": "열려 있는, 이용할 수 있는", "pron": "오픈", "word": "open" },
+    "hours": { "meaning": "시간 (hour의 복수형)", "pron": "아워스", "word": "hour" },
+    "a": { "meaning": "~마다 (24 hours a day: 하루 24시간)", "pron": "어" },
+    "day": { "meaning": "하루, 날", "pron": "데이", "word": "day" },
+    "please": { "meaning": "부디 ~해 주세요", "pron": "플리즈", "word": "please" },
+    "collect": { "meaning": "찾아가다, 수령하다", "pron": "컬렉트", "word": "collect" },
+    "within": { "meaning": "~ 안에, ~ 이내에", "pron": "위딘" },
+    "days": { "meaning": "날, 일 (day의 복수형)", "pron": "데이즈", "word": "day" },
+    "after": { "meaning": "~ 뒤에, ~ 후에", "pron": "애프터" },
+    "that": { "meaning": "그것, 그때", "pron": "댓" },
+    "it": { "meaning": "그것 (택배)", "pron": "잇" },
+    "will": { "meaning": "~할 것이다", "pron": "윌" },
+    "be": { "meaning": "~되다 (수동태)", "pron": "비" },
+    "returned": { "meaning": "돌려보내다 (return의 과거분사)", "pron": "리턴드", "word": "return" },
+    "sender": { "meaning": "보낸 사람", "pron": "센더" },
+    "extend": { "meaning": "연장하다", "pron": "익스텐드" },
+    "time": { "meaning": "기간, 시간", "pron": "타임", "word": "time" },
+    "once": { "meaning": "한 번", "pron": "원스", "word": "once" },
+    "by": { "meaning": "~만큼 (차이)", "pron": "바이" },
+    "reply": { "meaning": "답장하다", "pron": "리플라이", "word": "reply" },
+    "this": { "meaning": "이", "pron": "디스" },
+    "message": { "meaning": "메시지, 문자", "pron": "메시지", "word": "message" }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 문자의 주된 목적은 무엇인가요?",
+      "choices": [
+        "택배가 보관함에 도착했으니 기한 안에 찾아가라고 알리기",
+        "택배 배송이 늦어진다고 알리기",
+        "보관함 이용 요금이 바뀐다고 알리기"
+      ],
+      "answer": 0,
+      "evidence": "Your parcel from Hanul Books has been delivered to locker 14",
+      "explain": "택배가 보관함에 들어갔다고 알리고 수령 번호와 찾아갈 기한을 안내하는 문자예요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "3일 안에 택배를 찾아가지 않으면 어떻게 되나요?",
+      "choices": [
+        "보관 기간이 자동으로 2일 연장된다",
+        "역 사무실로 옮겨진다",
+        "보낸 사람에게 반송된다"
+      ],
+      "answer": 2,
+      "evidence": "After that, it will be returned to the sender.",
+      "explain": "기한이 지나면 보낸 사람에게 돌아가고, 2일 연장은 EXTEND라고 답장해야만 한 번 받을 수 있어요."
+    }
+  ]
+}

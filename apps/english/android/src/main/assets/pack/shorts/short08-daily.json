@@ -1,0 +1,77 @@
+{
+  "id": "short08-showtimes",
+  "day": 8,
+  "kind": "daily",
+  "topic": "영화관 상영 시간 안내",
+  "title": "Friday showtimes",
+  "text": "Brightwater Cinema showtimes for Friday, May 8: The Glass Orchard plays at 1:15, 4:40 and 8:05 PM. The animated film Paper Moons plays at 11:00 AM and 2:30 PM.\n\nThe 8:05 show is in Hall 2, our large-screen hall, and costs $4 more than other shows. Doors open 20 minutes before each show, and no one is admitted more than 15 minutes after it starts.",
+  "glossary": {
+    "brightwater": { "meaning": "Brightwater Cinema: 영화관 이름 (지어낸 이름)", "pron": "브라이트워터" },
+    "cinema": { "meaning": "영화관", "pron": "시네마" },
+    "showtimes": { "meaning": "상영 시간 (showtime의 복수형)", "pron": "쇼타임즈" },
+    "for": { "meaning": "~의 (날짜)", "pron": "포" },
+    "friday": { "meaning": "금요일", "pron": "프라이데이" },
+    "may": { "meaning": "5월", "pron": "메이" },
+    "the": { "meaning": "그 (가리키는 대상이 정해진) / The Glass Orchard: 영화 제목의 일부", "pron": "더" },
+    "glass": { "meaning": "The Glass Orchard: 영화 제목 (지어낸 제목, glass: 유리)", "pron": "글래스" },
+    "orchard": { "meaning": "The Glass Orchard: 영화 제목 (orchard: 과수원)", "pron": "오처드" },
+    "plays": { "meaning": "상영되다 (play의 3인칭 단수형)", "pron": "플레이즈" },
+    "at": { "meaning": "~에 (시각 앞)", "pron": "앳" },
+    "and": { "meaning": "그리고", "pron": "앤드" },
+    "pm": { "meaning": "오후", "pron": "피엠" },
+    "animated": { "meaning": "애니메이션으로 만든", "pron": "애니메이티드" },
+    "film": { "meaning": "영화", "pron": "필름" },
+    "paper": { "meaning": "Paper Moons: 영화 제목 (지어낸 제목, paper: 종이)", "pron": "페이퍼" },
+    "moons": { "meaning": "Paper Moons: 영화 제목 (moon의 복수형)", "pron": "문즈" },
+    "am": { "meaning": "오전", "pron": "에이엠" },
+    "show": { "meaning": "상영 회차", "pron": "쇼", "word": "show" },
+    "is": { "meaning": "~이다 / is admitted: 입장이 허용되다 (be의 현재형)", "pron": "이즈" },
+    "in": { "meaning": "~에서", "pron": "인" },
+    "hall": { "meaning": "상영관", "pron": "홀", "word": "hall" },
+    "our": { "meaning": "저희의", "pron": "아워" },
+    "large": { "meaning": "큰 (large-screen: 큰 스크린을 갖춘)", "pron": "라지", "word": "large" },
+    "screen": { "meaning": "스크린", "pron": "스크린", "word": "screen" },
+    "costs": { "meaning": "비용이 들다 (cost의 3인칭 단수형)", "pron": "코스츠", "word": "cost" },
+    "more": { "meaning": "더 (많이) / more than: ~보다 많이, ~ 넘게", "pron": "모어" },
+    "than": { "meaning": "~보다", "pron": "댄" },
+    "other": { "meaning": "다른", "pron": "아더" },
+    "shows": { "meaning": "상영 회차들 (show의 복수형)", "pron": "쇼즈", "word": "show" },
+    "doors": { "meaning": "문들 (door의 복수형, Doors open: 입장이 시작되다)", "pron": "도어즈", "word": "door" },
+    "open": { "meaning": "열리다", "pron": "오픈", "word": "open" },
+    "minutes": { "meaning": "분 (minute의 복수형)", "pron": "미닛츠", "word": "minute" },
+    "before": { "meaning": "~ 전에", "pron": "비포" },
+    "each": { "meaning": "각각의", "pron": "이치" },
+    "no": { "meaning": "no one: 아무도 ~않다", "pron": "노" },
+    "one": { "meaning": "no one: 아무도 ~않다", "pron": "원" },
+    "admitted": { "meaning": "입장이 허용된 (admit의 과거분사)", "pron": "어드미티드" },
+    "after": { "meaning": "~ 뒤에", "pron": "애프터" },
+    "it": { "meaning": "그것 (그 회차의 상영)", "pron": "잇" },
+    "starts": { "meaning": "시작하다 (start의 3인칭 단수형)", "pron": "스타츠", "word": "start" }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 안내의 주된 내용은?",
+      "choices": [
+        "새로 문을 연 2관의 개관 행사",
+        "회원에게만 주는 할인 행사",
+        "금요일 영화 상영 시간과 입장 안내"
+      ],
+      "answer": 2,
+      "evidence": "Brightwater Cinema showtimes for Friday, May 8",
+      "explain": "첫 문단은 금요일 두 영화의 상영 시간을, 둘째 문단은 2관 추가 요금과 입장 가능 시간을 알려 줘요. 개관이나 할인 행사 이야기는 없어요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "The Glass Orchard를 4달러 더 내고 보게 되는 회차는?",
+      "choices": [
+        "오후 8시 5분",
+        "오후 4시 40분",
+        "오후 1시 15분"
+      ],
+      "answer": 0,
+      "evidence": "The 8:05 show is in Hall 2, our large-screen hall, and costs $4 more than other shows.",
+      "explain": "8시 5분 회차만 큰 스크린의 2관에서 상영해 다른 회차보다 4달러 더 비싸요."
+    }
+  ]
+}
