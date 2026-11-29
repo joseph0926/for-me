@@ -1,0 +1,144 @@
+package dev.forme.english.study
+
+import dev.forme.english.pack.Sentence
+import dev.forme.english.pack.Word
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WordSessionTest {
+    private fun word(id: String) = Word(
+        id = id,
+        word = id,
+        pron = "발음",
+        meaning = "$id 뜻",
+        sentences = (1..3).map { Sentence("Sentence $it with [[$id]].", "해석 $it") },
+        distractors = listOf("$id 오답1", "$id 오답2", "$id 오답3"),
+    )
+
+    private val ensure = word("ensure")
+    private val retrieve = word("retrieve")
+
+    private fun WordSession.pickRight(elapsedMs: Long = 10_000) = openChoices().answer(item.word.meaning, elapsedMs)
+    private fun WordSession.pickWrong() = openChoices().answer(item.word.distractors[0], 10_000)
+
+    @Test
+    fun `복습 일정은 1, 3, 7, 14, 30일이고 30일 간격에서 맞히면 졸업한다`() {
+        assertEquals(listOf(1, 3, 7, 14, 30), (1..5).map { daysUntilNext(it) })
+        assertEquals(GRADUATED_STAGE, nextStage(5, Grade.Pass))
+        assertNull(nextDue(GRADUATED_STAGE, LocalDate.of(2026, 11, 29)))
+    }
+
+    @Test
+    fun `틀리면 첫 간격으로 돌아가고 힌트 뒤 맞히면 간격을 그대로 두며 성공과 즉답은 한 단계 올린다`() {
+        assertEquals(1, nextStage(4, Grade.Fail))
+        assertEquals(3, nextStage(3, Grade.Hinted))
+        assertEquals(1, nextStage(0, Grade.Hinted))
+        assertEquals(4, nextStage(3, Grade.Pass))
+        assertEquals(4, nextStage(3, Grade.Instant))
+    }
+
+    @Test
+    fun `선택지를 연 지 4초 안에 맞히면 즉답이고 힌트를 봤으면 힌트 뒤 성공이다`() {
+        assertEquals(Grade.Instant, gradeFor(correct = true, hinted = false, elapsedMs = 3_999))
+        assertEquals(Grade.Pass, gradeFor(correct = true, hinted = false, elapsedMs = 4_000))
+        assertEquals(Grade.Hinted, gradeFor(correct = true, hinted = true, elapsedMs = 1_000))
+        assertEquals(Grade.Fail, gradeFor(correct = false, hinted = false, elapsedMs = 1_000))
+    }
+
+    @Test
+    fun `복습 답은 일정에 반영할 답으로 돌려주고 첫 답의 다음 복습 시점을 보여 준다`() {
+        val session = WordSession.review(listOf(ensure), mapOf("ensure" to 2))
+        val (answered, saved) = session.pickRight()
+        assertEquals(Answered("ensure", Grade.Pass, scheduled = true), saved)
+        assertEquals("1주 뒤 복습", answered.nextReview)
+    }
+
+    @Test
+    fun `틀린 단어는 다른 문장으로 끝에 다시 묻고 그 답은 일정에 세지 않는다`() {
+        val session = WordSession.review(listOf(ensure, retrieve), mapOf("ensure" to 1, "retrieve" to 1))
+        val (wrong, failed) = session.pickWrong()
+        assertEquals(Grade.Fail, failed?.grade)
+        assertEquals(3, wrong.queue.size)
+        assertEquals(wrong.queue[0].sentenceIndex + 1, wrong.queue[2].sentenceIndex)
+
+        val atRetry = wrong.next().pickRight().first.next()
+        assertEquals("다시 1/1", atRetry.retryLabel)
+        assertEquals(2, atRetry.progressDone)
+        val (_, retried) = atRetry.pickRight()
+        assertEquals(false, retried?.scheduled)
+    }
+
+    @Test
+    fun `같은 날 다시 묻기는 단어마다 두 번까지다`() {
+        var session = WordSession.review(listOf(ensure), mapOf("ensure" to 1))
+        repeat(3) {
+            session = session.pickWrong().first
+            if (it < 2) session = session.next()
+        }
+        assertEquals(3, session.queue.size)
+        assertTrue(session.next().finished)
+    }
+
+    @Test
+    fun `새 단어는 설명 뒤 서로 다른 문장으로 두 번 묻고 그 사이에 다른 문제를 두 개 이상 둔다`() {
+        val filler = word("known")
+        val session = WordSession.learn(listOf(ensure), fillers = listOf(filler, word("other"), word("third")))
+        val kinds = session.queue.map { it.kind to it.word.id }
+        assertEquals(ItemKind.Explain to "ensure", kinds.first())
+        val quizzes = session.queue.filter { it.kind == ItemKind.Quiz && it.word.id == "ensure" }
+        assertEquals(listOf(1, 2), quizzes.map { it.sentenceIndex })
+        val between = session.queue.indexOfLast { it.word.id == "ensure" } - session.queue.indexOfFirst { it.kind == ItemKind.Quiz && it.word.id == "ensure" } - 1
+        assertTrue(between >= 2)
+        // 사이를 채우는 단어는 셋을 채울 만큼만 쓰고 결과를 세지 않는다
+        assertEquals(2, session.queue.count { it.word.id != "ensure" } / 2)
+        assertTrue(session.queue.filter { it.word.id != "ensure" }.none { it.counted })
+    }
+
+    @Test
+    fun `새 단어 익히기의 답은 일정에 반영하지 않고 맞힌 수만 센다`() {
+        val session = WordSession.learn(listOf(ensure, retrieve, word("third")), fillers = emptyList())
+        var current = session.next().next().next()
+        val (afterFirst, saved) = current.pickRight()
+        assertEquals(false, saved?.scheduled)
+        current = afterFirst
+        assertEquals(1, current.successes("ensure"))
+    }
+
+    @Test
+    fun `힌트 예문은 지금 문장이 아닌 첫 예문이라 새 단어의 둘째 문제를 미리 보여 주지 않는다`() {
+        val session = WordSession.learn(listOf(ensure, retrieve, word("third")), fillers = emptyList())
+        val firstQuiz = session.queue.first { it.kind == ItemKind.Quiz && it.word.id == "ensure" }
+        val secondQuiz = session.queue.last { it.word.id == "ensure" }
+        assertEquals(ensure.sentences[0], firstQuiz.hintSentence)
+        assertTrue(firstQuiz.hintSentence != secondQuiz.sentence)
+        assertEquals(ensure.sentences[0], secondQuiz.hintSentence)
+    }
+
+    @Test
+    fun `답하기 전에는 시작하지 않은 것으로 보고 선택지를 열면 시작한 것이다`() {
+        val session = WordSession.review(listOf(ensure), mapOf("ensure" to 1))
+        assertFalse(session.started)
+        assertTrue(session.openChoices().started)
+    }
+
+    @Test
+    fun `같은 문제의 선택지 순서는 늘 같고 정답 하나와 오답 셋이다`() {
+        val session = WordSession.review(listOf(ensure), mapOf("ensure" to 1))
+        assertEquals(session.choices, session.copy().choices)
+        assertEquals(setOf(ensure.meaning) + ensure.distractors, session.choices.toSet())
+    }
+
+    @Test
+    fun `첫 답이 틀린 단어의 결과는 내일 복습이고 맞힌 단어는 그 답으로 정한 다음 시점이다`() {
+        var session = WordSession.review(listOf(ensure, retrieve), mapOf("ensure" to 3, "retrieve" to 1))
+        session = session.pickWrong().first.next()
+        session = session.pickRight().first
+        assertEquals("내일 복습", session.reviewOutcome("ensure"))
+        assertEquals("3일 뒤 복습", session.reviewOutcome("retrieve"))
+        assertEquals(1, session.firstTryRight)
+    }
+}
