@@ -42,7 +42,7 @@ export const products = [
   },
   {
     id: "gallery",
-    name: "갤러리 앱",
+    name: "Stillfold",
     dir: "apps/gallery",
     version: { file: "android/build.gradle.kts", pattern: /val appVersion = "([^"]+)"/ },
     sources: ["android/src", "android/build.gradle.kts", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle"],

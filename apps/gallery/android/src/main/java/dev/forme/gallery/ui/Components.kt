@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -190,6 +191,7 @@ fun ScreenHeader(
     selecting: SelectionHeaderState? = null,
     onSelect: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
+    showWordmark: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     if (selecting != null) {
@@ -247,7 +249,16 @@ fun ScreenHeader(
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = NatjangType.screenTitle, color = Natjang.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (showWordmark) {
+                    Image(
+                        painterResource(R.drawable.stillfold_logo),
+                        contentDescription = title,
+                        modifier = Modifier.size(width = 120.dp, height = 36.dp),
+                        colorFilter = if (isSystemInDarkTheme()) ColorFilter.tint(Natjang.colors.accent) else null,
+                    )
+                } else {
+                    Text(title, style = NatjangType.screenTitle, color = Natjang.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 if (subtitle != null) {
                     Text(subtitle, Modifier.padding(top = 2.dp), style = NatjangType.subtitle, color = Natjang.colors.muted)
                 }

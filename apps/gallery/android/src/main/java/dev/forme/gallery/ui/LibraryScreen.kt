@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.forme.gallery.MediaAccess
+import androidx.compose.ui.res.stringResource
 import dev.forme.gallery.R
 import dev.forme.gallery.library.Labels
 import dev.forme.gallery.library.Library
@@ -82,7 +83,7 @@ fun LibraryTab(
 ) {
     when {
         access == MediaAccess.NONE -> Column {
-            ScreenHeader("보관함")
+            ScreenHeader(stringResource(R.string.app_name), showWordmark = true)
             if (canAskAccess) {
                 EmptyState(R.drawable.natjang_library, "기기의 사진과 동영상을 날짜별로 보려면 접근을 허용해 주세요.", "허용하기", onRequestAccess)
             } else {
@@ -90,7 +91,7 @@ fun LibraryTab(
             }
         }
         // 처음 읽는 동안은 머리줄만 둔다. 빈 보관함 안내가 잠깐 보였다 사라지지 않게 하기 위해서다.
-        library == null -> ScreenHeader("보관함")
+        library == null -> ScreenHeader(stringResource(R.string.app_name), showWordmark = true)
         else -> LibraryContent(library, access, onRequestAccess, unit, onUnitChange, rows, ui)
     }
 }
@@ -120,7 +121,8 @@ private fun LibraryContent(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             ScreenHeader(
-                title = "보관함",
+                title = stringResource(R.string.app_name),
+                showWordmark = true,
                 subtitle = Labels.count(library.photoCount, library.videoCount),
                 selecting = ui.selectionHeader(LIBRARY_SCOPE),
                 onSelect = if (canSelect) ({ ui.startSelection(LIBRARY_SCOPE, null) }) else null,
