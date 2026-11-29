@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { PhoneFrame } from "./PhoneFrame";
 import { platform } from "./platform";
+import { SheetLayer } from "./sheet";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -15,10 +16,14 @@ createRoot(root).render(
     <MotionConfig reducedMotion="user">
       {platform === "app" ? (
         <PhoneFrame>
-          <App />
+          <SheetLayer>
+            <App />
+          </SheetLayer>
         </PhoneFrame>
       ) : (
-        <App />
+        <SheetLayer>
+          <App />
+        </SheetLayer>
       )}
     </MotionConfig>
   </StrictMode>,
