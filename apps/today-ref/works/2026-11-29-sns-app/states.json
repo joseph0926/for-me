@@ -1,0 +1,52 @@
+{
+  "states": [
+    { "id": "home", "label": "추천: 주제 줄과 두 열 벽돌 격자, 떠 있는 탭 막대", "path": "/" },
+    { "id": "home-topic", "label": "추천에서 주제 '바다'를 고른 상태", "path": "/#/t/sea" },
+    { "id": "following", "label": "팔로잉: 누가 무엇을 어느 모음에 담았는지와 새 사진", "path": "/#/following" },
+    {
+      "id": "detail-from-grid",
+      "label": "격자 첫 사진을 눌러 커진 글 상세",
+      "path": "/",
+      "steps": [{ "wait": 600 }, { "click": { "selector": "a[href^='#/p/']" } }, { "wait": 900 }]
+    },
+    { "id": "detail", "label": "사진 두 장, 반응 줄과 담기, 담긴 모음, 답글 칸", "path": "/#/p/p-fjord" },
+    {
+      "id": "detail-replies",
+      "label": "글 상세를 내려 본 답글과 비슷한 사진",
+      "path": "/#/p/p-fjord",
+      "steps": [{ "wait": 400 }, { "scroll": 600 }, { "wait": 400 }]
+    },
+    {
+      "id": "save-sheet",
+      "label": "글 상세에서 모음에 담기 시트를 연 상태",
+      "path": "/#/p/p-fjord",
+      "steps": [{ "click": { "role": "button", "name": "담기" } }, { "wait": 500 }]
+    },
+    {
+      "id": "saved",
+      "label": "모음 하나에 담고 시트를 닫은 뒤(담음 버튼, 알림)",
+      "path": "/#/p/p-fjord",
+      "steps": [
+        { "click": { "role": "button", "name": "담기" } },
+        { "wait": 500 },
+        { "click": { "role": "button", "name": "파랑이 많은 사진" } },
+        { "wait": 600 },
+        { "press": "Escape" },
+        { "wait": 600 }
+      ]
+    },
+    { "id": "profile", "label": "프로필: 큰 이름, 팔로워, 사진 격자", "path": "/#/u/doyun.k" },
+    { "id": "profile-collections", "label": "프로필의 모음 칸", "path": "/#/u/doyun.k/collections" },
+    { "id": "my-profile", "label": "내 프로필", "path": "/#/u/haneul" },
+    { "id": "collection", "label": "모음 화면: 가운데 큰 이름, 격자, 떠 있는 조작 막대", "path": "/#/c/c-golden" },
+    { "id": "search", "label": "검색: 사람들이 모은 것과 새로 올라온 사진", "path": "/#/search" },
+    { "id": "search-scoped", "label": "'골든아워' 모음 안에서 '골목' 검색", "path": "/#/search?q=%EA%B3%A8%EB%AA%A9&in=c:c-golden" },
+    { "id": "notifications", "label": "알림", "path": "/#/notifications" },
+    {
+      "id": "compose",
+      "label": "새 글 창",
+      "path": "/",
+      "steps": [{ "click": { "role": "button", "name": "올리기" } }, { "wait": 500 }]
+    }
+  ]
+}
