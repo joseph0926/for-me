@@ -11,7 +11,7 @@ import { Button, numberFormat, Price, useShop } from "../ui";
 
 export type DetailTarget = { kind: "bundle"; itemId: string } | { kind: "item"; itemId: string };
 
-// 상세는 상품 색 위에 놓이므로 보조 버튼(닫기, 단품 구매, 보유)의 테두리와 글자를 흰색으로 바꾼다. 높이와 글자는 공통 버튼 그대로다.
+// 상세는 짙은 바탕과 큰 그림 위에 놓이므로 보조 버튼(닫기, 단품 구매, 보유)의 테두리와 글자를 흰색으로 바꾼다. 높이와 글자는 공통 버튼 그대로다.
 const onArt = "border-white/40 text-white hover:bg-white/10";
 
 export function ItemDetail({
@@ -49,14 +49,22 @@ export function ItemDetail({
       aria-labelledby="detail-title"
       inert={inert}
       className="fixed inset-0 z-30 overflow-y-auto"
-      style={{ background: `radial-gradient(70% 70% at 50% 45%, ${rarityStyle[shown.rarity].ground} 0%, #0b0c0e 100%)` }}
+      // 바탕은 배너와 같은 무채색 회남색이다. 등급 색을 화면 전체에 깔면 영웅 상품에서 화면이 갈색으로 물들어,
+      // 카드 색은 등급에만 쓴다는 2026-11-28 사용자 결정을 넘는다. r2 상세도 바탕은 짙은 장면이고 등급 색을 깔지 않는다.
+      style={{ background: "radial-gradient(70% 70% at 50% 45%, #2a3242 0%, #15161a 60%, #0b0c0e 100%)" }}
     >
       <div className="relative mx-auto flex min-h-full max-w-[1320px] flex-col px-4 pt-5 pb-6 sm:px-8 sm:pt-8">
         <div className="flex items-start justify-between gap-4">
           <div className="w-[88px] sm:w-[120px]" />
-          <h2 id="detail-title" className="text-center font-title text-[30px] leading-tight text-white sm:text-[44px]">
-            {shown.name}
-          </h2>
+          <div className="flex flex-col items-center">
+            <h2 id="detail-title" className="text-center font-title text-[30px] leading-tight text-white sm:text-[44px]">
+              {shown.name}
+            </h2>
+            {/* 등급은 상점 카드의 이름 띠 위 선처럼 제목 아래 짧은 등급 색 선으로만 보인다. */}
+            <div className="mt-3 h-[3px] w-12" style={{ background: rarityStyle[shown.rarity].line }}>
+              <span className="sr-only">{rarityStyle[shown.rarity].name} 등급</span>
+            </div>
+          </div>
           <Button ref={closeRef} onClick={onClose} className={`w-[88px] sm:w-[120px] ${onArt}`}>
             닫기
             <kbd className="hidden font-sans text-[12px] text-white/60 sm:inline">Esc</kbd>
@@ -81,8 +89,11 @@ export function ItemDetail({
                       }`}
                     >
                       <ItemArt art={item.art} className="size-10 shrink-0" />
-                      <span className="min-w-0 flex-1 truncate font-bold">{item.name}</span>
-                      {has && <span className="text-[12px] font-extrabold text-white/70">보유</span>}
+                      {/* "보유"를 이름 옆에 두면 긴 이름이 잘려서 이름 아래 줄에 둔다. */}
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="line-clamp-2 leading-tight font-bold">{item.name}</span>
+                        {has && <span className="text-[12px] leading-tight font-extrabold text-white/70">보유</span>}
+                      </span>
                     </button>
                   </li>
                 );

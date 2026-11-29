@@ -1,10 +1,10 @@
 // 팩 개봉. 고른 레퍼런스 밖의 화면이라 최소한으로 둔다: 포장 하나와 열기 버튼, 열면 카드가 낮은 등급부터 뒤집힌다.
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
-import { PackSleeve, PlayerCard } from "../art";
+import { CardBack, PackSleeve, PlayerCard } from "../art";
 import { getPack, getPlayer } from "../data";
-import { ease, fade, fanSettle, revealSchedule } from "../motion";
+import { ease, fade, fanSettle, revealSchedule, tear } from "../motion";
 import { Button } from "../ui";
 
 export function PackOpening({
@@ -19,15 +19,27 @@ export function PackOpening({
   onClub: () => void;
 }) {
   const pack = getPack(packId);
-  const [phase, setPhase] = useState<"sealed" | "open" | "done">("sealed");
+  const [phase, setPhase] = useState<"sealed" | "tearing" | "open" | "done">("sealed");
+  const reduceMotion = useReducedMotion();
   const openRef = useRef<HTMLButtonElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
-  const cards = playerIds.map(getPlayer).sort((a, b) => a.rating - b.rating);
+  // 능력치가 같으면 레어를 뒤에 둬, 마지막에 크게 공개되는 카드가 그 팩에서 가장 값진 카드가 되게 한다.
+  const cards = playerIds
+    .map(getPlayer)
+    .sort((a, b) => a.rating - b.rating || Number(a.rare) - Number(b.rare));
   const schedule = revealSchedule(cards.length);
   const best = cards[cards.length - 1];
   const lastFlip = schedule[schedule.length - 1];
+  // 예고는 확률 표의 가장 낮은 조건(골드 팩이면 82+)을 넘긴 카드에만 둔다. 표에 적은 "당첨"과 같은 기준이다.
+  const hitRating = Math.min(...pack.odds.map((odds) => odds.minRating));
 
   useEffect(() => openRef.current?.focus(), []);
+
+  useEffect(() => {
+    if (phase !== "tearing") return;
+    const timeout = setTimeout(() => setPhase("open"), (tear.shake + tear.out) * 1000);
+    return () => clearTimeout(timeout);
+  }, [phase]);
 
   // 마지막 카드가 뒤집힌 뒤 버튼을 보여 준다. 창이 닫히면 타이머를 지운다.
   useEffect(() => {
@@ -53,12 +65,37 @@ export function PackOpening({
         <h2 id="opening-title" className="font-title text-[32px]">
           {pack.name}
         </h2>
-        {phase === "sealed" ? (
+        {phase === "sealed" || phase === "tearing" ? (
           <>
-            <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.26, ease }}>
-              <PackSleeve pack={pack} className="h-[300px] w-[212px]" />
+            <motion.div
+              initial={{ y: 12, opacity: 0 }}
+              animate={phase === "tearing" ? { y: 0, opacity: 1, rotate: [0, -2, 2, -1, 0], scale: 1.04 } : { y: 0, opacity: 1 }}
+              transition={phase === "tearing" ? { duration: tear.shake, ease: "easeInOut" } : { duration: 0.26, ease }}
+              className="relative h-[300px] w-[212px]"
+            >
+              {/* 같은 포장을 두 장 겹쳐 윗단(톱니 아래 12%)과 몸통으로 잘라, 찢을 때 따로 움직인다. */}
+              <motion.div
+                animate={phase === "tearing" ? { y: -40, x: 18, rotate: -12, opacity: 0 } : {}}
+                transition={{ duration: tear.out, ease, delay: tear.shake }}
+                className="absolute inset-0 [clip-path:inset(0_0_88%_0)]"
+              >
+                <PackSleeve pack={pack} className="size-full" />
+              </motion.div>
+              <motion.div
+                animate={phase === "tearing" ? { y: 60, opacity: 0 } : {}}
+                transition={{ duration: tear.out, ease, delay: tear.shake }}
+                className="absolute inset-0 [clip-path:inset(12%_0_0_0)]"
+              >
+                <PackSleeve pack={pack} className="size-full" />
+              </motion.div>
             </motion.div>
-            <Button ref={openRef} variant="primary" className="min-w-[200px]" onClick={() => setPhase("open")}>
+            <Button
+              ref={openRef}
+              variant="primary"
+              disabled={phase === "tearing"}
+              className={`min-w-[200px] transition-opacity duration-150 ${phase === "tearing" ? "opacity-0" : ""}`}
+              onClick={() => setPhase(reduceMotion ? "open" : "tearing")}
+            >
               열기
             </Button>
           </>
@@ -69,7 +106,7 @@ export function PackOpening({
             <ol className="flex flex-wrap justify-center gap-3" aria-label="받은 선수, 낮은 등급부터">
               {cards.map((player, index) => {
                 const last = index === cards.length - 1;
-                const tease = last && player.rating >= 82;
+                const tease = last && player.rating >= hitRating;
                 return (
                   <li key={player.id} style={{ perspective: 800 }} className={last ? "z-10" : ""}>
                     <motion.div
@@ -88,16 +125,31 @@ export function PackOpening({
                         transition={{ duration: 0.34, ease, delay: schedule[index] }}
                         className="relative [transform-style:preserve-3d]"
                       >
-                        <div className="[backface-visibility:hidden]">
-                          <PlayerCard player={player} />
-                        </div>
-                        <div
-                          className={`absolute inset-0 grid place-items-center rounded-work bg-sunken ring-line [backface-visibility:hidden] [transform:rotateY(180deg)] ${
-                            tease ? "animate-[tease_1.2s_ease-in-out_infinite] ring-2 ring-accent" : "ring-1"
-                          }`}
+                        {/* 레어 카드는 뒤집힌 직후 강조색 테두리가 한 번 번졌다 사라진다. */}
+                        <motion.div
+                          initial={{ boxShadow: "0 0 0 0px rgba(242, 243, 245, 0)" }}
+                          animate={
+                            player.rare
+                              ? {
+                                  boxShadow: [
+                                    "0 0 0 0px rgba(242, 243, 245, 0)",
+                                    "0 0 0 3px rgba(242, 243, 245, 1)",
+                                    "0 0 0 0px rgba(242, 243, 245, 0)",
+                                  ],
+                                }
+                              : {}
+                          }
+                          transition={{ duration: 0.6, delay: schedule[index] + 0.3 }}
+                          className="rounded-work [backface-visibility:hidden]"
                         >
-                          <span className="font-title text-[20px] text-faint">27</span>
-                        </div>
+                          <PlayerCard player={player} />
+                        </motion.div>
+                        <CardBack
+                          pack={pack}
+                          className={`absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] ${
+                            tease ? "outline-2 outline-accent animate-[tease_1.2s_ease-in-out_infinite]" : ""
+                          }`}
+                        />
                       </motion.div>
                     </motion.div>
                   </li>

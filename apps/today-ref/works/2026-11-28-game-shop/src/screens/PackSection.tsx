@@ -138,8 +138,10 @@ function PackPanel({ pack, onBuy }: { pack: Pack; onBuy: (purchase: Purchase) =>
         </div>
       )}
 
+      {/* 패널의 주 동작은 구매다. 기둥이 코인을 첫 줄, 포인트를 "또는"으로 적듯(r3) 코인 구매를 주 버튼으로,
+          포인트 구매를 보조 버튼으로 두고, 둘 다 상세 화면처럼 동사와 가격을 함께 쓴다. */}
       <div className="mt-auto grid grid-cols-2 gap-2 pt-6">
-        <PriceButton currency="coins" amount={pack.coins} onClick={() => buy("coins")} />
+        <PriceButton currency="coins" amount={pack.coins} onClick={() => buy("coins")} primary />
         <PriceButton currency="points" amount={pack.points} onClick={() => buy("points")} />
       </div>
     </aside>
@@ -165,12 +167,30 @@ function PreviewContents({ playerIds }: { playerIds: string[] }) {
   );
 }
 
-function PriceButton({ currency, amount, onClick }: { currency: Currency; amount: number; onClick: () => void }) {
+function PriceButton({
+  currency,
+  amount,
+  onClick,
+  primary,
+}: {
+  currency: Currency;
+  amount: number;
+  onClick: () => void;
+  primary?: boolean;
+}) {
   const { state } = useShop();
   const short = state.balance[currency] < amount;
+  // 모자란 가격은 빨갛게 둔다. 하늘색 주 버튼 위에서는 밝은 빨강이 묻혀 상세 화면과 같은 짙은 빨강을 쓴다.
+  const shortTone = primary ? "text-[#7a1d12]" : "text-warn";
   return (
-    <Button onClick={onClick} aria-label={`${currency === "coins" ? "코인" : "포인트"} ${numberFormat.format(amount)}으로 구매`}>
-      <Price currency={currency} amount={amount} className={short ? "text-warn" : ""} />
+    <Button
+      variant={primary ? "primary" : "secondary"}
+      onClick={onClick}
+      className="px-3"
+      aria-label={`${currency === "coins" ? "코인" : "포인트"} ${numberFormat.format(amount)}으로 구매`}
+    >
+      구매
+      <Price currency={currency} amount={amount} className={short ? shortTone : ""} />
     </Button>
   );
 }

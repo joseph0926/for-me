@@ -41,14 +41,14 @@ export const items: Item[] = [
   {
     id: "night-home",
     name: "야간 경기 홈 유니폼",
-    art: { kind: "kit", pattern: "chevron", base: "#1b1f3b", second: "#8fd0ff", trim: "#ffffff" },
+    art: { kind: "kit", pattern: "chevron", base: "#1b1f3b", second: "#d94a3d", trim: "#ffffff" },
     rarity: "epic",
     price: { currency: "points", amount: 900 },
   },
   {
     id: "night-away",
     name: "야간 경기 원정 유니폼",
-    art: { kind: "kit", pattern: "plain", base: "#eef3f8", second: "#1b1f3b", trim: "#8fd0ff" },
+    art: { kind: "kit", pattern: "plain", base: "#eef3f8", second: "#1b1f3b", trim: "#d94a3d" },
     rarity: "rare",
     price: { currency: "points", amount: 900 },
   },
@@ -69,7 +69,7 @@ export const items: Item[] = [
   {
     id: "night-banner",
     name: "야간 경기 걸개",
-    art: { kind: "banner", base: "#1b1f3b", second: "#8fd0ff", text: "밤의 열두 번째" },
+    art: { kind: "banner", base: "#1b1f3b", second: "#d94a3d", text: "밤의 열두 번째" },
     rarity: "common",
     price: { currency: "points", amount: 600 },
   },

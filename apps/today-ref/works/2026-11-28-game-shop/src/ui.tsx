@@ -82,7 +82,7 @@ export function Price({ currency, amount, className = "" }: { currency: Currency
   );
 }
 
-// 버튼은 두 벌이다. 주 버튼은 하늘색 면, 보조 버튼은 1px 테두리.
+// 버튼은 두 벌이다. 주 버튼은 본문색(거의 흰색) 면, 보조 버튼은 1px 테두리.
 type ButtonProps = ComponentProps<"button"> & { variant?: "primary" | "secondary" };
 
 export function Button({ variant = "secondary", className = "", type = "button", ...props }: ButtonProps) {

@@ -2,7 +2,7 @@
 // 카드 아래 어두운 띠에 이름과 가격을 둔다. 줄이 화면보다 길면 아래 진행 막대가 넘김 정도를 보여 준다.
 import { useEffect, useRef, useState } from "react";
 
-import { ItemArt } from "../art";
+import { bleedPlacement, ItemArt } from "../art";
 import { dailySlots, getItem, rarityStyle, sectionEndsIn, type Item } from "../data";
 import { Price, Remaining, useShop } from "../ui";
 import type { DetailTarget } from "./ItemDetail";
@@ -63,10 +63,6 @@ export function DailyShelf({ onOpen }: { onOpen: (target: DetailTarget) => void 
 }
 
 // 글자가 든 걸개는 잘리면 문구가 끊기므로 칸 안에 두고, 나머지 그림은 칸보다 크게 둔다.
-function artPlace(item: Item, large: boolean): string {
-  if (item.art.kind === "banner") return large ? "top-[18%] left-[-4%] w-[108%]" : "top-[-12%] left-[4%] w-[92%]";
-  return large ? "top-[2%] left-[-14%] w-[128%]" : "top-[-30%] right-[-6%] w-[78%] -rotate-6";
-}
 
 function ItemCard({ item, size, onOpen }: { item: Item; size: "large" | "small"; onOpen: (target: DetailTarget) => void }) {
   const { state } = useShop();
@@ -87,7 +83,7 @@ function ItemCard({ item, size, onOpen }: { item: Item; size: "large" | "small";
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <ItemArt
           art={item.art}
-          className={`absolute transition-transform duration-200 group-hover:scale-[1.04] ${artPlace(item, large)}`}
+          className={`absolute transition-transform duration-200 group-hover:scale-[1.04] ${bleedPlacement(item.art, large)}`}
         />
       </div>
       {/* 이름 띠 위의 선이 등급 색이다(r1). 화면 읽기에는 등급 이름으로 읽힌다. */}

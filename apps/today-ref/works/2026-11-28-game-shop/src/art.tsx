@@ -4,6 +4,16 @@ import { useId } from "react";
 import type { Art, Currency, Pack, Player, Tier } from "./data";
 import { playerTier, statNames } from "./data";
 
+// 상품 칸(overflow-hidden, relative) 안에서 그림을 칸보다 크게 두고 가장자리에서 잘리게 하는 자리.
+// 2026-11-28 사용자 결정(그림이 빈 면 가운데 작게 뜨지 않게, r1의 꽉 찬 상품 그림)이라 상점 카드와 클럽 아이템이 함께 쓴다.
+// 글자가 든 걸개만 문구가 끊기지 않게 칸 안에 둔다.
+export function bleedPlacement(art: Art, large: boolean): string {
+  if (art.kind === "banner") return large ? "top-[18%] left-[-4%] w-[108%]" : "top-[-12%] left-[4%] w-[92%]";
+  // 작은 칸의 유니폼은 목둘레가 보이게 덜 올린다. 다른 상품처럼 30% 올리면 몸통 아래만 남아 유니폼으로 안 읽힌다.
+  if (art.kind === "kit" && !large) return "top-[-4%] right-[-2%] w-[70%] -rotate-6";
+  return large ? "top-[2%] left-[-14%] w-[128%]" : "top-[-30%] right-[-6%] w-[78%] -rotate-6";
+}
+
 export function ItemArt({ art, className }: { art: Art; className?: string }) {
   switch (art.kind) {
     case "kit":
@@ -239,11 +249,33 @@ export function PackSleeve({ pack, className }: { pack: Pack; className?: string
   );
 }
 
+// 팩 개봉에서 엎어 둔 카드의 뒷면. 빈자리처럼 보이지 않게 그 팩 포장과 같은 금속색과 표식을 쓴다.
+// 자리 잡기(absolute 등)는 부르는 쪽이 className으로 정한다. 여기서 relative를 두면 그 값과 겹쳐 밀려난다.
+export function CardBack({ pack, className = "" }: { pack: Pack; className?: string }) {
+  const [dark, mid, light] = sleeveColors[pack.tier];
+  return (
+    <div
+      className={`grid place-items-center overflow-hidden rounded-work ${className}`}
+      style={{ background: `linear-gradient(160deg, ${light} 0%, ${mid} 45%, ${dark} 100%)`, boxShadow: `inset 0 0 0 1px ${light}` }}
+    >
+      <div
+        className="pointer-events-none absolute inset-0 opacity-25"
+        style={{ background: `repeating-linear-gradient(45deg, ${dark} 0 1px, transparent 1px 9px)` }}
+      />
+      <div className="pointer-events-none absolute inset-2 rounded-work" style={{ boxShadow: `inset 0 0 0 1px ${dark}` }} />
+      <div className="relative text-center leading-none font-extrabold" style={{ color: dark }}>
+        <div className="text-[11px]">하프라인</div>
+        <div className="mt-1 font-title text-[36px]">27</div>
+      </div>
+    </div>
+  );
+}
+
 // 재화 아이콘. 같은 재화는 어디서나 이 모양 하나로 보인다.
 export function CurrencyIcon({ currency, className = "size-4" }: { currency: Currency; className?: string }) {
   if (currency === "coins") {
     return (
-      <svg viewBox="0 0 16 16" className={className} role="img" aria-label="코인">
+      <svg viewBox="0 0 16 16" className={`currency-coins ${className}`} role="img" aria-label="코인">
         <circle cx="8" cy="8" r="7" fill="#d9e0e8" />
         <circle cx="8" cy="8" r="4.6" fill="none" stroke="#6f7a86" strokeWidth="1.4" />
       </svg>
