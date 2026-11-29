@@ -173,7 +173,7 @@ fun GalleryApp(
     val loaded = state as? LibraryState.Loaded
     val library = loaded?.library
     val trashed = loaded?.trashed.orEmpty()
-    val appAlbums by viewModel.albums.collectAsStateWithLifecycle()
+    val appAlbums = loaded?.albums.orEmpty()
     val labels = remember(library) { Labels(LocalDate.now()) }
     val zone = remember(library) { ZoneId.systemDefault() }
     val tileBounds = remember { TileBounds() }
@@ -354,7 +354,7 @@ fun GalleryApp(
             }
         }
 
-        viewer?.let { request ->
+        viewer?.takeIf { loaded != null }?.let { request ->
             Viewer(
                 items = viewerItems(request.source),
                 shownId = request.shownId,

@@ -34,6 +34,8 @@ data class MediaItem(
     val bucketName: String = "",
     val sizeBytes: Long = 0,
     val mimeType: String = "",
+    /** 같은 저장소 색인에서 같은 줄이 계속 쓰이는지 확인하는 값. */
+    val storeRowKey: String? = null,
 )
 
 /** 연, 월, 일 가운데 하나로 묶은 사진들. [key]는 "2026", "2026-11", "2026-11-22" 꼴이다. */

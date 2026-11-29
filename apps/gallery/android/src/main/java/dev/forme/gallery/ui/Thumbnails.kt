@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -85,8 +86,10 @@ fun MediaThumbnail(
     contentScale: ContentScale = ContentScale.Crop,
     background: Color,
 ) {
-    val bitmap by produceState(loader.cached(item, sizePx), item.id, item.modifiedSeconds, sizePx) {
-        if (value == null) value = loader.load(item, sizePx)
+    val bitmap by key(loader, item.id, item.modifiedSeconds, sizePx) {
+        produceState(loader.cached(item, sizePx)) {
+            if (value == null) value = loader.load(item, sizePx)
+        }
     }
     Box(modifier.background(background)) {
         bitmap?.let {

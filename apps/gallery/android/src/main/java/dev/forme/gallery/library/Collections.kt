@@ -15,34 +15,36 @@ fun deviceFolders(items: List<MediaItem>): List<DeviceFolder> =
  * 앱 앨범에 넣은 사진 한 장의 기록. MediaStore 번호([mediaId])가 기기에서 다시 매겨지면(미디어 정보 초기화, 기기 옮기기)
  * 같은 사진을 폴더, 파일 이름, 크기, 촬영 시각으로 다시 찾는다.
  */
-data class AlbumEntry(
-    val mediaId: Long,
-    val relativePath: String,
-    val displayName: String,
-    val sizeBytes: Long,
-    val takenAtMillis: Long,
-)
+data class AlbumEntry(val mediaId: Long, val file: AlbumFile, val storeRowKey: String?)
 
-fun MediaItem.toAlbumEntry() = AlbumEntry(id, relativePath, displayName, sizeBytes, takenAtMillis)
+data class AlbumFile(val relativePath: String, val displayName: String, val sizeBytes: Long, val takenAtMillis: Long)
 
-/** 앱 앨범의 지금 항목과, 번호가 바뀌어 다시 찾은 기록(옛 번호에서 새 번호로). */
-data class ResolvedAlbum(val items: List<MediaItem>, val remapped: List<Pair<Long, Long>>)
+fun MediaItem.toAlbumEntry() = AlbumEntry(id, AlbumFile(relativePath, displayName, sizeBytes, takenAtMillis), storeRowKey)
 
-/**
- * 앨범 기록을 지금 보관함의 항목으로 바꾼다. 번호로 먼저 찾고, 없으면 같은 파일을 찾는다.
- * 어느 쪽으로도 없는 기록(휴지통에 있거나 지운 사진)은 보이지 않지만 기록은 남긴다. 휴지통에서 되돌리면 다시 보인다.
- * 항목은 최근 순이다.
- */
+/** 지금 보이는 항목과 저장 정보를 갱신할 항목. 갱신은 옛 번호로 찾는다. */
+data class ResolvedAlbum(val items: List<MediaItem>, val updates: Map<Long, AlbumEntry>)
+
 fun resolveAlbum(entries: List<AlbumEntry>, library: Library): ResolvedAlbum {
     val byId = library.items.associateBy { it.id }
-    val bySameFile by lazy { library.items.associateBy { it.toAlbumEntry().copy(mediaId = 0) } }
-    val remapped = mutableListOf<Pair<Long, Long>>()
+    val byFile by lazy { library.items.groupBy { it.toAlbumEntry().file } }
+    val updates = mutableMapOf<Long, AlbumEntry>()
     val found = LinkedHashMap<Long, MediaItem>()
     for (entry in entries) {
-        val item = byId[entry.mediaId] ?: bySameFile[entry.copy(mediaId = 0)]?.also { remapped += entry.mediaId to it.id }
-        if (item != null) found[item.id] = item
+        val sameId = byId[entry.mediaId]
+        // 같은 색인의 같은 줄이면 이름 변경과 편집을 따라간다. 옛 앨범이나 재색인 후에는 파일 정보로 찾는다.
+        val sameRow = sameId != null && entry.storeRowKey != null && entry.storeRowKey == sameId.storeRowKey
+        val item = if (sameId != null && (sameRow || sameId.toAlbumEntry().file == entry.file)) {
+            sameId
+        } else {
+            byFile[entry.file]?.singleOrNull() ?: continue
+        }
+        found[item.id] = item
+        val current = item.toAlbumEntry()
+        if (entry != current && (current.storeRowKey != null || current.mediaId != entry.mediaId)) {
+            updates[entry.mediaId] = current
+        }
     }
-    return ResolvedAlbum(found.values.sortedWith(library.order), remapped)
+    return ResolvedAlbum(found.values.sortedWith(library.order), updates)
 }
 
 /**

@@ -1,8 +1,10 @@
 package dev.forme.gallery.albums
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.Delete
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -14,6 +16,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import dev.forme.gallery.library.AlbumEntry
+import dev.forme.gallery.library.AlbumFile
 import kotlinx.coroutines.flow.Flow
 
 /** 앱에서 만든 앨범. 이름은 겹치지 않는다. */
@@ -41,8 +44,18 @@ data class AlbumEntryRow(
     val sizeBytes: Long,
     val takenAtMillis: Long,
     val addedAtMillis: Long,
+    val storeRowKey: String? = null,
 ) {
-    fun toEntry() = AlbumEntry(mediaId, relativePath, displayName, sizeBytes, takenAtMillis)
+    fun toEntry() = AlbumEntry(mediaId, AlbumFile(relativePath, displayName, sizeBytes, takenAtMillis), storeRowKey)
+
+    fun updated(entry: AlbumEntry) = copy(
+        mediaId = entry.mediaId,
+        relativePath = entry.file.relativePath,
+        displayName = entry.file.displayName,
+        sizeBytes = entry.file.sizeBytes,
+        takenAtMillis = entry.file.takenAtMillis,
+        storeRowKey = entry.storeRowKey,
+    )
 }
 
 @Dao
@@ -64,12 +77,22 @@ abstract class AlbumDao {
     @Query("SELECT COUNT(*) FROM album_entries WHERE albumId = :albumId AND mediaId IN (:mediaIds)")
     abstract suspend fun countExisting(albumId: Long, mediaIds: List<Long>): Int
 
-    /**
-     * 번호가 바뀐 사진의 기록을 새 번호로 고친다. 같은 앨범에 새 번호가 이미 있으면 옛 기록은 두고 넘어간다
-     * (OR IGNORE). 그때 옛 기록은 보이지 않는 채 남는다.
-     */
-    @Query("UPDATE OR IGNORE album_entries SET mediaId = :newId WHERE mediaId = :oldId")
-    abstract suspend fun remap(oldId: Long, newId: Long)
+    @Query("SELECT * FROM album_entries WHERE albumId = :albumId")
+    abstract suspend fun albumEntries(albumId: Long): List<AlbumEntryRow>
+
+    @Delete
+    abstract suspend fun deleteEntries(entries: List<AlbumEntryRow>)
+
+    @Transaction
+    open suspend fun updateResolved(albumId: Long, saved: List<AlbumEntryRow>, updates: Map<Long, AlbumEntry>) {
+        if (albumEntries(albumId).toSet() != saved.toSet()) return
+        val updatedIds = saved.map { updates[it.mediaId]?.mediaId ?: it.mediaId }
+        // 접근할 수 없는 사진이 목적 번호를 쓰면 그 사진의 기록도 보존한다.
+        if (updatedIds.toSet().size != saved.size) return
+        val moving = saved.filter { it.mediaId in updates }
+        deleteEntries(moving)
+        insertEntries(moving.map { it.updated(updates.getValue(it.mediaId)) })
+    }
 
     @Transaction
     open suspend fun createAlbum(album: AlbumRow, entries: (Long) -> List<AlbumEntryRow>): Long {
@@ -83,7 +106,12 @@ abstract class AlbumDao {
  * 앱 앨범 저장소. 앱을 업데이트해도 남는다. 구조를 바꾸면 버전을 올리고 기존 앨범을 옮기는 변환과 검사를 함께 더한다
  * (android/schemas에 버전마다 구조가 남는다).
  */
-@Database(entities = [AlbumRow::class, AlbumEntryRow::class], version = 1, exportSchema = true)
+@Database(
+    entities = [AlbumRow::class, AlbumEntryRow::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    exportSchema = true,
+)
 abstract class AlbumDatabase : RoomDatabase() {
     abstract fun albums(): AlbumDao
 

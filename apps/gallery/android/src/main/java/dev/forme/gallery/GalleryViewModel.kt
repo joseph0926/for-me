@@ -18,7 +18,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -30,7 +29,7 @@ sealed interface LibraryState {
     data object Loading : LibraryState
 
     /** [trashed]는 휴지통 항목으로, 최근에 옮긴 것이 먼저다. */
-    data class Loaded(val library: Library, val trashed: List<MediaItem>) : LibraryState
+    data class Loaded(val library: Library, val trashed: List<MediaItem>, val albums: List<AppAlbum>) : LibraryState
 }
 
 /** 앱에서 만든 앨범과 지금 보관함에서 찾은 항목(최근 순). */
@@ -43,24 +42,27 @@ sealed interface CreateAlbumResult {
 }
 
 class GalleryViewModel(application: Application) : AndroidViewModel(application) {
-    private val source = MediaStoreSource(application.contentResolver)
+    private val source = MediaStoreSource(application)
     private val database = AlbumDatabase.open(application)
     private val albumDao = database.albums()
     val thumbnails = ThumbnailLoader(application.contentResolver)
 
-    private val _library = MutableStateFlow<LibraryState>(LibraryState.Loading)
-    val library: StateFlow<LibraryState> = _library.asStateFlow()
+    private data class MediaSnapshot(val library: Library, val trashed: List<MediaItem>)
 
-    /** 앱 앨범. 보관함을 읽기 전에는 빈 목록이다. */
-    val albums: StateFlow<List<AppAlbum>> = combine(_library, albumDao.albums(), albumDao.entries()) { state, rows, entries ->
-        val loaded = state as? LibraryState.Loaded ?: return@combine emptyList()
-        val byAlbum = entries.groupBy({ it.albumId }, AlbumEntryRow::toEntry)
-        rows.map { row ->
-            val resolved = resolveAlbum(byAlbum[row.id].orEmpty(), loaded.library)
-            if (resolved.remapped.isNotEmpty()) remap(resolved.remapped)
+    private val media = MutableStateFlow<MediaSnapshot?>(null)
+
+    // 앱 앨범과 앨범 이름 검색도 복원할 수 있도록 두 저장소의 첫 조회를 함께 기다린다.
+    val library: StateFlow<LibraryState> = combine(media, albumDao.albums(), albumDao.entries()) { snapshot, rows, entries ->
+        if (snapshot == null) return@combine LibraryState.Loading
+        val byAlbum = entries.groupBy { it.albumId }
+        val albums = rows.map { row ->
+            val saved = byAlbum[row.id].orEmpty()
+            val resolved = resolveAlbum(saved.map(AlbumEntryRow::toEntry), snapshot.library)
+            if (resolved.updates.isNotEmpty()) albumDao.updateResolved(row.id, saved, resolved.updates)
             AppAlbum(row.id, row.name, resolved.items)
         }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        LibraryState.Loaded(snapshot.library, snapshot.trashed, albums)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, LibraryState.Loading)
 
     private var loading: Job? = null
 
@@ -79,13 +81,8 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
                 withContext(Dispatchers.IO) { source.loadAll() to source.loadTrashed() }
             }
             val library = withContext(Dispatchers.Default) { Library(items, ZoneId.systemDefault()) }
-            _library.value = LibraryState.Loaded(library, trashed)
+            media.value = MediaSnapshot(library, trashed)
         }
-    }
-
-    // 미디어 정보가 다시 만들어져 번호가 바뀐 사진을 새 번호로 고쳐 둔다. 다음부터는 번호로 바로 찾는다.
-    private fun remap(pairs: List<Pair<Long, Long>>) {
-        viewModelScope.launch(Dispatchers.IO) { pairs.forEach { (old, new) -> albumDao.remap(old, new) } }
     }
 
     suspend fun createAlbum(name: String, items: List<MediaItem>): CreateAlbumResult = withContext(Dispatchers.IO) {
@@ -112,4 +109,4 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
 }
 
 private fun MediaItem.toRow(albumId: Long, addedAtMillis: Long) =
-    AlbumEntryRow(albumId, id, relativePath, displayName, sizeBytes, takenAtMillis, addedAtMillis)
+    AlbumEntryRow(albumId, id, relativePath, displayName, sizeBytes, takenAtMillis, addedAtMillis, storeRowKey)

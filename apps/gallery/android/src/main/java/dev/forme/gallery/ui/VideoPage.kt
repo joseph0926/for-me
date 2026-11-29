@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem as PlayerItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import dev.forme.gallery.R
@@ -74,6 +77,7 @@ fun VideoPage(
     modifier: Modifier = Modifier,
 ) {
     var playing by remember(item.id) { mutableStateOf(false) }
+    var failed by remember(item.id) { mutableStateOf(false) }
     var ended by remember(item.id) { mutableStateOf(false) }
     var firstFrameShown by remember(item.id) { mutableStateOf(false) }
     var positionMillis by remember(item.id) { mutableLongStateOf(0L) }
@@ -85,7 +89,16 @@ fun VideoPage(
     // 가운데 온 장에만 재생기를 붙인다. 넘기거나 사진 보기를 닫으면 멈추고 떼어 낸다.
     DisposableEffect(current, view, item.id) {
         if (!current || view == null) return@DisposableEffect onDispose { }
+        playing = false
+        ended = false
+        failed = false
+        firstFrameShown = false
+        positionMillis = 0L
         val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                failed = true
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
             }
@@ -104,6 +117,7 @@ fun VideoPage(
                 videoHeight = size.height
             }
         }
+        player.pause()
         player.addListener(listener)
         player.setVideoTextureView(view)
         player.setMediaItem(PlayerItem.fromUri(item.contentUri()))
@@ -126,6 +140,11 @@ fun VideoPage(
 
     fun toggle() {
         when {
+            failed -> {
+                failed = false
+                player.prepare()
+                player.play()
+            }
             playing -> player.pause()
             ended -> {
                 player.seekTo(0)
@@ -162,7 +181,15 @@ fun VideoPage(
                 background = Color.Transparent,
             )
         }
-        if (!playing && controlsVisible) {
+        if (failed && current) {
+            Column(
+                Modifier.background(Color.Black.copy(alpha = 0.8f), RoundedCornerShape(6.dp)).padding(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("동영상을 읽지 못했습니다.", color = Color.White)
+                TextButton(onClick = ::toggle) { Text("다시 시도", color = Color.White) }
+            }
+        } else if (!playing && controlsVisible) {
             IconButton(
                 onClick = ::toggle,
                 modifier = Modifier
@@ -173,7 +200,7 @@ fun VideoPage(
             }
         }
         AnimatedVisibility(
-            visible = controlsVisible,
+            visible = controlsVisible && !failed,
             enter = fadeIn(tween(NatjangMotion.QUICK_MILLIS)),
             exit = fadeOut(tween(NatjangMotion.QUICK_MILLIS)),
             modifier = Modifier.align(Alignment.BottomCenter),

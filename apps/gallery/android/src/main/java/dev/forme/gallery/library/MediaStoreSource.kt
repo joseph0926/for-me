@@ -1,5 +1,6 @@
 package dev.forme.gallery.library
 
+import android.content.Context
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.database.Cursor
@@ -12,7 +13,9 @@ import android.provider.MediaStore.Files.FileColumns
  * 기기의 사진과 동영상 목록을 MediaStore에서 읽는다. 앱이 읽을 수 있는 항목만 돌아오므로,
  * 부분 허용이면 사용자가 고른 항목만 나온다. 아직 쓰는 중인 항목은 빠진다.
  */
-class MediaStoreSource(private val resolver: ContentResolver) {
+class MediaStoreSource(private val context: Context) {
+    private val resolver = context.contentResolver
+
     /** 휴지통에 없는 사진과 동영상 */
     fun loadAll(): List<MediaItem> = query(Bundle())
 
@@ -36,7 +39,18 @@ class MediaStoreSource(private val resolver: ContentResolver) {
             // 권한이 읽기 직전에 회수된 경우다. 화면은 다시 보일 때 권한을 새로 확인한다.
             null
         } ?: return emptyList()
-        return cursor.use { c -> Columns(c).let { columns -> buildList(c.count) { while (c.moveToNext()) add(columns.read(c)) } } }
+        return cursor.use { c ->
+            val columns = Columns(c)
+            val versions = MediaStore.getExternalVolumeNames(context).associateWith { volume ->
+                // 조회 사이 저장소가 분리되면 그 항목은 저장해 둔 파일 정보로만 대조한다.
+                try {
+                    MediaStore.getVersion(context, volume)
+                } catch (e: RuntimeException) {
+                    null
+                }
+            }
+            buildList(c.count) { while (c.moveToNext()) add(columns.read(c, versions)) }
+        }
     }
 
     private class Columns(c: Cursor) {
@@ -56,7 +70,13 @@ class MediaStoreSource(private val resolver: ContentResolver) {
         private val size = c.getColumnIndexOrThrow(FileColumns.SIZE)
         private val mime = c.getColumnIndexOrThrow(FileColumns.MIME_TYPE)
 
-        fun read(c: Cursor): MediaItem {
+        private val volume = c.getColumnIndexOrThrow(FileColumns.VOLUME_NAME)
+        private val generation = c.getColumnIndexOrThrow(FileColumns.GENERATION_ADDED)
+
+        fun read(c: Cursor, versions: Map<String, String?>): MediaItem {
+            val volumeName = c.getString(volume)
+            val version = versions[volumeName]
+            val added = c.getLong(generation)
             val modifiedSeconds = c.getLong(modified)
             // 미디어 정보의 가로와 세로는 저장된 방향이다. 90도나 270도로 돌려 보이는 사진은 둘을 바꾼다.
             val turned = !c.isNull(orientation) && c.getInt(orientation) % 180 != 0
@@ -64,6 +84,7 @@ class MediaStoreSource(private val resolver: ContentResolver) {
             val storedHeight = c.intOrZero(height)
             return MediaItem(
                 id = c.getLong(id),
+                storeRowKey = if (version != null && added > 0) "$volumeName:$version:$added" else null,
                 kind = if (c.getInt(type) == FileColumns.MEDIA_TYPE_VIDEO) MediaKind.VIDEO else MediaKind.PHOTO,
                 // 촬영 정보가 없는 파일(받은 이미지, 화면 캡처 일부)은 파일을 마지막으로 고친 시각으로 둔다.
                 takenAtMillis = if (c.isNull(taken)) modifiedSeconds * 1000 else c.getLong(taken),
@@ -90,6 +111,8 @@ class MediaStoreSource(private val resolver: ContentResolver) {
 
         private val projection = arrayOf(
             FileColumns._ID,
+            FileColumns.VOLUME_NAME,
+            FileColumns.GENERATION_ADDED,
             FileColumns.MEDIA_TYPE,
             FileColumns.DATE_TAKEN,
             FileColumns.DATE_MODIFIED,
