@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.ForMe.English" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/english_window</item>
+    </style>
+</resources>

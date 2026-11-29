@@ -1,0 +1,5 @@
+<resources>
+    <color name="lineglow_icon_background">#FFF6F6F5</color>
+    <!-- 창 바탕. 어두운 화면 값은 values-night에 있다 -->
+    <color name="english_window">#FFF6F6F5</color>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <!-- 어두운 화면의 창 바탕. 완성작 "밑줄"의 어두운 surface 색 -->
+    <color name="english_window">#FF161615</color>
+</resources>

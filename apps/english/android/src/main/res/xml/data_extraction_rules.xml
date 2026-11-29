@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    include를 하나라도 두면 나머지는 백업하지 않는다. 데이터베이스 폴더(학습 기록 Room DB와 그 -wal, -shm 파일)만 넣는다.
+    학습 묶음은 앱 안 assets에 있어 백업할 필요가 없다.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="." />
+    </device-transfer>
+</data-extraction-rules>
