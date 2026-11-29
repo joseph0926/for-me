@@ -134,6 +134,53 @@ test("소스 버전 선언을 읽지 못하면 APK와 설치 버전 대조는 �
   assert.match(device.detail, /소스 버전/);
 });
 
+// Tauri 실행 파일처럼 설치 형식 표시를 담은 빌드 결과와, 그 설치본을 만든다.
+function prepareTauriInstall(installedContent) {
+  file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
+  file("app/target/app.exe", "head__TAURI_BUNDLE_TYPE_VAR_UNKtail", 10);
+  file("installed/app.exe", installedContent, 11);
+}
+
+function tauriLike(install) {
+  return {
+    id: "app",
+    name: "앱",
+    dir: "app",
+    version: { file: "tauri.conf.json", jsonKey: "version" },
+    installs: [{ kind: "exe", label: "설치본", path: join(root, "installed/app.exe"), sameAs: "target/app.exe", ...install }],
+  };
+}
+
+const exeProbes = { ...noDevices, exeVersion: () => "0.6.0" };
+
+test("Tauri 설치 파일이 바꾼 설치 형식 표시만 다르면 같은 빌드로 판정한다", () => {
+  prepareTauriInstall("head__TAURI_BUNDLE_TYPE_VAR_NSStail");
+  const [installed] = checkProduct(root, tauriLike({ tauriBundleType: "NSS" }), exeProbes, "win32").checks;
+  assert.equal(installed.state, "ok");
+  assert.match(installed.detail, /설치 형식 표시\(NSS\)만 다른 같은 빌드/);
+});
+
+test("설치 형식 표시 밖의 내용이 다르면 Tauri 설치본도 다른 파일로 판정한다", () => {
+  prepareTauriInstall("HEAD__TAURI_BUNDLE_TYPE_VAR_NSStail");
+  const [installed] = checkProduct(root, tauriLike({ tauriBundleType: "NSS" }), exeProbes, "win32").checks;
+  assert.equal(installed.state, "old");
+  assert.equal(installed.cause, "content");
+});
+
+test("설치 형식 표시가 선언과 다르면 다른 파일로 판정한다", () => {
+  prepareTauriInstall("head__TAURI_BUNDLE_TYPE_VAR_MSItail");
+  const [installed] = checkProduct(root, tauriLike({ tauriBundleType: "NSS" }), exeProbes, "win32").checks;
+  assert.equal(installed.state, "old");
+  assert.equal(installed.cause, "content");
+});
+
+test("실행 파일을 그대로 복사한 설치본은 설치 형식 표시가 달라도 다른 파일로 판정한다", () => {
+  prepareTauriInstall("head__TAURI_BUNDLE_TYPE_VAR_NSStail");
+  const [installed] = checkProduct(root, tauriLike({}), exeProbes, "win32").checks;
+  assert.equal(installed.state, "old");
+  assert.equal(installed.cause, "content");
+});
+
 test("갤러리 캡처와 완성작 사진 변경 및 빈 템플릿 빌드를 구분한다", (t) => {
   const product = products.find((p) => p.id === "today-ref");
   file("apps/today-ref/gallery/dist/index.html", "gallery", 10);
