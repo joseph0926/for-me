@@ -51,7 +51,7 @@ class CollectionsTest {
         val entries = library.items.reversed().map { it.toAlbumEntry() }
         val resolved = resolveAlbum(entries, library)
         assertEquals(listOf(2L, 1L), resolved.items.map { it.id })
-        assertEquals(emptyList<Pair<Long, Long>>(), resolved.remapped)
+        assertTrue(resolved.updates.isEmpty())
     }
 
     @Test
@@ -61,7 +61,42 @@ class CollectionsTest {
         val library = Library(listOf(before.copy(id = 101)), seoul)
         val resolved = resolveAlbum(listOf(before.toAlbumEntry()), library)
         assertEquals(listOf(101L), resolved.items.map { it.id })
-        assertEquals(listOf(1L to 101L), resolved.remapped)
+        assertEquals(101L, resolved.updates.getValue(1L).mediaId)
+    }
+
+    @Test
+    fun `옛 번호를 다른 파일이 쓰면 원래 파일을 찾고 원래 파일이 없으면 표시하지 않는다`() {
+        val original = item(1, "2026-11-20T10:00")
+        val other = item(1, "2026-11-22T10:00", name = "other.jpg")
+        val entries = listOf(original.toAlbumEntry())
+        val reassigned = Library(listOf(other, original.copy(id = 2)), seoul)
+        assertEquals(listOf(2L), resolveAlbum(entries, reassigned).items.map { it.id })
+        assertTrue(resolveAlbum(entries, Library(listOf(other), seoul)).items.isEmpty())
+    }
+
+    @Test
+    fun `옛 번호의 다른 파일이 크기와 시각까지 같아도 누락된 원본을 대신하지 않는다`() {
+        val before = item(1, "2026-11-20T10:00")
+        val unrelated = before.copy(displayName = "unrelated.jpg")
+        assertTrue(resolveAlbum(listOf(before.toAlbumEntry()), Library(listOf(unrelated), seoul)).items.isEmpty())
+    }
+
+    @Test
+    fun `두 사진의 번호가 바뀌어도 각 파일의 새 번호를 찾는다`() {
+        val first = item(1, "2026-11-20T10:00")
+        val second = item(2, "2026-11-20T10:00")
+        val library = Library(listOf(first.copy(id = 2), second.copy(id = 1)), seoul)
+        val resolved = resolveAlbum(listOf(first.toAlbumEntry(), second.toAlbumEntry()), library)
+        assertEquals(mapOf(1L to 2L, 2L to 1L), resolved.updates.mapValues { it.value.mediaId })
+    }
+
+    @Test
+    fun `번호가 그대로인 사진의 이름 변경과 제자리 편집을 보존한다`() {
+        val before = item(1, "2026-11-20T10:00").copy(storeRowKey = "volume:version:42")
+        for (after in listOf(before.copy(displayName = "new.jpg"), before.copy(sizeBytes = 2000))) {
+            val resolved = resolveAlbum(listOf(before.toAlbumEntry()), Library(listOf(after), seoul))
+            assertEquals(listOf(after), resolved.items)
+        }
     }
 
     @Test
