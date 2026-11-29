@@ -1,0 +1,616 @@
+{
+  "id": "day15-rebase-merge",
+  "day": 15,
+  "kind": "tech",
+  "topic": "Git rebase와 merge",
+  "title": "Rebase or merge",
+  "text": "Your feature branch was created from main a week ago, and since then teammates have pushed several commits to main. Git gives you two common ways to bring those changes into your branch.\n\nA merge creates a new commit that has two parents: the tip of your branch and the tip of main. Your existing commits stay exactly as they were, so the history preserves what really happened, including the moment the two lines of work came together. The cost is a graph that becomes harder to read as these merge commits accumulate.\n\nA rebase takes a different approach. It sets your commits aside, moves your branch to the current tip of main, and replays each commit on top of it, which produces a straight, linear history. However, the replayed commits are new objects with new hashes, even when their content looks identical.\n\nThis leads to the usual rule: do not rebase commits that other people have already pulled. If you rewrite shared history, anyone who built on the old commits will have to untangle duplicate work, and a plain push will be rejected until you force it.",
+  "glossary": {
+    "your": {
+      "meaning": "너의, 당신의",
+      "pron": "유어"
+    },
+    "feature": {
+      "meaning": "기능",
+      "pron": "피처",
+      "word": "feature"
+    },
+    "branch": {
+      "meaning": "브랜치 (따로 갈라진 작업 줄기)",
+      "pron": "브랜치",
+      "word": "branch"
+    },
+    "was": {
+      "meaning": "~였다 (be의 과거형) / was created: 만들어졌다",
+      "pron": "워즈"
+    },
+    "created": {
+      "meaning": "만들어진 (create의 과거분사)",
+      "pron": "크리에이티드",
+      "word": "create"
+    },
+    "from": {
+      "meaning": "~에서, ~로부터",
+      "pron": "프롬"
+    },
+    "main": {
+      "meaning": "main (기본 브랜치 이름)",
+      "pron": "메인"
+    },
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "week": {
+      "meaning": "주, 일주일",
+      "pron": "위크",
+      "word": "week"
+    },
+    "ago": {
+      "meaning": "~ 전에",
+      "pron": "어고",
+      "word": "ago"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "since": {
+      "meaning": "since then: 그 뒤로",
+      "pron": "신스"
+    },
+    "then": {
+      "meaning": "그때",
+      "pron": "덴"
+    },
+    "teammates": {
+      "meaning": "팀 동료들",
+      "pron": "팀메이츠",
+      "word": "teammate"
+    },
+    "have": {
+      "meaning": "have + 과거분사: ~했다 (완료) / have to: ~해야 한다",
+      "pron": "해브"
+    },
+    "pushed": {
+      "meaning": "올렸다, 푸시했다 (push의 과거분사)",
+      "pron": "푸시트",
+      "word": "push"
+    },
+    "several": {
+      "meaning": "몇몇의",
+      "pron": "세버럴"
+    },
+    "commits": {
+      "meaning": "커밋들 (저장소에 기록한 변경 단위)",
+      "pron": "커밋츠",
+      "word": "commit"
+    },
+    "to": {
+      "meaning": "~에, ~로",
+      "pron": "투"
+    },
+    "git": {
+      "meaning": "Git (버전 관리 도구)",
+      "pron": "깃"
+    },
+    "gives": {
+      "meaning": "주다 (give의 3인칭 단수형)",
+      "pron": "기브즈",
+      "word": "give"
+    },
+    "you": {
+      "meaning": "너, 당신",
+      "pron": "유"
+    },
+    "two": {
+      "meaning": "둘의",
+      "pron": "투"
+    },
+    "common": {
+      "meaning": "흔한, 자주 쓰는",
+      "pron": "커먼",
+      "word": "common"
+    },
+    "ways": {
+      "meaning": "방법들",
+      "pron": "웨이즈",
+      "word": "way"
+    },
+    "bring": {
+      "meaning": "가져오다",
+      "pron": "브링",
+      "word": "bring"
+    },
+    "those": {
+      "meaning": "그",
+      "pron": "도즈"
+    },
+    "changes": {
+      "meaning": "변경 사항들",
+      "pron": "체인지즈",
+      "word": "change"
+    },
+    "into": {
+      "meaning": "~ 안으로",
+      "pron": "인투"
+    },
+    "merge": {
+      "meaning": "병합, merge (두 줄기를 합치는 일)",
+      "pron": "머지",
+      "word": "merge"
+    },
+    "creates": {
+      "meaning": "만들다 (create의 3인칭 단수형)",
+      "pron": "크리에이츠",
+      "word": "create"
+    },
+    "new": {
+      "meaning": "새로운",
+      "pron": "뉴",
+      "word": "new"
+    },
+    "commit": {
+      "meaning": "커밋 / 커밋 하나하나",
+      "pron": "커밋",
+      "word": "commit"
+    },
+    "that": {
+      "meaning": "~하는 (앞 명사를 꾸미는 말)",
+      "pron": "댓"
+    },
+    "has": {
+      "meaning": "가지다",
+      "pron": "해즈"
+    },
+    "parents": {
+      "meaning": "부모 커밋들 (바로 앞선 커밋)",
+      "pron": "페어런츠",
+      "word": "parent"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "tip": {
+      "meaning": "끝, 맨 끝의 커밋",
+      "pron": "팁",
+      "word": "tip"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "existing": {
+      "meaning": "기존의, 이미 있는",
+      "pron": "이그지스팅",
+      "word": "existing"
+    },
+    "stay": {
+      "meaning": "그대로 있다",
+      "pron": "스테이",
+      "word": "stay"
+    },
+    "exactly": {
+      "meaning": "정확히, 그대로",
+      "pron": "이그잭틀리",
+      "word": "exactly"
+    },
+    "as": {
+      "meaning": "~처럼 / ~함에 따라",
+      "pron": "애즈"
+    },
+    "they": {
+      "meaning": "그것들",
+      "pron": "데이"
+    },
+    "were": {
+      "meaning": "~였다 (be의 과거형)",
+      "pron": "워"
+    },
+    "so": {
+      "meaning": "그래서",
+      "pron": "소"
+    },
+    "history": {
+      "meaning": "히스토리, 기록",
+      "pron": "히스토리",
+      "word": "history"
+    },
+    "preserves": {
+      "meaning": "보존하다 (preserve의 3인칭 단수형)",
+      "pron": "프리저브즈",
+      "word": "preserve"
+    },
+    "what": {
+      "meaning": "~한 것",
+      "pron": "왓"
+    },
+    "really": {
+      "meaning": "실제로",
+      "pron": "리얼리",
+      "word": "really"
+    },
+    "happened": {
+      "meaning": "일어났다 (happen의 과거형)",
+      "pron": "해펀드",
+      "word": "happen"
+    },
+    "including": {
+      "meaning": "~을 포함해",
+      "pron": "인클루딩",
+      "word": "include"
+    },
+    "moment": {
+      "meaning": "순간",
+      "pron": "모먼트",
+      "word": "moment"
+    },
+    "lines": {
+      "meaning": "줄기들, 흐름들",
+      "pron": "라인즈",
+      "word": "line"
+    },
+    "work": {
+      "meaning": "작업",
+      "pron": "워크",
+      "word": "work"
+    },
+    "came": {
+      "meaning": "오다 (come의 과거형), came together: 합쳐졌다",
+      "pron": "케임",
+      "word": "come"
+    },
+    "together": {
+      "meaning": "함께, 하나로",
+      "pron": "투게더",
+      "word": "together"
+    },
+    "cost": {
+      "meaning": "대가, 비용",
+      "pron": "코스트",
+      "word": "cost"
+    },
+    "is": {
+      "meaning": "~이다",
+      "pron": "이즈"
+    },
+    "graph": {
+      "meaning": "그래프 (커밋 관계도)",
+      "pron": "그래프",
+      "word": "graph"
+    },
+    "becomes": {
+      "meaning": "~해지다 (become의 3인칭 단수형)",
+      "pron": "비컴즈",
+      "word": "become"
+    },
+    "harder": {
+      "meaning": "더 어려운 (hard의 비교급)",
+      "pron": "하더",
+      "word": "hard"
+    },
+    "read": {
+      "meaning": "읽다",
+      "pron": "리드",
+      "word": "read"
+    },
+    "these": {
+      "meaning": "이",
+      "pron": "디즈"
+    },
+    "accumulate": {
+      "meaning": "쌓이다",
+      "pron": "어큐뮬레이트",
+      "word": "accumulate"
+    },
+    "rebase": {
+      "meaning": "rebase (커밋을 다른 기준점 위로 옮겨 다시 적용하는 일) / rebase하다",
+      "pron": "리베이스",
+      "word": "rebase"
+    },
+    "takes": {
+      "meaning": "취하다 (take의 3인칭 단수형)",
+      "pron": "테이크스",
+      "word": "take"
+    },
+    "different": {
+      "meaning": "다른",
+      "pron": "디퍼런트",
+      "word": "different"
+    },
+    "approach": {
+      "meaning": "방식, 접근법",
+      "pron": "어프로치",
+      "word": "approach"
+    },
+    "it": {
+      "meaning": "그것 (rebase / main의 끝)",
+      "pron": "잇"
+    },
+    "sets": {
+      "meaning": "set aside: 한쪽에 치워 두다 (set의 3인칭 단수형)",
+      "pron": "세츠",
+      "word": "set"
+    },
+    "aside": {
+      "meaning": "한쪽으로",
+      "pron": "어사이드",
+      "word": "aside"
+    },
+    "moves": {
+      "meaning": "옮기다 (move의 3인칭 단수형)",
+      "pron": "무브즈",
+      "word": "move"
+    },
+    "current": {
+      "meaning": "현재의",
+      "pron": "커런트",
+      "word": "current"
+    },
+    "replays": {
+      "meaning": "다시 적용하다 (replay의 3인칭 단수형)",
+      "pron": "리플레이즈",
+      "word": "replay"
+    },
+    "each": {
+      "meaning": "각각의",
+      "pron": "이치"
+    },
+    "on": {
+      "meaning": "~ 위에",
+      "pron": "온"
+    },
+    "top": {
+      "meaning": "on top of: ~ 위에",
+      "pron": "탑",
+      "word": "top"
+    },
+    "which": {
+      "meaning": "앞 내용을 받아 '그것은'",
+      "pron": "위치"
+    },
+    "produces": {
+      "meaning": "만들어 내다 (produce의 3인칭 단수형)",
+      "pron": "프러듀시즈",
+      "word": "produce"
+    },
+    "straight": {
+      "meaning": "곧은, 일직선의",
+      "pron": "스트레이트",
+      "word": "straight"
+    },
+    "linear": {
+      "meaning": "선형의, 한 줄로 이어진",
+      "pron": "리니어",
+      "word": "linear"
+    },
+    "however": {
+      "meaning": "하지만",
+      "pron": "하우에버",
+      "word": "however"
+    },
+    "replayed": {
+      "meaning": "다시 적용된 (replay의 과거분사)",
+      "pron": "리플레이드",
+      "word": "replay"
+    },
+    "are": {
+      "meaning": "~이다 (be의 현재형)",
+      "pron": "아"
+    },
+    "objects": {
+      "meaning": "객체들 (Git이 저장하는 단위)",
+      "pron": "오브젝츠",
+      "word": "object"
+    },
+    "with": {
+      "meaning": "~을 가진",
+      "pron": "위드"
+    },
+    "hashes": {
+      "meaning": "해시들 (내용으로 만든 식별 값)",
+      "pron": "해시즈",
+      "word": "hash"
+    },
+    "even": {
+      "meaning": "even when: ~할 때조차",
+      "pron": "이븐",
+      "word": "even"
+    },
+    "when": {
+      "meaning": "~할 때",
+      "pron": "웬"
+    },
+    "their": {
+      "meaning": "그것들의",
+      "pron": "데어"
+    },
+    "content": {
+      "meaning": "내용",
+      "pron": "콘텐트",
+      "word": "content"
+    },
+    "looks": {
+      "meaning": "~해 보이다 (look의 3인칭 단수형)",
+      "pron": "룩스",
+      "word": "look"
+    },
+    "identical": {
+      "meaning": "똑같은",
+      "pron": "아이덴티컬",
+      "word": "identical"
+    },
+    "this": {
+      "meaning": "이것",
+      "pron": "디스"
+    },
+    "leads": {
+      "meaning": "이어지다 (lead의 3인칭 단수형), lead to: ~로 이어지다",
+      "pron": "리즈",
+      "word": "lead"
+    },
+    "usual": {
+      "meaning": "흔히 말하는, 보통의",
+      "pron": "유주얼",
+      "word": "usual"
+    },
+    "rule": {
+      "meaning": "규칙",
+      "pron": "룰",
+      "word": "rule"
+    },
+    "do": {
+      "meaning": "do not: ~하지 마라",
+      "pron": "두"
+    },
+    "not": {
+      "meaning": "~않다",
+      "pron": "낫"
+    },
+    "other": {
+      "meaning": "다른",
+      "pron": "아더"
+    },
+    "people": {
+      "meaning": "사람들",
+      "pron": "피플",
+      "word": "people"
+    },
+    "already": {
+      "meaning": "이미",
+      "pron": "올레디",
+      "word": "already"
+    },
+    "pulled": {
+      "meaning": "받아 갔다, 풀했다 (pull의 과거분사)",
+      "pron": "풀드",
+      "word": "pull"
+    },
+    "if": {
+      "meaning": "만약 ~라면",
+      "pron": "이프"
+    },
+    "rewrite": {
+      "meaning": "다시 쓰다",
+      "pron": "리라이트",
+      "word": "rewrite"
+    },
+    "shared": {
+      "meaning": "공유된 (share의 과거분사)",
+      "pron": "셰어드",
+      "word": "share"
+    },
+    "anyone": {
+      "meaning": "누구든",
+      "pron": "애니원"
+    },
+    "who": {
+      "meaning": "~하는 (사람을 꾸미는 말)",
+      "pron": "후"
+    },
+    "built": {
+      "meaning": "~ 위에 쌓았다 (build의 과거형), build on: ~을 바탕으로 작업하다",
+      "pron": "빌트",
+      "word": "build"
+    },
+    "old": {
+      "meaning": "예전의",
+      "pron": "올드",
+      "word": "old"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "untangle": {
+      "meaning": "풀다, 정리하다",
+      "pron": "언탱글",
+      "word": "untangle"
+    },
+    "duplicate": {
+      "meaning": "중복된",
+      "pron": "듀플리킷",
+      "word": "duplicate"
+    },
+    "plain": {
+      "meaning": "평범한, 옵션 없는",
+      "pron": "플레인",
+      "word": "plain"
+    },
+    "push": {
+      "meaning": "푸시 (원격 저장소에 올리기)",
+      "pron": "푸시",
+      "word": "push"
+    },
+    "be": {
+      "meaning": "~되다",
+      "pron": "비"
+    },
+    "rejected": {
+      "meaning": "거절된 (reject의 과거분사)",
+      "pron": "리젝티드",
+      "word": "reject"
+    },
+    "until": {
+      "meaning": "~할 때까지",
+      "pron": "언틸"
+    },
+    "force": {
+      "meaning": "강제로 하다",
+      "pron": "포스",
+      "word": "force"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 글이 주로 설명하는 것은?",
+      "choices": [
+        "Git 저장소를 처음 만드는 방법",
+        "충돌을 자동으로 해결하는 Git 설정",
+        "main의 새 커밋을 내 브랜치로 가져오는 두 방식과 그 차이"
+      ],
+      "answer": 2,
+      "evidence": "Git gives you two common ways to bring those changes into your branch.",
+      "explain": "첫 문단에서 두 방식을 예고하고, 이어지는 문단이 merge와 rebase를 차례로 비교한 뒤 rebase의 주의점으로 끝나요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "merge가 만드는 새 커밋의 특징은?",
+      "choices": [
+        "부모 커밋이 둘이다",
+        "내 브랜치 커밋의 해시를 모두 바꾼다",
+        "main에 있던 커밋을 지운다"
+      ],
+      "answer": 0,
+      "evidence": "A merge creates a new commit that has two parents",
+      "explain": "merge 커밋은 내 브랜치의 끝과 main의 끝을 모두 부모로 가져요. 해시가 바뀌는 것은 rebase로 다시 적용한 커밋이에요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "아직 아무와도 공유하지 않은 혼자 쓰는 브랜치이고 팀이 일직선 히스토리를 원한다면, 글에 비추어 알맞은 선택은?",
+      "choices": [
+        "merge, 공유된 커밋은 다시 쓰면 안 되므로",
+        "rebase, 다른 사람이 받아 간 커밋이 없어 다시 써도 되므로",
+        "어느 쪽도 안 된다, 히스토리를 바꾸면 push가 늘 거절되므로"
+      ],
+      "answer": 1,
+      "evidence": "do not rebase commits that other people have already pulled",
+      "explain": "rebase는 일직선 히스토리를 만들고, 피하라는 경우는 남이 이미 받아 간 커밋뿐이에요. 혼자 쓰는 브랜치는 여기에 해당하지 않아요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 받는 것은?",
+      "quote": "replays each commit on top of it, [[which]] produces a straight, linear history",
+      "choices": [
+        "커밋을 main의 끝 위에 하나씩 다시 적용하는 일",
+        "the current tip of main",
+        "each commit"
+      ],
+      "answer": 0,
+      "evidence": "which produces a straight, linear history",
+      "explain": "쉼표 뒤의 which는 앞 절 전체를 받을 수 있어요. 일직선 히스토리를 만드는 것은 커밋 하나나 main의 끝이 아니라 다시 적용하는 과정이에요."
+    }
+  ]
+}

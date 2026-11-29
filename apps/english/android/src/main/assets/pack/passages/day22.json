@@ -1,0 +1,638 @@
+{
+  "id": "day22-soybean-stew-recipe",
+  "day": 22,
+  "kind": "daily",
+  "topic": "요리 블로그의 레시피 소개",
+  "title": "A stew for cold weeknights",
+  "text": "My grandmother Hana never wrote her recipes down, so this one took me three tries to get right. It is a simple soybean paste stew, and it has become the dish I make most often on cold weeknights when I come home tired.\n\nYou don't need anything elaborate. The main ingredients are soybean paste, tofu, a zucchini, half an onion and a handful of mushrooms. If you have leftover rice from the day before, serve the stew with that. Start by boiling the anchovy stock for about ten minutes, then take the anchovies out, which keeps the broth from turning bitter. Stir in the paste slowly so it doesn't form lumps.\n\nAdd the vegetables next and let everything simmer for approximately fifteen minutes. The tofu goes in last because it breaks easily. My grandmother sometimes added a spoon of chili flakes, but I leave them out when my young nephew visits.\n\nThe whole thing takes about thirty minutes. Leave a comment below if you try it, and tell me what you changed!",
+  "glossary": {
+    "my": {
+      "meaning": "나의",
+      "pron": "마이"
+    },
+    "grandmother": {
+      "meaning": "할머니",
+      "pron": "그랜드마더",
+      "word": "grandmother"
+    },
+    "hana": {
+      "meaning": "하나 (사람 이름)",
+      "pron": "하나"
+    },
+    "never": {
+      "meaning": "한 번도 ~않다",
+      "pron": "네버"
+    },
+    "wrote": {
+      "meaning": "write down: 적어 두다 (write의 과거형)",
+      "pron": "로트",
+      "word": "write"
+    },
+    "her": {
+      "meaning": "그녀의",
+      "pron": "허"
+    },
+    "recipes": {
+      "meaning": "요리법들 (recipe의 복수형)",
+      "pron": "레서피즈",
+      "word": "recipe"
+    },
+    "down": {
+      "meaning": "write down: 적어 두다",
+      "pron": "다운"
+    },
+    "so": {
+      "meaning": "그래서 / so (that): ~하도록",
+      "pron": "소"
+    },
+    "this": {
+      "meaning": "이 (앞에 말한 것을 가리킴)",
+      "pron": "디스"
+    },
+    "one": {
+      "meaning": "것 (앞의 recipe를 받는 말)",
+      "pron": "원"
+    },
+    "took": {
+      "meaning": "(시간이나 횟수가) 들다 (take의 과거형)",
+      "pron": "툭",
+      "word": "take"
+    },
+    "me": {
+      "meaning": "나에게, 나를",
+      "pron": "미"
+    },
+    "three": {
+      "meaning": "셋, 3",
+      "pron": "스리"
+    },
+    "tries": {
+      "meaning": "시도들 (try의 복수 명사)",
+      "pron": "트라이즈",
+      "word": "try"
+    },
+    "to": {
+      "meaning": "~하기 위해, ~하는 것",
+      "pron": "투"
+    },
+    "get": {
+      "meaning": "get A right: A를 제대로 해내다",
+      "pron": "겟",
+      "word": "get"
+    },
+    "right": {
+      "meaning": "제대로 된, 알맞은",
+      "pron": "라이트",
+      "word": "right"
+    },
+    "it": {
+      "meaning": "그것 (여기서는 요리법, 찌개, 된장 또는 두부)",
+      "pron": "잇"
+    },
+    "is": {
+      "meaning": "~이다",
+      "pron": "이즈"
+    },
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "simple": {
+      "meaning": "간단한",
+      "pron": "심플",
+      "word": "simple"
+    },
+    "soybean": {
+      "meaning": "콩, 대두",
+      "pron": "소이빈",
+      "word": "soybean"
+    },
+    "paste": {
+      "meaning": "반죽처럼 된 것 (soybean paste: 된장)",
+      "pron": "페이스트",
+      "word": "paste"
+    },
+    "stew": {
+      "meaning": "찌개, 스튜",
+      "pron": "스튜",
+      "word": "stew"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "has": {
+      "meaning": "has become: ~이 되었다 (현재완료)",
+      "pron": "해즈"
+    },
+    "become": {
+      "meaning": "~이 되다 (현재완료의 과거분사)",
+      "pron": "비컴",
+      "word": "become"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "dish": {
+      "meaning": "요리, 음식",
+      "pron": "디시",
+      "word": "dish"
+    },
+    "i": {
+      "meaning": "나",
+      "pron": "아이"
+    },
+    "make": {
+      "meaning": "만들다",
+      "pron": "메이크",
+      "word": "make"
+    },
+    "most": {
+      "meaning": "most often: 가장 자주",
+      "pron": "모스트"
+    },
+    "often": {
+      "meaning": "자주",
+      "pron": "오픈",
+      "word": "often"
+    },
+    "on": {
+      "meaning": "~에 (날짜, 요일 앞)",
+      "pron": "온"
+    },
+    "cold": {
+      "meaning": "추운",
+      "pron": "콜드",
+      "word": "cold"
+    },
+    "weeknights": {
+      "meaning": "평일 저녁들 (weeknight의 복수형)",
+      "pron": "위크나이츠",
+      "word": "weeknight"
+    },
+    "when": {
+      "meaning": "~할 때",
+      "pron": "웬"
+    },
+    "come": {
+      "meaning": "come home: 집에 오다",
+      "pron": "컴",
+      "word": "come"
+    },
+    "home": {
+      "meaning": "집에, 집으로",
+      "pron": "홈",
+      "word": "home"
+    },
+    "tired": {
+      "meaning": "피곤한",
+      "pron": "타이어드",
+      "word": "tired"
+    },
+    "you": {
+      "meaning": "당신, 여러분",
+      "pron": "유"
+    },
+    "don't": {
+      "meaning": "~하지 않다 (do not의 줄임)",
+      "pron": "돈트"
+    },
+    "need": {
+      "meaning": "필요하다",
+      "pron": "니드",
+      "word": "need"
+    },
+    "anything": {
+      "meaning": "(부정문에서) 아무것도",
+      "pron": "애니싱"
+    },
+    "elaborate": {
+      "meaning": "공들인, 정교한",
+      "pron": "일래버럿",
+      "word": "elaborate"
+    },
+    "main": {
+      "meaning": "주된, 주요한",
+      "pron": "메인",
+      "word": "main"
+    },
+    "ingredients": {
+      "meaning": "재료들 (ingredient의 복수형)",
+      "pron": "인그리디언츠",
+      "word": "ingredient"
+    },
+    "are": {
+      "meaning": "~이다 (be의 복수형)",
+      "pron": "아"
+    },
+    "tofu": {
+      "meaning": "두부",
+      "pron": "토푸",
+      "word": "tofu"
+    },
+    "zucchini": {
+      "meaning": "애호박, 주키니",
+      "pron": "주키니",
+      "word": "zucchini"
+    },
+    "half": {
+      "meaning": "절반",
+      "pron": "해프",
+      "word": "half"
+    },
+    "an": {
+      "meaning": "하나의 (모음 앞의 a)",
+      "pron": "언"
+    },
+    "onion": {
+      "meaning": "양파",
+      "pron": "어니언",
+      "word": "onion"
+    },
+    "handful": {
+      "meaning": "한 줌",
+      "pron": "핸드풀",
+      "word": "handful"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "mushrooms": {
+      "meaning": "버섯들 (mushroom의 복수형)",
+      "pron": "머시룸즈",
+      "word": "mushroom"
+    },
+    "if": {
+      "meaning": "만약 ~라면",
+      "pron": "이프"
+    },
+    "have": {
+      "meaning": "가지고 있다",
+      "pron": "해브"
+    },
+    "leftover": {
+      "meaning": "먹다 남은",
+      "pron": "레프트오버",
+      "word": "leftover"
+    },
+    "rice": {
+      "meaning": "밥, 쌀",
+      "pron": "라이스",
+      "word": "rice"
+    },
+    "from": {
+      "meaning": "~에서, ~부터",
+      "pron": "프롬"
+    },
+    "day": {
+      "meaning": "날, 하루",
+      "pron": "데이",
+      "word": "day"
+    },
+    "before": {
+      "meaning": "the day before: 전날",
+      "pron": "비포"
+    },
+    "serve": {
+      "meaning": "(음식을) 내다, 차리다",
+      "pron": "서브",
+      "word": "serve"
+    },
+    "with": {
+      "meaning": "~와 함께",
+      "pron": "위드"
+    },
+    "that": {
+      "meaning": "그것 (앞의 밥을 가리킴)",
+      "pron": "댓"
+    },
+    "start": {
+      "meaning": "시작하다",
+      "pron": "스타트",
+      "word": "start"
+    },
+    "by": {
+      "meaning": "start by -ing: ~하는 것부터 시작하다",
+      "pron": "바이"
+    },
+    "boiling": {
+      "meaning": "끓이는 것 (boil의 -ing형)",
+      "pron": "보일링",
+      "word": "boil"
+    },
+    "anchovy": {
+      "meaning": "멸치",
+      "pron": "앤초비",
+      "word": "anchovy"
+    },
+    "stock": {
+      "meaning": "육수",
+      "pron": "스톡",
+      "word": "stock"
+    },
+    "for": {
+      "meaning": "~ 동안",
+      "pron": "포"
+    },
+    "about": {
+      "meaning": "약, ~쯤",
+      "pron": "어바웃"
+    },
+    "ten": {
+      "meaning": "열, 10",
+      "pron": "텐"
+    },
+    "minutes": {
+      "meaning": "분 (minute의 복수형)",
+      "pron": "미니츠",
+      "word": "minute"
+    },
+    "then": {
+      "meaning": "그다음에",
+      "pron": "덴",
+      "word": "then"
+    },
+    "take": {
+      "meaning": "take A out: A를 꺼내다",
+      "pron": "테이크",
+      "word": "take"
+    },
+    "anchovies": {
+      "meaning": "멸치들 (anchovy의 복수형)",
+      "pron": "앤초비즈",
+      "word": "anchovy"
+    },
+    "out": {
+      "meaning": "밖으로 / leave out: 빼다",
+      "pron": "아웃"
+    },
+    "which": {
+      "meaning": "앞 내용을 받아 '그것은'",
+      "pron": "위치"
+    },
+    "keeps": {
+      "meaning": "keep A from B: A가 B하지 않게 막다 (keep의 3인칭 단수형)",
+      "pron": "킵스",
+      "word": "keep"
+    },
+    "broth": {
+      "meaning": "국물",
+      "pron": "브로스",
+      "word": "broth"
+    },
+    "turning": {
+      "meaning": "~하게 변하는 것 (turn의 -ing형)",
+      "pron": "터닝",
+      "word": "turn"
+    },
+    "bitter": {
+      "meaning": "쓴, 쓴맛이 나는",
+      "pron": "비터",
+      "word": "bitter"
+    },
+    "stir": {
+      "meaning": "stir in: 저으며 넣다",
+      "pron": "스터",
+      "word": "stir"
+    },
+    "in": {
+      "meaning": "안으로, 넣어",
+      "pron": "인"
+    },
+    "slowly": {
+      "meaning": "천천히",
+      "pron": "슬로울리",
+      "word": "slowly"
+    },
+    "doesn't": {
+      "meaning": "~하지 않다 (does not의 줄임)",
+      "pron": "더즌트"
+    },
+    "form": {
+      "meaning": "만들다, 생기다",
+      "pron": "폼",
+      "word": "form"
+    },
+    "lumps": {
+      "meaning": "덩어리들 (lump의 복수형)",
+      "pron": "럼프스",
+      "word": "lump"
+    },
+    "add": {
+      "meaning": "넣다, 더하다",
+      "pron": "애드",
+      "word": "add"
+    },
+    "vegetables": {
+      "meaning": "채소들 (vegetable의 복수형)",
+      "pron": "베지터블즈",
+      "word": "vegetable"
+    },
+    "next": {
+      "meaning": "그다음에",
+      "pron": "넥스트",
+      "word": "next"
+    },
+    "let": {
+      "meaning": "~하게 두다",
+      "pron": "렛",
+      "word": "let"
+    },
+    "everything": {
+      "meaning": "모든 것",
+      "pron": "에브리싱"
+    },
+    "simmer": {
+      "meaning": "약한 불에 끓다",
+      "pron": "시머",
+      "word": "simmer"
+    },
+    "approximately": {
+      "meaning": "대략, 약",
+      "pron": "어프락시멋리",
+      "word": "approximately"
+    },
+    "fifteen": {
+      "meaning": "열다섯, 15",
+      "pron": "피프틴"
+    },
+    "goes": {
+      "meaning": "go in: 들어가다 (go의 3인칭 단수형)",
+      "pron": "고즈",
+      "word": "go"
+    },
+    "last": {
+      "meaning": "마지막에",
+      "pron": "래스트",
+      "word": "last"
+    },
+    "because": {
+      "meaning": "~이기 때문에",
+      "pron": "비코즈"
+    },
+    "breaks": {
+      "meaning": "부서지다 (break의 3인칭 단수형)",
+      "pron": "브레이크스",
+      "word": "break"
+    },
+    "easily": {
+      "meaning": "쉽게",
+      "pron": "이절리",
+      "word": "easily"
+    },
+    "sometimes": {
+      "meaning": "가끔, 때때로",
+      "pron": "섬타임즈",
+      "word": "sometimes"
+    },
+    "added": {
+      "meaning": "넣었다 (add의 과거형)",
+      "pron": "애디드",
+      "word": "add"
+    },
+    "spoon": {
+      "meaning": "숟가락, 한 숟가락",
+      "pron": "스푼",
+      "word": "spoon"
+    },
+    "chili": {
+      "meaning": "고추",
+      "pron": "칠리",
+      "word": "chili"
+    },
+    "flakes": {
+      "meaning": "얇은 조각들 (chili flakes: 고춧가루)",
+      "pron": "플레익스",
+      "word": "flake"
+    },
+    "but": {
+      "meaning": "하지만",
+      "pron": "벗"
+    },
+    "leave": {
+      "meaning": "leave out: 빼다 / leave a comment: 댓글을 남기다",
+      "pron": "리브",
+      "word": "leave"
+    },
+    "them": {
+      "meaning": "그것들 (여기서는 고춧가루)",
+      "pron": "뎀"
+    },
+    "young": {
+      "meaning": "어린",
+      "pron": "영",
+      "word": "young"
+    },
+    "nephew": {
+      "meaning": "조카 (남자)",
+      "pron": "네퓨",
+      "word": "nephew"
+    },
+    "visits": {
+      "meaning": "방문하다 (visit의 3인칭 단수형)",
+      "pron": "비지츠",
+      "word": "visit"
+    },
+    "whole": {
+      "meaning": "전체의",
+      "pron": "홀",
+      "word": "whole"
+    },
+    "thing": {
+      "meaning": "일, 것",
+      "pron": "싱",
+      "word": "thing"
+    },
+    "takes": {
+      "meaning": "(시간이) 걸리다 (take의 3인칭 단수형)",
+      "pron": "테익스",
+      "word": "take"
+    },
+    "thirty": {
+      "meaning": "서른, 30",
+      "pron": "서티"
+    },
+    "comment": {
+      "meaning": "댓글",
+      "pron": "코멘트",
+      "word": "comment"
+    },
+    "below": {
+      "meaning": "아래에",
+      "pron": "빌로",
+      "word": "below"
+    },
+    "try": {
+      "meaning": "해 보다",
+      "pron": "트라이",
+      "word": "try"
+    },
+    "tell": {
+      "meaning": "말하다, 알려 주다",
+      "pron": "텔",
+      "word": "tell"
+    },
+    "what": {
+      "meaning": "무엇을",
+      "pron": "왓"
+    },
+    "changed": {
+      "meaning": "바꿨다 (change의 과거형)",
+      "pron": "체인지드",
+      "word": "change"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 글은 주로 무엇에 관한 것인가요?",
+      "choices": [
+        "할머니가 차린 식당을 소개하는 글",
+        "손님 대접용으로 공들여 만드는 요리",
+        "글쓴이가 평일 저녁에 자주 끓이는 된장찌개 만드는 법"
+      ],
+      "answer": 2,
+      "evidence": "it has become the dish I make most often on cold weeknights",
+      "explain": "할머니의 찌개를 다시 만들어 보게 된 사연으로 시작해 재료와 끓이는 순서를 차례로 알려 주는 레시피 소개 글이에요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "두부를 마지막에 넣는 이유는?",
+      "choices": [
+        "국물이 쓰지 않게 하려고",
+        "쉽게 부서지기 때문에",
+        "조카가 두부를 싫어해서"
+      ],
+      "answer": 1,
+      "evidence": "The tofu goes in last because it breaks easily.",
+      "explain": "because 뒤에 이유가 나와요. 국물이 쓰지 않게 하는 것은 멸치를 꺼내는 이유예요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "글쓴이의 조카에 대해 짐작할 수 있는 것은?",
+      "choices": [
+        "이 찌개를 직접 끓일 줄 안다",
+        "할머니와 함께 산다",
+        "매운 음식을 잘 먹지 못한다"
+      ],
+      "answer": 2,
+      "evidence": "I leave them out when my young nephew visits",
+      "explain": "어린 조카가 올 때 고춧가루를 뺀다는 말에서 조카가 매운맛을 힘들어한다고 짐작할 수 있어요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "[[ ]] 부분이 하는 역할은?",
+      "quote": "it has become the dish [[I make most often]] on cold weeknights",
+      "choices": [
+        "the dish를 뒤에서 꾸미며, 앞에 that이 생략됐다",
+        "앞 절과 따로 떨어진 새 문장의 주어와 동사다",
+        "cold weeknights를 꾸민다"
+      ],
+      "answer": 0,
+      "evidence": "the dish I make most often",
+      "explain": "the dish 뒤에 that이나 which가 생략된 관계절이에요. '내가 가장 자주 만드는 요리'로 읽어요."
+    }
+  ]
+}

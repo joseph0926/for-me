@@ -1,0 +1,589 @@
+{
+  "id": "day10-dental-appointment",
+  "day": 10,
+  "kind": "daily",
+  "topic": "치과 예약 확인과 변경 안내",
+  "title": "Your cleaning appointment",
+  "text": "Dear Mr. Seo,\n\nThis is a reminder that your cleaning appointment at Riverside Dental is scheduled for Thursday, March 12, at 10:30 in the morning with Dr. Alvarez. Please arrive ten minutes early so that we can update your medical history before the cleaning.\n\nUnfortunately, Dr. Alvarez has to attend a training course that afternoon, so the clinic will close at noon. Your own visit is not affected, but your daughter's checkup, which was booked for 4:00 the same day, needs to be rescheduled. We can offer Friday at 4:30 or the following Monday at 3:00, both with Dr. Alvarez. If neither time works, our front desk will gladly look for another slot.\n\nTo confirm your visit or choose a new time for your daughter, simply reply to this email or call us at 031-555-0148. We ask patients to notify us at least 24 hours in advance if they need to cancel; otherwise, a late cancellation fee may be charged. We appreciate your understanding and look forward to seeing you both.\n\nKind regards,\nMina Cho\nPatient Coordinator, Riverside Dental",
+  "glossary": {
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "advance": {
+      "meaning": "in advance: 미리",
+      "pron": "어드밴스",
+      "word": "advance"
+    },
+    "affected": {
+      "meaning": "영향을 받은 (affect의 과거분사)",
+      "pron": "어펙티드",
+      "word": "affect"
+    },
+    "afternoon": {
+      "meaning": "오후",
+      "pron": "애프터눈",
+      "word": "afternoon"
+    },
+    "alvarez": {
+      "meaning": "앨버레즈 (사람 성)",
+      "pron": "앨버레즈"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "another": {
+      "meaning": "또 다른",
+      "pron": "어나더"
+    },
+    "appointment": {
+      "meaning": "예약, 진료 약속",
+      "pron": "어포인트먼트",
+      "word": "appointment"
+    },
+    "appreciate": {
+      "meaning": "감사하게 여기다",
+      "pron": "어프리시에이트",
+      "word": "appreciate"
+    },
+    "arrive": {
+      "meaning": "도착하다",
+      "pron": "어라이브",
+      "word": "arrive"
+    },
+    "ask": {
+      "meaning": "부탁하다, 요청하다",
+      "pron": "애스크",
+      "word": "ask"
+    },
+    "at": {
+      "meaning": "~에 (시각, 장소) / at least: 적어도",
+      "pron": "앳"
+    },
+    "attend": {
+      "meaning": "참석하다",
+      "pron": "어텐드",
+      "word": "attend"
+    },
+    "be": {
+      "meaning": "~되다 (원형)",
+      "pron": "비"
+    },
+    "before": {
+      "meaning": "~ 전에",
+      "pron": "비포어",
+      "word": "before"
+    },
+    "booked": {
+      "meaning": "예약된 (book의 과거분사)",
+      "pron": "북트",
+      "word": "book"
+    },
+    "both": {
+      "meaning": "둘 다",
+      "pron": "보스"
+    },
+    "but": {
+      "meaning": "그러나",
+      "pron": "벗"
+    },
+    "call": {
+      "meaning": "전화하다",
+      "pron": "콜",
+      "word": "call"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "cancel": {
+      "meaning": "취소하다",
+      "pron": "캔슬",
+      "word": "cancel"
+    },
+    "cancellation": {
+      "meaning": "취소",
+      "pron": "캔설레이션",
+      "word": "cancellation"
+    },
+    "charged": {
+      "meaning": "청구된 (charge의 과거분사)",
+      "pron": "차지드",
+      "word": "charge"
+    },
+    "checkup": {
+      "meaning": "정기 검진",
+      "pron": "체크업",
+      "word": "checkup"
+    },
+    "cho": {
+      "meaning": "조 (사람 성)",
+      "pron": "조"
+    },
+    "choose": {
+      "meaning": "고르다",
+      "pron": "추즈",
+      "word": "choose"
+    },
+    "cleaning": {
+      "meaning": "(치아) 스케일링, 세정",
+      "pron": "클리닝",
+      "word": "cleaning"
+    },
+    "clinic": {
+      "meaning": "병원, 진료소",
+      "pron": "클리닉",
+      "word": "clinic"
+    },
+    "close": {
+      "meaning": "문을 닫다",
+      "pron": "클로즈",
+      "word": "close"
+    },
+    "confirm": {
+      "meaning": "확정하다, 확인하다",
+      "pron": "컨펌",
+      "word": "confirm"
+    },
+    "coordinator": {
+      "meaning": "담당자, 조정 담당",
+      "pron": "코오디네이터",
+      "word": "coordinator"
+    },
+    "course": {
+      "meaning": "과정, 강좌",
+      "pron": "코스",
+      "word": "course"
+    },
+    "daughter": {
+      "meaning": "딸",
+      "pron": "도터",
+      "word": "daughter"
+    },
+    "daughter's": {
+      "meaning": "딸의",
+      "pron": "도터즈"
+    },
+    "day": {
+      "meaning": "날",
+      "pron": "데이",
+      "word": "day"
+    },
+    "dear": {
+      "meaning": "~께 (편지 첫머리 인사)",
+      "pron": "디어",
+      "word": "dear"
+    },
+    "dental": {
+      "meaning": "Riverside Dental: 치과 이름의 일부",
+      "pron": "덴털"
+    },
+    "desk": {
+      "meaning": "front desk: 접수처",
+      "pron": "데스크",
+      "word": "desk"
+    },
+    "dr": {
+      "meaning": "~ 선생님, 의사 (Doctor의 줄임)",
+      "pron": "닥터"
+    },
+    "early": {
+      "meaning": "일찍",
+      "pron": "얼리",
+      "word": "early"
+    },
+    "email": {
+      "meaning": "이메일",
+      "pron": "이메일",
+      "word": "email"
+    },
+    "fee": {
+      "meaning": "요금, 수수료",
+      "pron": "피",
+      "word": "fee"
+    },
+    "following": {
+      "meaning": "다음의, 그다음",
+      "pron": "팔로잉",
+      "word": "following"
+    },
+    "for": {
+      "meaning": "~로 (예정 시각) / ~을 위해 / look for: 찾다",
+      "pron": "포"
+    },
+    "forward": {
+      "meaning": "look forward to: ~을 기대하다",
+      "pron": "포워드",
+      "word": "forward"
+    },
+    "friday": {
+      "meaning": "금요일",
+      "pron": "프라이데이"
+    },
+    "front": {
+      "meaning": "front desk: 접수처",
+      "pron": "프런트",
+      "word": "front"
+    },
+    "gladly": {
+      "meaning": "기꺼이",
+      "pron": "글래들리",
+      "word": "gladly"
+    },
+    "has": {
+      "meaning": "has to: ~해야 한다",
+      "pron": "해즈"
+    },
+    "history": {
+      "meaning": "기록, 병력",
+      "pron": "히스토리",
+      "word": "history"
+    },
+    "hours": {
+      "meaning": "시간 (hour의 복수형)",
+      "pron": "아워즈",
+      "word": "hour"
+    },
+    "if": {
+      "meaning": "만약 ~라면",
+      "pron": "이프"
+    },
+    "in": {
+      "meaning": "~에 (오전, 오후) / in advance: 미리",
+      "pron": "인"
+    },
+    "is": {
+      "meaning": "~이다 / ~되다",
+      "pron": "이즈"
+    },
+    "kind": {
+      "meaning": "Kind regards: (편지 끝인사) 감사합니다",
+      "pron": "카인드",
+      "word": "kind"
+    },
+    "late": {
+      "meaning": "늦은",
+      "pron": "레이트",
+      "word": "late"
+    },
+    "least": {
+      "meaning": "at least: 적어도",
+      "pron": "리스트"
+    },
+    "look": {
+      "meaning": "look for: 찾다 / look forward to: 기대하다",
+      "pron": "룩",
+      "word": "look"
+    },
+    "march": {
+      "meaning": "3월",
+      "pron": "마치"
+    },
+    "may": {
+      "meaning": "~할 수도 있다",
+      "pron": "메이"
+    },
+    "medical": {
+      "meaning": "의료의",
+      "pron": "메디컬",
+      "word": "medical"
+    },
+    "mina": {
+      "meaning": "미나 (사람 이름)",
+      "pron": "미나"
+    },
+    "minutes": {
+      "meaning": "분 (minute의 복수형)",
+      "pron": "미니츠",
+      "word": "minute"
+    },
+    "monday": {
+      "meaning": "월요일",
+      "pron": "먼데이"
+    },
+    "morning": {
+      "meaning": "아침, 오전",
+      "pron": "모닝",
+      "word": "morning"
+    },
+    "mr": {
+      "meaning": "~ 씨 (남성 존칭 Mister의 줄임)",
+      "pron": "미스터"
+    },
+    "need": {
+      "meaning": "~해야 하다 (need to)",
+      "pron": "니드",
+      "word": "need"
+    },
+    "needs": {
+      "meaning": "~될 필요가 있다 (need의 3인칭 단수형)",
+      "pron": "니즈",
+      "word": "need"
+    },
+    "neither": {
+      "meaning": "둘 다 아닌",
+      "pron": "니더"
+    },
+    "new": {
+      "meaning": "새로운",
+      "pron": "뉴",
+      "word": "new"
+    },
+    "noon": {
+      "meaning": "정오, 낮 12시",
+      "pron": "눈",
+      "word": "noon"
+    },
+    "not": {
+      "meaning": "~않다",
+      "pron": "낫"
+    },
+    "notify": {
+      "meaning": "알리다, 통지하다",
+      "pron": "노티파이",
+      "word": "notify"
+    },
+    "offer": {
+      "meaning": "제안하다, 드리다",
+      "pron": "오퍼",
+      "word": "offer"
+    },
+    "or": {
+      "meaning": "또는",
+      "pron": "오어"
+    },
+    "otherwise": {
+      "meaning": "그렇지 않으면",
+      "pron": "아더와이즈",
+      "word": "otherwise"
+    },
+    "our": {
+      "meaning": "우리의",
+      "pron": "아워"
+    },
+    "own": {
+      "meaning": "자신의",
+      "pron": "오운",
+      "word": "own"
+    },
+    "patient": {
+      "meaning": "환자",
+      "pron": "페이션트",
+      "word": "patient"
+    },
+    "patients": {
+      "meaning": "환자들",
+      "pron": "페이션츠",
+      "word": "patient"
+    },
+    "please": {
+      "meaning": "부디, ~해 주세요",
+      "pron": "플리즈",
+      "word": "please"
+    },
+    "regards": {
+      "meaning": "안부 (Kind regards: 편지 끝인사)",
+      "pron": "리가즈",
+      "word": "regard"
+    },
+    "reminder": {
+      "meaning": "다시 알려 드리는 안내",
+      "pron": "리마인더",
+      "word": "reminder"
+    },
+    "reply": {
+      "meaning": "답장하다",
+      "pron": "리플라이",
+      "word": "reply"
+    },
+    "rescheduled": {
+      "meaning": "일정이 다시 잡힌 (reschedule의 과거분사)",
+      "pron": "리스케줄드",
+      "word": "reschedule"
+    },
+    "riverside": {
+      "meaning": "리버사이드 (치과 이름의 일부)",
+      "pron": "리버사이드"
+    },
+    "same": {
+      "meaning": "같은",
+      "pron": "세임",
+      "word": "same"
+    },
+    "scheduled": {
+      "meaning": "예정된 (schedule의 과거분사)",
+      "pron": "스케줄드",
+      "word": "schedule"
+    },
+    "seeing": {
+      "meaning": "보는 것, 만나는 것 (see의 -ing형)",
+      "pron": "시잉",
+      "word": "see"
+    },
+    "seo": {
+      "meaning": "서 (사람 성)",
+      "pron": "서"
+    },
+    "simply": {
+      "meaning": "그냥, 간단히",
+      "pron": "심플리",
+      "word": "simply"
+    },
+    "slot": {
+      "meaning": "(예약) 빈 시간대",
+      "pron": "슬롯",
+      "word": "slot"
+    },
+    "so": {
+      "meaning": "그래서 / so that: ~하도록",
+      "pron": "소"
+    },
+    "ten": {
+      "meaning": "10, 열",
+      "pron": "텐"
+    },
+    "that": {
+      "meaning": "~라는 / so that: ~하도록 / 그 (that afternoon)",
+      "pron": "댓"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "they": {
+      "meaning": "그들 (여기서는 환자들)",
+      "pron": "데이"
+    },
+    "this": {
+      "meaning": "이것 / 이 (this email)",
+      "pron": "디스"
+    },
+    "thursday": {
+      "meaning": "목요일",
+      "pron": "서즈데이"
+    },
+    "time": {
+      "meaning": "시간, 시각",
+      "pron": "타임",
+      "word": "time"
+    },
+    "to": {
+      "meaning": "~에, ~하기 위해",
+      "pron": "투"
+    },
+    "training": {
+      "meaning": "교육, 연수",
+      "pron": "트레이닝",
+      "word": "training"
+    },
+    "understanding": {
+      "meaning": "이해, 양해",
+      "pron": "언더스탠딩",
+      "word": "understanding"
+    },
+    "unfortunately": {
+      "meaning": "안타깝게도",
+      "pron": "언포처넛리",
+      "word": "unfortunately"
+    },
+    "update": {
+      "meaning": "최신 내용으로 고치다",
+      "pron": "업데이트",
+      "word": "update"
+    },
+    "us": {
+      "meaning": "우리에게, 우리를",
+      "pron": "어스"
+    },
+    "visit": {
+      "meaning": "방문, 진료",
+      "pron": "비짓",
+      "word": "visit"
+    },
+    "was": {
+      "meaning": "~되었다 (be의 과거형)",
+      "pron": "워즈"
+    },
+    "we": {
+      "meaning": "우리",
+      "pron": "위"
+    },
+    "which": {
+      "meaning": "그것은 (앞 명사에 정보를 덧붙임)",
+      "pron": "위치"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "with": {
+      "meaning": "~와 함께, ~에게 (진료 담당)",
+      "pron": "위드"
+    },
+    "works": {
+      "meaning": "맞다, 괜찮다 (work의 3인칭 단수형)",
+      "pron": "웍스",
+      "word": "work"
+    },
+    "you": {
+      "meaning": "당신, 귀하",
+      "pron": "유"
+    },
+    "your": {
+      "meaning": "당신의",
+      "pron": "유어"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 메일의 주된 목적은?",
+      "choices": [
+        "새로 온 치과 의사를 소개하기",
+        "진료비가 오른다고 알리기",
+        "예약을 확인하고 딸의 진료 시간을 바꿔야 한다고 알리기"
+      ],
+      "answer": 2,
+      "evidence": "but your daughter's checkup, which was booked for 4:00 the same day, needs to be rescheduled",
+      "explain": "첫 문단은 Mr. Seo의 예약을 다시 알리고, 둘째 문단은 그날 오후에 잡힌 딸의 검진을 옮겨야 한다고 말해요. 진료비 인상이나 새 의사 소개는 나오지 않아요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "목요일 오후에 진료하지 않는 이유는?",
+      "choices": [
+        "Alvarez 선생님이 교육 과정에 가야 해서",
+        "병원 장비를 점검해야 해서",
+        "그날 오후 예약이 하나도 없어서"
+      ],
+      "answer": 0,
+      "evidence": "Dr. Alvarez has to attend a training course that afternoon, so the clinic will close at noon.",
+      "explain": "has to attend a training course는 '교육 과정에 참석해야 한다'예요. 그래서 병원이 정오에 문을 닫아요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "Mr. Seo가 수요일 오후 2시에 자기 예약을 취소하면 어떻게 될 수 있나요?",
+      "choices": [
+        "아무 불이익이 없다",
+        "늦은 취소 수수료를 낼 수 있다",
+        "딸의 예약도 함께 취소된다"
+      ],
+      "answer": 1,
+      "evidence": "We ask patients to notify us at least 24 hours in advance if they need to cancel; otherwise, a late cancellation fee may be charged.",
+      "explain": "예약은 목요일 오전 10시 30분이라 수요일 오후 2시에는 24시간이 남지 않아요. 그래서 늦은 취소 수수료가 붙을 수 있어요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "which가 이끄는 절이 설명하는 것은?",
+      "quote": "but your daughter's checkup, [[which]] was booked for 4:00 the same day, needs to be rescheduled.",
+      "choices": [
+        "Your own visit",
+        "the clinic",
+        "your daughter's checkup"
+      ],
+      "answer": 2,
+      "evidence": "your daughter's checkup, which was booked for 4:00 the same day, needs to be rescheduled",
+      "explain": "두 쉼표 사이의 which 절은 바로 앞 명사 your daughter's checkup에 정보를 덧붙여요. 이 문장의 주어도 checkup이고 동사는 needs예요."
+    }
+  ]
+}

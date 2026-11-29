@@ -1,0 +1,648 @@
+{
+  "id": "day18-gym-membership-terms",
+  "day": 18,
+  "kind": "daily",
+  "topic": "헬스장 회원 약관 변경 안내",
+  "title": "Changes to your Ironleaf membership",
+  "text": "Dear members,\n\nWe are writing to notify you that several terms of the Ironleaf Fitness membership agreement will change on March 1. We want to explain them clearly so that nobody is surprised by their next bill.\n\nFirst, the monthly fee for standard members will rise from $45 to $49. Members who signed up for an annual plan will keep their current price until the plan ends. Second, towel service, which used to be complimentary, will cost $3 per visit unless you hold a premium membership. Third, you will be able to suspend your membership for up to two months a year, up from the previous limit of one month. This is free if you request it in the app at least seven days in advance.\n\nWe understand that a price increase is never welcome. If you do not wish to continue under the new terms, you may cancel without the usual $20 fee until February 28, regardless of how long you have been with us. After that date, the standard cancellation rules apply.\n\nOur front desk staff, who know the new contract well, are happy to answer any questions. Thank you for training with us.\n\nThe Ironleaf team",
+  "glossary": {
+    "a": {
+      "meaning": "하나의 / 1년에 (a year: 한 해에)",
+      "pron": "어"
+    },
+    "able": {
+      "meaning": "be able to: ~할 수 있다",
+      "pron": "에이블",
+      "word": "able"
+    },
+    "advance": {
+      "meaning": "in advance: 미리",
+      "pron": "어드밴스",
+      "word": "advance"
+    },
+    "after": {
+      "meaning": "~ 후에",
+      "pron": "애프터"
+    },
+    "agreement": {
+      "meaning": "약정, 계약",
+      "pron": "어그리먼트",
+      "word": "agreement"
+    },
+    "an": {
+      "meaning": "하나의 (모음 소리 앞)",
+      "pron": "언"
+    },
+    "annual": {
+      "meaning": "연간의, 1년 단위의",
+      "pron": "애뉴얼",
+      "word": "annual"
+    },
+    "answer": {
+      "meaning": "답하다",
+      "pron": "앤서",
+      "word": "answer"
+    },
+    "any": {
+      "meaning": "어떤 ~이든",
+      "pron": "애니"
+    },
+    "app": {
+      "meaning": "앱",
+      "pron": "앱",
+      "word": "app"
+    },
+    "apply": {
+      "meaning": "적용되다",
+      "pron": "어플라이",
+      "word": "apply"
+    },
+    "are": {
+      "meaning": "~이다",
+      "pron": "아"
+    },
+    "at": {
+      "meaning": "at least: 적어도",
+      "pron": "앳"
+    },
+    "be": {
+      "meaning": "~이다, ~되다",
+      "pron": "비"
+    },
+    "been": {
+      "meaning": "have been with us: 우리와 함께해 왔다 (be의 과거분사)",
+      "pron": "빈"
+    },
+    "bill": {
+      "meaning": "청구서, 요금 고지서",
+      "pron": "빌",
+      "word": "bill"
+    },
+    "by": {
+      "meaning": "~에 의해",
+      "pron": "바이"
+    },
+    "cancel": {
+      "meaning": "해지하다, 취소하다",
+      "pron": "캔슬",
+      "word": "cancel"
+    },
+    "cancellation": {
+      "meaning": "해지, 취소",
+      "pron": "캔설레이션",
+      "word": "cancellation"
+    },
+    "change": {
+      "meaning": "바뀌다",
+      "pron": "체인지",
+      "word": "change"
+    },
+    "clearly": {
+      "meaning": "분명하게",
+      "pron": "클리어리",
+      "word": "clearly"
+    },
+    "complimentary": {
+      "meaning": "무료로 제공되는",
+      "pron": "캄플리멘터리",
+      "word": "complimentary"
+    },
+    "continue": {
+      "meaning": "계속하다",
+      "pron": "컨티뉴",
+      "word": "continue"
+    },
+    "contract": {
+      "meaning": "계약서, 계약",
+      "pron": "칸트랙트",
+      "word": "contract"
+    },
+    "cost": {
+      "meaning": "비용이 들다",
+      "pron": "코스트",
+      "word": "cost"
+    },
+    "current": {
+      "meaning": "현재의",
+      "pron": "커런트",
+      "word": "current"
+    },
+    "date": {
+      "meaning": "날짜",
+      "pron": "데이트",
+      "word": "date"
+    },
+    "days": {
+      "meaning": "일, 날들 (day의 복수형)",
+      "pron": "데이즈",
+      "word": "day"
+    },
+    "dear": {
+      "meaning": "~께 (편지 첫머리의 인사)",
+      "pron": "디어",
+      "word": "dear"
+    },
+    "desk": {
+      "meaning": "창구, 데스크",
+      "pron": "데스크",
+      "word": "desk"
+    },
+    "do": {
+      "meaning": "do not: ~하지 않다 (부정을 만드는 말)",
+      "pron": "두"
+    },
+    "ends": {
+      "meaning": "끝나다 (end의 3인칭 단수형)",
+      "pron": "엔즈",
+      "word": "end"
+    },
+    "explain": {
+      "meaning": "설명하다",
+      "pron": "익스플레인",
+      "word": "explain"
+    },
+    "february": {
+      "meaning": "2월",
+      "pron": "페브러리"
+    },
+    "fee": {
+      "meaning": "요금, 수수료",
+      "pron": "피",
+      "word": "fee"
+    },
+    "first": {
+      "meaning": "첫째로",
+      "pron": "퍼스트"
+    },
+    "fitness": {
+      "meaning": "Ironleaf Fitness: 헬스장 이름의 일부 (피트니스)",
+      "pron": "피트니스"
+    },
+    "for": {
+      "meaning": "~에 대해 / ~ 동안",
+      "pron": "포"
+    },
+    "free": {
+      "meaning": "무료인",
+      "pron": "프리",
+      "word": "free"
+    },
+    "from": {
+      "meaning": "~에서",
+      "pron": "프롬"
+    },
+    "front": {
+      "meaning": "front desk: 안내 데스크",
+      "pron": "프런트",
+      "word": "front"
+    },
+    "happy": {
+      "meaning": "기꺼이 ~하는",
+      "pron": "해피",
+      "word": "happy"
+    },
+    "have": {
+      "meaning": "have been: ~해 왔다 (완료를 만드는 말)",
+      "pron": "해브"
+    },
+    "hold": {
+      "meaning": "가지다, 보유하다",
+      "pron": "홀드",
+      "word": "hold"
+    },
+    "how": {
+      "meaning": "얼마나",
+      "pron": "하우"
+    },
+    "if": {
+      "meaning": "만약 ~라면",
+      "pron": "이프"
+    },
+    "in": {
+      "meaning": "~에서 / in advance: 미리",
+      "pron": "인"
+    },
+    "increase": {
+      "meaning": "인상, 증가",
+      "pron": "인크리스",
+      "word": "increase"
+    },
+    "ironleaf": {
+      "meaning": "아이언리프 (헬스장 이름)",
+      "pron": "아이언리프"
+    },
+    "is": {
+      "meaning": "~이다",
+      "pron": "이즈"
+    },
+    "it": {
+      "meaning": "그것 (회원권 일시 중지)",
+      "pron": "잇"
+    },
+    "keep": {
+      "meaning": "유지하다",
+      "pron": "킵",
+      "word": "keep"
+    },
+    "know": {
+      "meaning": "알다",
+      "pron": "노",
+      "word": "know"
+    },
+    "least": {
+      "meaning": "at least: 적어도",
+      "pron": "리스트"
+    },
+    "limit": {
+      "meaning": "한도",
+      "pron": "리밋",
+      "word": "limit"
+    },
+    "long": {
+      "meaning": "how long: 얼마나 오래",
+      "pron": "롱",
+      "word": "long"
+    },
+    "march": {
+      "meaning": "3월",
+      "pron": "마치"
+    },
+    "may": {
+      "meaning": "~해도 된다",
+      "pron": "메이"
+    },
+    "members": {
+      "meaning": "회원들 (member의 복수형)",
+      "pron": "멤버즈",
+      "word": "member"
+    },
+    "membership": {
+      "meaning": "회원 자격, 회원권",
+      "pron": "멤버십",
+      "word": "membership"
+    },
+    "month": {
+      "meaning": "달, 개월",
+      "pron": "먼스",
+      "word": "month"
+    },
+    "monthly": {
+      "meaning": "매달의",
+      "pron": "먼슬리",
+      "word": "monthly"
+    },
+    "months": {
+      "meaning": "달, 개월 (month의 복수형)",
+      "pron": "먼스",
+      "word": "month"
+    },
+    "never": {
+      "meaning": "절대 ~않다",
+      "pron": "네버",
+      "word": "never"
+    },
+    "new": {
+      "meaning": "새로운",
+      "pron": "뉴",
+      "word": "new"
+    },
+    "next": {
+      "meaning": "다음의",
+      "pron": "넥스트",
+      "word": "next"
+    },
+    "nobody": {
+      "meaning": "아무도 ~않다",
+      "pron": "노바디"
+    },
+    "not": {
+      "meaning": "~않다",
+      "pron": "낫"
+    },
+    "notify": {
+      "meaning": "알리다, 통지하다",
+      "pron": "노티파이",
+      "word": "notify"
+    },
+    "of": {
+      "meaning": "~의 / regardless of: ~와 상관없이",
+      "pron": "오브"
+    },
+    "on": {
+      "meaning": "~에 (날짜 앞)",
+      "pron": "온"
+    },
+    "one": {
+      "meaning": "하나의",
+      "pron": "원"
+    },
+    "our": {
+      "meaning": "우리의",
+      "pron": "아워"
+    },
+    "per": {
+      "meaning": "~당",
+      "pron": "퍼"
+    },
+    "plan": {
+      "meaning": "요금제",
+      "pron": "플랜",
+      "word": "plan"
+    },
+    "premium": {
+      "meaning": "프리미엄, 고급",
+      "pron": "프리미엄",
+      "word": "premium"
+    },
+    "previous": {
+      "meaning": "이전의",
+      "pron": "프리비어스",
+      "word": "previous"
+    },
+    "price": {
+      "meaning": "가격",
+      "pron": "프라이스",
+      "word": "price"
+    },
+    "questions": {
+      "meaning": "질문들 (question의 복수형)",
+      "pron": "퀘스천즈",
+      "word": "question"
+    },
+    "regardless": {
+      "meaning": "regardless of: ~와 상관없이",
+      "pron": "리가들리스",
+      "word": "regardless"
+    },
+    "request": {
+      "meaning": "신청하다, 요청하다",
+      "pron": "리퀘스트",
+      "word": "request"
+    },
+    "rise": {
+      "meaning": "오르다",
+      "pron": "라이즈",
+      "word": "rise"
+    },
+    "rules": {
+      "meaning": "규칙들 (rule의 복수형)",
+      "pron": "룰즈",
+      "word": "rule"
+    },
+    "second": {
+      "meaning": "둘째로",
+      "pron": "세컨드"
+    },
+    "service": {
+      "meaning": "서비스",
+      "pron": "서비스",
+      "word": "service"
+    },
+    "seven": {
+      "meaning": "일곱",
+      "pron": "세븐"
+    },
+    "several": {
+      "meaning": "몇몇의, 여러",
+      "pron": "세버럴"
+    },
+    "signed": {
+      "meaning": "sign up: 가입하다 (sign의 과거형)",
+      "pron": "사인드",
+      "word": "sign"
+    },
+    "so": {
+      "meaning": "so that: ~하도록",
+      "pron": "소"
+    },
+    "staff": {
+      "meaning": "직원",
+      "pron": "스태프",
+      "word": "staff"
+    },
+    "standard": {
+      "meaning": "일반의, 기본의",
+      "pron": "스탠더드",
+      "word": "standard"
+    },
+    "surprised": {
+      "meaning": "놀란 (surprise의 과거분사)",
+      "pron": "서프라이즈드",
+      "word": "surprise"
+    },
+    "suspend": {
+      "meaning": "일시 중지하다",
+      "pron": "서스펜드",
+      "word": "suspend"
+    },
+    "team": {
+      "meaning": "팀",
+      "pron": "팀",
+      "word": "team"
+    },
+    "terms": {
+      "meaning": "조건, 약관 (term의 복수형)",
+      "pron": "텀즈",
+      "word": "term"
+    },
+    "thank": {
+      "meaning": "감사하다",
+      "pron": "땡크",
+      "word": "thank"
+    },
+    "that": {
+      "meaning": "~라는 것 / 그",
+      "pron": "댓"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "their": {
+      "meaning": "그들의",
+      "pron": "데어"
+    },
+    "them": {
+      "meaning": "그것들 (바뀌는 조건들)",
+      "pron": "뎀"
+    },
+    "third": {
+      "meaning": "셋째로",
+      "pron": "써드"
+    },
+    "this": {
+      "meaning": "이것",
+      "pron": "디스"
+    },
+    "to": {
+      "meaning": "~로, ~까지 / ~하는 것",
+      "pron": "투"
+    },
+    "towel": {
+      "meaning": "수건",
+      "pron": "타월",
+      "word": "towel"
+    },
+    "training": {
+      "meaning": "운동하다 (train의 -ing형)",
+      "pron": "트레이닝",
+      "word": "train"
+    },
+    "two": {
+      "meaning": "둘",
+      "pron": "투"
+    },
+    "under": {
+      "meaning": "~ 아래에서, ~에 따라",
+      "pron": "언더"
+    },
+    "understand": {
+      "meaning": "이해하다",
+      "pron": "언더스탠드",
+      "word": "understand"
+    },
+    "unless": {
+      "meaning": "~하지 않는 한",
+      "pron": "언레스"
+    },
+    "until": {
+      "meaning": "~까지",
+      "pron": "언틸"
+    },
+    "up": {
+      "meaning": "sign up: 가입하다 / up to: 최대 ~까지 / up from: ~에서 늘어난",
+      "pron": "업"
+    },
+    "us": {
+      "meaning": "우리",
+      "pron": "어스"
+    },
+    "used": {
+      "meaning": "used to: 예전에는 ~였다",
+      "pron": "유스트"
+    },
+    "usual": {
+      "meaning": "평소의, 보통의",
+      "pron": "유주얼",
+      "word": "usual"
+    },
+    "visit": {
+      "meaning": "방문",
+      "pron": "비짓",
+      "word": "visit"
+    },
+    "want": {
+      "meaning": "원하다",
+      "pron": "원트",
+      "word": "want"
+    },
+    "we": {
+      "meaning": "우리",
+      "pron": "위"
+    },
+    "welcome": {
+      "meaning": "반가운",
+      "pron": "웰컴",
+      "word": "welcome"
+    },
+    "well": {
+      "meaning": "잘",
+      "pron": "웰",
+      "word": "well"
+    },
+    "which": {
+      "meaning": "그것은 (앞 명사에 설명을 덧붙임)",
+      "pron": "위치"
+    },
+    "who": {
+      "meaning": "~하는 (앞의 사람을 꾸미는 말)",
+      "pron": "후"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "wish": {
+      "meaning": "원하다, 바라다",
+      "pron": "위시",
+      "word": "wish"
+    },
+    "with": {
+      "meaning": "~와 함께",
+      "pron": "위드"
+    },
+    "without": {
+      "meaning": "~ 없이",
+      "pron": "위드아웃"
+    },
+    "writing": {
+      "meaning": "글을 쓰다 (write의 -ing형)",
+      "pron": "라이팅",
+      "word": "write"
+    },
+    "year": {
+      "meaning": "해, 1년",
+      "pron": "이어",
+      "word": "year"
+    },
+    "you": {
+      "meaning": "당신",
+      "pron": "유"
+    },
+    "your": {
+      "meaning": "당신의",
+      "pron": "유어"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 안내문의 주된 목적은?",
+      "choices": [
+        "새 지점이 문을 연다는 소식을 알리는 것",
+        "회원 약관에서 바뀌는 내용과 회원이 고를 수 있는 길을 알리는 것",
+        "연간 회원에게 추가 요금을 청구하는 것"
+      ],
+      "answer": 1,
+      "evidence": "several terms of the Ironleaf Fitness membership agreement will change on March 1",
+      "explain": "첫 문단에서 약관이 바뀐다고 알리고, 이어서 요금, 수건, 일시 중지의 변경과 수수료 없는 해지를 차례로 안내해요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "3월 1일부터 프리미엄 회원이 아닌 사람이 수건을 쓰면?",
+      "choices": [
+        "한 번 방문할 때마다 3달러를 낸다",
+        "지금처럼 무료로 쓴다",
+        "월 요금에 4달러가 더해진다"
+      ],
+      "answer": 0,
+      "evidence": "will cost $3 per visit unless you hold a premium membership",
+      "explain": "per visit은 '방문 한 번에'라는 뜻이에요. 4달러는 월 요금이 오르는 폭이지 수건 요금이 아니에요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "새 약관이 싫어 3월 5일에 해지를 신청하는 회원에 대해 짐작할 수 있는 것은?",
+      "choices": [
+        "수수료 없이 해지할 수 있다",
+        "새 약관 때문에 해지가 금지된다",
+        "평소 규칙대로 20달러 수수료를 낼 수 있다"
+      ],
+      "answer": 2,
+      "evidence": "After that date, the standard cancellation rules apply.",
+      "explain": "수수료 면제는 2월 28일까지예요. 그 뒤에는 평소 해지 규칙이 적용되므로 보통의 20달러 수수료를 낼 수 있어요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "[[ ]] 부분이 하는 역할은?",
+      "quote": "Second, towel service, [[which used to be complimentary]], will cost $3 per visit",
+      "choices": [
+        "towel service에 대한 설명을 덧붙인다",
+        "will cost의 목적어이다",
+        "a premium membership을 꾸민다"
+      ],
+      "answer": 0,
+      "evidence": "towel service, which used to be complimentary, will cost $3 per visit",
+      "explain": "쉼표 사이의 which 절은 바로 앞 towel service에 '예전에는 무료였다'는 설명을 덧붙여요. 문장의 주어는 towel service, 동사는 will cost예요."
+    }
+  ]
+}

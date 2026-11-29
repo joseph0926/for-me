@@ -1,0 +1,639 @@
+{
+  "id": "day24-housewarming-invite",
+  "day": 24,
+  "kind": "daily",
+  "topic": "친구에게 보내는 집들이 초대 메일",
+  "title": "Come see the new place",
+  "text": "Hi Daniel,\n\nGood news: the boxes are finally gone! After two months of living out of suitcases, the apartment is tidy enough for guests, so I'm having a small housewarming party next Saturday at six, and I'd really like you to be there.\n\nThe new place is a bit farther from the station, but it's much more spacious than my old studio, and my commute is actually shorter now because the bus stops right outside. The neighborhood is quiet, with a bakery on the corner that sells the best walnut bread I've ever had.\n\nI'm cooking, so you don't need to bring anything. If you really want to, something to drink would be welcome. Seojun and Mira are coming too, which means it will feel like our old study group again.\n\nThe address is 18 Elm Road, apartment 302. When you get to the building, press the button for my unit and I'll let you in. Please reply by Thursday so I know how much food to make.\n\nSee you soon,\nJiwoo",
+  "glossary": {
+    "hi": {
+      "meaning": "안녕",
+      "pron": "하이"
+    },
+    "daniel": {
+      "meaning": "대니얼 (사람 이름)",
+      "pron": "대니얼"
+    },
+    "good": {
+      "meaning": "좋은",
+      "pron": "굿",
+      "word": "good"
+    },
+    "news": {
+      "meaning": "소식",
+      "pron": "뉴즈",
+      "word": "news"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "boxes": {
+      "meaning": "상자들 (box의 복수형)",
+      "pron": "박시즈",
+      "word": "box"
+    },
+    "are": {
+      "meaning": "~이다 (be의 복수형)",
+      "pron": "아"
+    },
+    "finally": {
+      "meaning": "드디어, 마침내",
+      "pron": "파이널리",
+      "word": "finally"
+    },
+    "gone": {
+      "meaning": "없어진, 사라진 (go의 과거분사)",
+      "pron": "곤",
+      "word": "go"
+    },
+    "after": {
+      "meaning": "~ 후에",
+      "pron": "애프터"
+    },
+    "two": {
+      "meaning": "둘, 2",
+      "pron": "투"
+    },
+    "months": {
+      "meaning": "달, 개월 (month의 복수형)",
+      "pron": "먼스",
+      "word": "month"
+    },
+    "of": {
+      "meaning": "~의 / out of: ~에서 꺼내 쓰며",
+      "pron": "오브"
+    },
+    "living": {
+      "meaning": "사는 것 (live의 -ing형)",
+      "pron": "리빙",
+      "word": "live"
+    },
+    "out": {
+      "meaning": "live out of suitcases: 짐을 풀지 못하고 가방에서 꺼내 쓰며 지내다",
+      "pron": "아웃"
+    },
+    "suitcases": {
+      "meaning": "여행 가방들 (suitcase의 복수형)",
+      "pron": "수트케이시즈",
+      "word": "suitcase"
+    },
+    "apartment": {
+      "meaning": "아파트, 집 / (주소의) 호",
+      "pron": "어파트먼트",
+      "word": "apartment"
+    },
+    "is": {
+      "meaning": "~이다",
+      "pron": "이즈"
+    },
+    "tidy": {
+      "meaning": "깔끔한, 정돈된",
+      "pron": "타이디",
+      "word": "tidy"
+    },
+    "enough": {
+      "meaning": "충분히",
+      "pron": "이너프",
+      "word": "enough"
+    },
+    "for": {
+      "meaning": "~을 위해, ~을 맞을",
+      "pron": "포"
+    },
+    "guests": {
+      "meaning": "손님들 (guest의 복수형)",
+      "pron": "게스츠",
+      "word": "guest"
+    },
+    "so": {
+      "meaning": "그래서 / so (that): ~하도록",
+      "pron": "소"
+    },
+    "i'm": {
+      "meaning": "나는 ~이다 (I am의 줄임)",
+      "pron": "아임"
+    },
+    "having": {
+      "meaning": "(모임을) 열다 (have의 -ing형)",
+      "pron": "해빙"
+    },
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "small": {
+      "meaning": "작은, 조촐한",
+      "pron": "스몰",
+      "word": "small"
+    },
+    "housewarming": {
+      "meaning": "집들이",
+      "pron": "하우스워밍",
+      "word": "housewarming"
+    },
+    "party": {
+      "meaning": "파티, 모임",
+      "pron": "파티",
+      "word": "party"
+    },
+    "next": {
+      "meaning": "다음의",
+      "pron": "넥스트",
+      "word": "next"
+    },
+    "saturday": {
+      "meaning": "토요일",
+      "pron": "새터데이"
+    },
+    "at": {
+      "meaning": "~에 (시각, 장소)",
+      "pron": "앳"
+    },
+    "six": {
+      "meaning": "여섯 (여기서는 6시)",
+      "pron": "식스"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "i'd": {
+      "meaning": "I would의 줄임 (I'd like: ~하면 좋겠다)",
+      "pron": "아이드"
+    },
+    "really": {
+      "meaning": "정말로, 꼭",
+      "pron": "리얼리",
+      "word": "really"
+    },
+    "like": {
+      "meaning": "would like: ~하면 좋겠다 / feel like: ~ 같다",
+      "pron": "라이크",
+      "word": "like"
+    },
+    "you": {
+      "meaning": "너",
+      "pron": "유"
+    },
+    "to": {
+      "meaning": "~하는 것, ~하기를 / get to: ~에 도착하다",
+      "pron": "투"
+    },
+    "be": {
+      "meaning": "있다, ~이다",
+      "pron": "비"
+    },
+    "there": {
+      "meaning": "거기에",
+      "pron": "데어"
+    },
+    "new": {
+      "meaning": "새로운",
+      "pron": "뉴",
+      "word": "new"
+    },
+    "place": {
+      "meaning": "곳, 집",
+      "pron": "플레이스",
+      "word": "place"
+    },
+    "bit": {
+      "meaning": "a bit: 조금",
+      "pron": "빗",
+      "word": "bit"
+    },
+    "farther": {
+      "meaning": "더 먼 (far의 비교급)",
+      "pron": "파더",
+      "word": "far"
+    },
+    "from": {
+      "meaning": "~에서",
+      "pron": "프롬"
+    },
+    "station": {
+      "meaning": "역",
+      "pron": "스테이션",
+      "word": "station"
+    },
+    "but": {
+      "meaning": "하지만",
+      "pron": "벗"
+    },
+    "it's": {
+      "meaning": "그것은 ~이다 (it is의 줄임)",
+      "pron": "잇츠"
+    },
+    "much": {
+      "meaning": "훨씬 / how much: 얼마나 많이",
+      "pron": "머치"
+    },
+    "more": {
+      "meaning": "더",
+      "pron": "모어"
+    },
+    "spacious": {
+      "meaning": "넓은, 널찍한",
+      "pron": "스페이셔스",
+      "word": "spacious"
+    },
+    "than": {
+      "meaning": "~보다",
+      "pron": "댄"
+    },
+    "my": {
+      "meaning": "나의",
+      "pron": "마이"
+    },
+    "old": {
+      "meaning": "예전의, 옛",
+      "pron": "올드",
+      "word": "old"
+    },
+    "studio": {
+      "meaning": "원룸",
+      "pron": "스튜디오",
+      "word": "studio"
+    },
+    "commute": {
+      "meaning": "출퇴근길, 통근",
+      "pron": "커뮤트",
+      "word": "commute"
+    },
+    "actually": {
+      "meaning": "실제로는, 오히려",
+      "pron": "액추얼리",
+      "word": "actually"
+    },
+    "shorter": {
+      "meaning": "더 짧은 (short의 비교급)",
+      "pron": "쇼터",
+      "word": "short"
+    },
+    "now": {
+      "meaning": "이제, 지금",
+      "pron": "나우",
+      "word": "now"
+    },
+    "because": {
+      "meaning": "~이기 때문에",
+      "pron": "비코즈"
+    },
+    "bus": {
+      "meaning": "버스",
+      "pron": "버스",
+      "word": "bus"
+    },
+    "stops": {
+      "meaning": "서다, 멈추다 (stop의 3인칭 단수형)",
+      "pron": "스톱스",
+      "word": "stop"
+    },
+    "right": {
+      "meaning": "바로",
+      "pron": "라이트",
+      "word": "right"
+    },
+    "outside": {
+      "meaning": "밖에",
+      "pron": "아웃사이드",
+      "word": "outside"
+    },
+    "neighborhood": {
+      "meaning": "동네",
+      "pron": "네이버후드",
+      "word": "neighborhood"
+    },
+    "quiet": {
+      "meaning": "조용한",
+      "pron": "콰이엇",
+      "word": "quiet"
+    },
+    "with": {
+      "meaning": "~이 있는, ~와 함께",
+      "pron": "위드"
+    },
+    "bakery": {
+      "meaning": "빵집",
+      "pron": "베이커리",
+      "word": "bakery"
+    },
+    "on": {
+      "meaning": "~에 (모퉁이 같은 장소)",
+      "pron": "온"
+    },
+    "corner": {
+      "meaning": "모퉁이",
+      "pron": "코너",
+      "word": "corner"
+    },
+    "that": {
+      "meaning": "~하는 (앞 명사를 꾸미는 말)",
+      "pron": "댓"
+    },
+    "sells": {
+      "meaning": "팔다 (sell의 3인칭 단수형)",
+      "pron": "셀즈",
+      "word": "sell"
+    },
+    "best": {
+      "meaning": "가장 좋은 (good의 최상급)",
+      "pron": "베스트",
+      "word": "good"
+    },
+    "walnut": {
+      "meaning": "호두",
+      "pron": "월넛",
+      "word": "walnut"
+    },
+    "bread": {
+      "meaning": "빵",
+      "pron": "브레드",
+      "word": "bread"
+    },
+    "i've": {
+      "meaning": "I have의 줄임 (현재완료)",
+      "pron": "아이브"
+    },
+    "ever": {
+      "meaning": "지금까지, 한 번이라도",
+      "pron": "에버",
+      "word": "ever"
+    },
+    "had": {
+      "meaning": "먹다 (have의 과거분사)",
+      "pron": "해드"
+    },
+    "cooking": {
+      "meaning": "요리하는 (cook의 -ing형)",
+      "pron": "쿠킹",
+      "word": "cook"
+    },
+    "don't": {
+      "meaning": "~하지 않다 (do not의 줄임)",
+      "pron": "돈트"
+    },
+    "need": {
+      "meaning": "필요하다 (need to: ~해야 한다)",
+      "pron": "니드",
+      "word": "need"
+    },
+    "bring": {
+      "meaning": "가져오다",
+      "pron": "브링",
+      "word": "bring"
+    },
+    "anything": {
+      "meaning": "(부정문에서) 아무것도",
+      "pron": "애니싱"
+    },
+    "if": {
+      "meaning": "만약 ~라면",
+      "pron": "이프"
+    },
+    "want": {
+      "meaning": "원하다",
+      "pron": "원트",
+      "word": "want"
+    },
+    "something": {
+      "meaning": "무언가",
+      "pron": "섬싱"
+    },
+    "drink": {
+      "meaning": "마시다",
+      "pron": "드링크",
+      "word": "drink"
+    },
+    "would": {
+      "meaning": "~일 것이다 (부드러운 말투)",
+      "pron": "우드"
+    },
+    "welcome": {
+      "meaning": "반가운, 환영받는",
+      "pron": "웰컴",
+      "word": "welcome"
+    },
+    "seojun": {
+      "meaning": "서준 (사람 이름)",
+      "pron": "서준"
+    },
+    "mira": {
+      "meaning": "미라 (사람 이름)",
+      "pron": "미라"
+    },
+    "coming": {
+      "meaning": "오는 (come의 -ing형)",
+      "pron": "커밍",
+      "word": "come"
+    },
+    "too": {
+      "meaning": "~도, 또한",
+      "pron": "투"
+    },
+    "which": {
+      "meaning": "앞 내용을 받아 '그것은'",
+      "pron": "위치"
+    },
+    "means": {
+      "meaning": "뜻하다 (mean의 3인칭 단수형)",
+      "pron": "민즈",
+      "word": "mean"
+    },
+    "it": {
+      "meaning": "그것 (여기서는 모임)",
+      "pron": "잇"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "feel": {
+      "meaning": "feel like: ~ 같은 느낌이 들다",
+      "pron": "필",
+      "word": "feel"
+    },
+    "our": {
+      "meaning": "우리의",
+      "pron": "아워"
+    },
+    "study": {
+      "meaning": "공부",
+      "pron": "스터디",
+      "word": "study"
+    },
+    "group": {
+      "meaning": "모임, 무리",
+      "pron": "그룹",
+      "word": "group"
+    },
+    "again": {
+      "meaning": "다시",
+      "pron": "어게인",
+      "word": "again"
+    },
+    "address": {
+      "meaning": "주소",
+      "pron": "어드레스",
+      "word": "address"
+    },
+    "elm": {
+      "meaning": "엘름 (도로 이름)",
+      "pron": "엘름"
+    },
+    "road": {
+      "meaning": "길, 도로",
+      "pron": "로드",
+      "word": "road"
+    },
+    "when": {
+      "meaning": "~할 때",
+      "pron": "웬"
+    },
+    "get": {
+      "meaning": "get to: ~에 도착하다",
+      "pron": "겟",
+      "word": "get"
+    },
+    "building": {
+      "meaning": "건물",
+      "pron": "빌딩",
+      "word": "building"
+    },
+    "press": {
+      "meaning": "누르다",
+      "pron": "프레스",
+      "word": "press"
+    },
+    "button": {
+      "meaning": "버튼",
+      "pron": "버튼",
+      "word": "button"
+    },
+    "unit": {
+      "meaning": "(공동주택의) 한 세대, 호",
+      "pron": "유닛",
+      "word": "unit"
+    },
+    "i'll": {
+      "meaning": "I will의 줄임",
+      "pron": "아일"
+    },
+    "let": {
+      "meaning": "let A in: A를 들여보내다",
+      "pron": "렛",
+      "word": "let"
+    },
+    "in": {
+      "meaning": "안으로",
+      "pron": "인"
+    },
+    "please": {
+      "meaning": "부디, ~해 주세요",
+      "pron": "플리즈",
+      "word": "please"
+    },
+    "reply": {
+      "meaning": "답장하다",
+      "pron": "리플라이",
+      "word": "reply"
+    },
+    "by": {
+      "meaning": "~까지",
+      "pron": "바이"
+    },
+    "thursday": {
+      "meaning": "목요일",
+      "pron": "서즈데이"
+    },
+    "i": {
+      "meaning": "나",
+      "pron": "아이"
+    },
+    "know": {
+      "meaning": "알다",
+      "pron": "노",
+      "word": "know"
+    },
+    "how": {
+      "meaning": "얼마나",
+      "pron": "하우"
+    },
+    "food": {
+      "meaning": "음식",
+      "pron": "푸드",
+      "word": "food"
+    },
+    "make": {
+      "meaning": "만들다",
+      "pron": "메이크",
+      "word": "make"
+    },
+    "see": {
+      "meaning": "see you soon: 곧 보자",
+      "pron": "시",
+      "word": "see"
+    },
+    "soon": {
+      "meaning": "곧",
+      "pron": "순",
+      "word": "soon"
+    },
+    "jiwoo": {
+      "meaning": "지우 (사람 이름)",
+      "pron": "지우"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 메일을 보낸 주된 목적은?",
+      "choices": [
+        "이사를 도와 달라고 부탁하려고",
+        "새집 집들이에 친구를 초대하려고",
+        "동네 빵집을 추천하려고"
+      ],
+      "answer": 1,
+      "evidence": "I'm having a small housewarming party next Saturday at six, and I'd really like you to be there",
+      "explain": "짐 정리를 마쳤다는 소식 뒤에 토요일 집들이에 와 달라고 하고, 주소와 답장 기한까지 알려 주는 초대 메일이에요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "Daniel이 집들이에 가져올 것에 대해 Jiwoo가 한 말은?",
+      "choices": [
+        "꼭 가져올 것은 없지만, 원하면 마실 것을 가져와도 좋다",
+        "직접 만든 음식을 한 가지씩 가져와야 한다",
+        "빵집에서 호두빵을 사 와 달라"
+      ],
+      "answer": 0,
+      "evidence": "so you don't need to bring anything",
+      "explain": "Jiwoo가 요리를 하니 아무것도 가져올 필요가 없고, 그래도 원한다면 마실 것이 반갑다고 했어요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "Jiwoo, Daniel, Seojun, Mira의 관계에 대해 짐작할 수 있는 것은?",
+      "choices": [
+        "Seojun과 Mira는 Jiwoo의 새 이웃이다",
+        "Daniel은 Seojun과 Mira를 아직 만난 적이 없다",
+        "네 사람은 예전에 함께 공부 모임을 했다"
+      ],
+      "answer": 2,
+      "evidence": "it will feel like our old study group again",
+      "explain": "our old study group은 '우리의 예전 스터디 모임'이에요. 넷이 모이면 그 모임 같을 거라는 말이니 함께 공부하던 사이로 짐작할 수 있어요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "[[ ]] 부분이 꾸미는 것은?",
+      "quote": "with a bakery on the corner [[that sells the best walnut bread I've ever had]]",
+      "choices": [
+        "the corner",
+        "a bakery",
+        "the neighborhood"
+      ],
+      "answer": 1,
+      "evidence": "a bakery on the corner that sells the best walnut bread",
+      "explain": "that 관계절은 바로 앞의 the corner가 아니라 a bakery를 꾸며요. 호두빵을 파는 것은 모퉁이가 아니라 빵집이에요."
+    }
+  ]
+}

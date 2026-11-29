@@ -1,0 +1,568 @@
+{
+  "id": "day11-stacking-context",
+  "day": 11,
+  "kind": "tech",
+  "topic": "CSS z-index와 쌓임 맥락",
+  "title": "Why z-index stops working",
+  "text": "A common complaint goes like this: a dropdown menu has a z-index of 9999 but still appears behind a banner whose z-index is only 2. The real cause is that z-index values are compared only within the same stacking context.\n\nA stacking context is a group of elements that the browser paints together as a single layer. The root element creates one, and so does any positioned element with a z-index other than auto. Some other properties, such as an opacity below 1 or a transform, create one too. Inside a context, children are ordered among themselves, but the context as a whole takes its place in its parent using its own z-index.\n\nSo if the menu is nested in a header with a z-index of 1, and the banner sits next to that header, the menu can never rise above the banner. Raising its number to an arbitrary value only changes its order inside the header.\n\nTo fix this, find the ancestor that creates the context. Raise that ancestor, or render the menu at the end of the body, where it is isolated from the header. Then check the page to ensure nothing else is covered.",
+  "glossary": {
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "above": {
+      "meaning": "~보다 위로",
+      "pron": "어버브"
+    },
+    "among": {
+      "meaning": "~ 사이에서 (among themselves: 자기들끼리)",
+      "pron": "어멍"
+    },
+    "an": {
+      "meaning": "하나의 (모음 소리 앞의 a)",
+      "pron": "언"
+    },
+    "ancestor": {
+      "meaning": "조상 요소 (DOM에서 위쪽에 있는 요소)",
+      "pron": "앤세스터",
+      "word": "ancestor"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "any": {
+      "meaning": "어떤 ~이든",
+      "pron": "애니"
+    },
+    "appears": {
+      "meaning": "보이다, 나타나다 (appear의 3인칭 단수형)",
+      "pron": "어피어즈",
+      "word": "appear"
+    },
+    "arbitrary": {
+      "meaning": "임의의, 아무렇게나 고른",
+      "pron": "아비트레리",
+      "word": "arbitrary"
+    },
+    "are": {
+      "meaning": "~이다 / ~되다 (be의 복수형)",
+      "pron": "아"
+    },
+    "as": {
+      "meaning": "~로서 (as a whole: 전체로서) / such as: ~ 같은",
+      "pron": "애즈"
+    },
+    "at": {
+      "meaning": "~에 (위치)",
+      "pron": "앳"
+    },
+    "auto": {
+      "meaning": "auto: 브라우저가 알아서 정하는 CSS 값",
+      "pron": "오토"
+    },
+    "banner": {
+      "meaning": "배너 (페이지 위쪽의 띠 모양 영역)",
+      "pron": "배너",
+      "word": "banner"
+    },
+    "behind": {
+      "meaning": "~ 뒤에",
+      "pron": "비하인드"
+    },
+    "below": {
+      "meaning": "~보다 작은",
+      "pron": "빌로우"
+    },
+    "body": {
+      "meaning": "body 요소 (페이지 본문을 담는 요소)",
+      "pron": "바디",
+      "word": "body"
+    },
+    "browser": {
+      "meaning": "브라우저",
+      "pron": "브라우저",
+      "word": "browser"
+    },
+    "but": {
+      "meaning": "그러나",
+      "pron": "벗"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "cause": {
+      "meaning": "원인",
+      "pron": "코즈",
+      "word": "cause"
+    },
+    "changes": {
+      "meaning": "바꾸다 (change의 3인칭 단수형)",
+      "pron": "체인지즈",
+      "word": "change"
+    },
+    "check": {
+      "meaning": "확인하다",
+      "pron": "체크",
+      "word": "check"
+    },
+    "children": {
+      "meaning": "자식 요소들 (child의 복수형)",
+      "pron": "칠드런",
+      "word": "child"
+    },
+    "common": {
+      "meaning": "흔한",
+      "pron": "커먼",
+      "word": "common"
+    },
+    "compared": {
+      "meaning": "비교되는 (compare의 과거분사)",
+      "pron": "컴페어드",
+      "word": "compare"
+    },
+    "complaint": {
+      "meaning": "불평, 하소연",
+      "pron": "컴플레인트",
+      "word": "complaint"
+    },
+    "context": {
+      "meaning": "맥락 (stacking context: 쌓임 맥락)",
+      "pron": "컨텍스트",
+      "word": "context"
+    },
+    "covered": {
+      "meaning": "가려진 (cover의 과거분사)",
+      "pron": "커버드",
+      "word": "cover"
+    },
+    "create": {
+      "meaning": "만들다",
+      "pron": "크리에이트",
+      "word": "create"
+    },
+    "creates": {
+      "meaning": "만들다 (create의 3인칭 단수형)",
+      "pron": "크리에이츠",
+      "word": "create"
+    },
+    "does": {
+      "meaning": "so does A: A도 그렇다 (do의 3인칭 단수형)",
+      "pron": "더즈"
+    },
+    "dropdown": {
+      "meaning": "드롭다운 (누르면 아래로 펼쳐지는 메뉴)",
+      "pron": "드롭다운",
+      "word": "dropdown"
+    },
+    "element": {
+      "meaning": "요소",
+      "pron": "엘리먼트",
+      "word": "element"
+    },
+    "elements": {
+      "meaning": "요소들",
+      "pron": "엘리먼츠",
+      "word": "element"
+    },
+    "else": {
+      "meaning": "그 밖의 (nothing else: 다른 아무것도)",
+      "pron": "엘스",
+      "word": "else"
+    },
+    "end": {
+      "meaning": "끝",
+      "pron": "엔드",
+      "word": "end"
+    },
+    "ensure": {
+      "meaning": "확실히 하다",
+      "pron": "인슈어",
+      "word": "ensure"
+    },
+    "find": {
+      "meaning": "찾다",
+      "pron": "파인드",
+      "word": "find"
+    },
+    "fix": {
+      "meaning": "고치다",
+      "pron": "픽스",
+      "word": "fix"
+    },
+    "from": {
+      "meaning": "~로부터",
+      "pron": "프롬"
+    },
+    "goes": {
+      "meaning": "goes like this: 대략 이렇다 (go의 3인칭 단수형)",
+      "pron": "고우즈",
+      "word": "go"
+    },
+    "group": {
+      "meaning": "무리, 묶음",
+      "pron": "그룹",
+      "word": "group"
+    },
+    "has": {
+      "meaning": "가지다 (have의 3인칭 단수형)",
+      "pron": "해즈"
+    },
+    "header": {
+      "meaning": "헤더 (페이지 위쪽 머리 영역)",
+      "pron": "헤더",
+      "word": "header"
+    },
+    "if": {
+      "meaning": "만약 ~라면",
+      "pron": "이프"
+    },
+    "in": {
+      "meaning": "~ 안에 / ~에서",
+      "pron": "인"
+    },
+    "index": {
+      "meaning": "z-index: 앞뒤 쌓임 순서를 정하는 CSS 속성의 일부",
+      "pron": "인덱스",
+      "word": "index"
+    },
+    "inside": {
+      "meaning": "~ 안에서",
+      "pron": "인사이드"
+    },
+    "is": {
+      "meaning": "~이다 / ~되다",
+      "pron": "이즈"
+    },
+    "isolated": {
+      "meaning": "떨어져 있는, 분리된 (isolate의 과거분사)",
+      "pron": "아이솔레이티드",
+      "word": "isolate"
+    },
+    "it": {
+      "meaning": "그것 (여기서는 메뉴)",
+      "pron": "잇"
+    },
+    "its": {
+      "meaning": "그것의",
+      "pron": "잇츠"
+    },
+    "layer": {
+      "meaning": "층, 레이어",
+      "pron": "레이어",
+      "word": "layer"
+    },
+    "like": {
+      "meaning": "~처럼, ~ 같은",
+      "pron": "라이크"
+    },
+    "menu": {
+      "meaning": "메뉴",
+      "pron": "메뉴",
+      "word": "menu"
+    },
+    "nested": {
+      "meaning": "안에 들어 있는, 중첩된 (nest의 과거분사)",
+      "pron": "네스티드",
+      "word": "nest"
+    },
+    "never": {
+      "meaning": "절대 ~않다",
+      "pron": "네버",
+      "word": "never"
+    },
+    "next": {
+      "meaning": "next to: ~ 옆에",
+      "pron": "넥스트",
+      "word": "next"
+    },
+    "nothing": {
+      "meaning": "아무것도 ~않다",
+      "pron": "낫싱"
+    },
+    "number": {
+      "meaning": "숫자",
+      "pron": "넘버",
+      "word": "number"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "one": {
+      "meaning": "하나 (여기서는 쌓임 맥락 하나)",
+      "pron": "원"
+    },
+    "only": {
+      "meaning": "~뿐 / ~에서만",
+      "pron": "온리",
+      "word": "only"
+    },
+    "opacity": {
+      "meaning": "불투명도",
+      "pron": "오패서티",
+      "word": "opacity"
+    },
+    "or": {
+      "meaning": "또는",
+      "pron": "오어"
+    },
+    "order": {
+      "meaning": "순서",
+      "pron": "오더",
+      "word": "order"
+    },
+    "ordered": {
+      "meaning": "순서가 정해지는 (order의 과거분사)",
+      "pron": "오더드",
+      "word": "order"
+    },
+    "other": {
+      "meaning": "다른 (other than: ~이 아닌)",
+      "pron": "아더"
+    },
+    "own": {
+      "meaning": "자신의",
+      "pron": "오운",
+      "word": "own"
+    },
+    "page": {
+      "meaning": "페이지",
+      "pron": "페이지",
+      "word": "page"
+    },
+    "paints": {
+      "meaning": "그리다 (paint의 3인칭 단수형)",
+      "pron": "페인츠",
+      "word": "paint"
+    },
+    "parent": {
+      "meaning": "부모 요소",
+      "pron": "페어런트",
+      "word": "parent"
+    },
+    "place": {
+      "meaning": "자리",
+      "pron": "플레이스",
+      "word": "place"
+    },
+    "positioned": {
+      "meaning": "위치가 지정된 (position의 과거분사, position 속성이 static이 아닌)",
+      "pron": "퍼지션드",
+      "word": "position"
+    },
+    "properties": {
+      "meaning": "속성들 (property의 복수형)",
+      "pron": "프라퍼티즈",
+      "word": "property"
+    },
+    "raise": {
+      "meaning": "올리다",
+      "pron": "레이즈",
+      "word": "raise"
+    },
+    "raising": {
+      "meaning": "올리는 것 (raise의 -ing형)",
+      "pron": "레이징",
+      "word": "raise"
+    },
+    "real": {
+      "meaning": "진짜의",
+      "pron": "리얼",
+      "word": "real"
+    },
+    "render": {
+      "meaning": "그리다, 렌더링하다",
+      "pron": "렌더",
+      "word": "render"
+    },
+    "rise": {
+      "meaning": "올라가다",
+      "pron": "라이즈",
+      "word": "rise"
+    },
+    "root": {
+      "meaning": "루트, 최상위",
+      "pron": "루트",
+      "word": "root"
+    },
+    "same": {
+      "meaning": "같은",
+      "pron": "세임",
+      "word": "same"
+    },
+    "single": {
+      "meaning": "하나의, 단일한",
+      "pron": "싱글",
+      "word": "single"
+    },
+    "sits": {
+      "meaning": "놓여 있다 (sit의 3인칭 단수형)",
+      "pron": "싯츠",
+      "word": "sit"
+    },
+    "so": {
+      "meaning": "so does A: A도 그렇다 / 그러니까",
+      "pron": "소"
+    },
+    "some": {
+      "meaning": "몇몇의",
+      "pron": "섬"
+    },
+    "stacking": {
+      "meaning": "쌓는 (stack의 -ing형, stacking context: 쌓임 맥락)",
+      "pron": "스태킹",
+      "word": "stack"
+    },
+    "still": {
+      "meaning": "여전히",
+      "pron": "스틸",
+      "word": "still"
+    },
+    "such": {
+      "meaning": "such as: ~ 같은",
+      "pron": "서치"
+    },
+    "takes": {
+      "meaning": "takes its place: 자리를 잡다 (take의 3인칭 단수형)",
+      "pron": "테이크스",
+      "word": "take"
+    },
+    "than": {
+      "meaning": "other than: ~이 아닌",
+      "pron": "댄"
+    },
+    "that": {
+      "meaning": "~라는 것 / ~하는 (앞 명사를 꾸밈) / 그",
+      "pron": "댓"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "themselves": {
+      "meaning": "그들 자신 (among themselves: 자기들끼리)",
+      "pron": "뎀셀브즈"
+    },
+    "then": {
+      "meaning": "그다음에",
+      "pron": "덴",
+      "word": "then"
+    },
+    "this": {
+      "meaning": "이것 / 이렇게",
+      "pron": "디스"
+    },
+    "to": {
+      "meaning": "~에게, ~까지, ~하기 위해",
+      "pron": "투"
+    },
+    "together": {
+      "meaning": "함께",
+      "pron": "투게더",
+      "word": "together"
+    },
+    "too": {
+      "meaning": "~도, 또한",
+      "pron": "투",
+      "word": "too"
+    },
+    "transform": {
+      "meaning": "transform 속성 (요소를 옮기거나 돌리는 CSS 속성)",
+      "pron": "트랜스폼",
+      "word": "transform"
+    },
+    "using": {
+      "meaning": "~을 써서 (use의 -ing형)",
+      "pron": "유징",
+      "word": "use"
+    },
+    "value": {
+      "meaning": "값",
+      "pron": "밸류",
+      "word": "value"
+    },
+    "values": {
+      "meaning": "값들",
+      "pron": "밸류즈",
+      "word": "value"
+    },
+    "where": {
+      "meaning": "그곳에서 (앞 장소를 받음)",
+      "pron": "웨어"
+    },
+    "whole": {
+      "meaning": "전체 (as a whole: 전체로서)",
+      "pron": "홀",
+      "word": "whole"
+    },
+    "whose": {
+      "meaning": "그것의 (앞 명사의 소유를 나타냄)",
+      "pron": "후즈"
+    },
+    "with": {
+      "meaning": "~을 가진",
+      "pron": "위드"
+    },
+    "within": {
+      "meaning": "~ 안에서",
+      "pron": "위딘"
+    },
+    "z": {
+      "meaning": "z-index의 z (화면 앞뒤 축)",
+      "pron": "지"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 글의 요지로 알맞은 것은?",
+      "choices": [
+        "z-index는 같은 쌓임 맥락 안에서만 비교되어 숫자만 키워서는 해결되지 않을 수 있다",
+        "z-index는 클수록 언제나 화면 맨 앞에 보인다",
+        "드롭다운 메뉴에는 z-index를 쓰지 말아야 한다"
+      ],
+      "answer": 0,
+      "evidence": "The real cause is that z-index values are compared only within the same stacking context.",
+      "explain": "글은 9999인 메뉴가 2인 배너 뒤에 숨는 예로 시작해, 비교가 같은 쌓임 맥락 안에서만 일어난다는 원인과 해결법을 설명해요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "글에서 쌓임 맥락을 만든다고 한 것은?",
+      "choices": [
+        "z-index가 auto인 positioned 요소",
+        "부모 안에 자식이 둘 이상인 요소",
+        "opacity가 1보다 작은 요소"
+      ],
+      "answer": 2,
+      "evidence": "Some other properties, such as an opacity below 1 or a transform, create one too.",
+      "explain": "opacity below 1은 '1보다 작은 불투명도'예요. positioned 요소는 z-index가 auto가 아닐 때만 맥락을 만든다고 했어요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "배너의 z-index는 2 그대로 두고 header의 z-index를 3으로 바꾸면 메뉴는?",
+      "choices": [
+        "메뉴의 z-index를 3보다 작게 줄여야 배너 위에 보인다",
+        "header 전체가 배너보다 앞에 놓여 메뉴도 배너 위에 보인다",
+        "header가 쌓임 맥락을 잃어 메뉴가 사라진다"
+      ],
+      "answer": 1,
+      "evidence": "but the context as a whole takes its place in its parent using its own z-index",
+      "explain": "header의 쌓임 맥락은 통째로 header의 z-index로 부모 안 자리를 정해요. header가 3이면 2인 배너보다 앞에 놓이고 그 안의 메뉴도 함께 앞에 와요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "whose가 이끄는 절이 꾸미는 것은?",
+      "quote": "a dropdown menu has a z-index of 9999 but still appears behind a banner [[whose]] z-index is only 2.",
+      "choices": [
+        "a banner",
+        "a dropdown menu",
+        "a z-index of 9999"
+      ],
+      "answer": 0,
+      "evidence": "a banner whose z-index is only 2",
+      "explain": "whose는 '그것의'라는 소유를 나타내는 관계사예요. 바로 앞의 a banner를 받아 'z-index가 2뿐인 배너'라는 뜻이 돼요."
+    }
+  ]
+}

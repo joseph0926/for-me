@@ -1,0 +1,2763 @@
+[
+  {
+    "id": "shrink",
+    "word": "shrink",
+    "pron": "쉬링크",
+    "meaning": "줄어들다, 줄이다",
+    "sentences": [
+      {
+        "en": "When the window gets narrower, the sidebar will [[shrink]] to fit the space.",
+        "ko": "창이 좁아지면 사이드바가 공간에 맞게 줄어듭니다."
+      },
+      {
+        "en": "My favorite wool sweater [[shrank]] after I washed it in hot water.",
+        "ko": "제일 좋아하는 울 스웨터가 뜨거운 물에 빨았더니 줄어들었어요."
+      },
+      {
+        "en": "The town's population has continued to [[shrink]] as young people move to cities.",
+        "ko": "젊은 사람들이 도시로 떠나면서 그 마을의 인구는 계속 줄고 있습니다."
+      }
+    ],
+    "distractors": [
+      "부풀어 오르다",
+      "빛이 바래다",
+      "단단히 붙다"
+    ],
+    "note": "shrink-shrank-shrunk로 바뀌는 불규칙 동사예요. CSS의 flex-shrink는 공간이 모자랄 때 항목이 줄어드는 비율이에요."
+  },
+  {
+    "id": "side",
+    "word": "side",
+    "pron": "사이드",
+    "meaning": "옆, 쪽 (side street: 옆길)",
+    "sentences": [
+      {
+        "en": "The settings panel opens on the right [[side]] of the editor.",
+        "ko": "설정 패널은 편집기의 오른쪽에 열립니다."
+      },
+      {
+        "en": "We parked on a quiet [[side]] street near the bakery.",
+        "ko": "우리는 빵집 근처 조용한 옆길에 차를 세웠어요."
+      },
+      {
+        "en": "Police closed one [[side]] of the bridge after the accident this morning.",
+        "ko": "오늘 아침 사고 뒤 경찰이 다리 한쪽을 통제했습니다."
+      }
+    ],
+    "distractors": [
+      "바닥, 밑",
+      "꼭대기, 위",
+      "가운데, 중심"
+    ]
+  },
+  {
+    "id": "sign",
+    "word": "sign",
+    "pron": "사인",
+    "meaning": "(sign up) 신청하다, 서명하다",
+    "sentences": [
+      {
+        "en": "New users must [[sign]] up with an email address before using the API.",
+        "ko": "새 사용자는 API를 쓰기 전에 이메일 주소로 가입해야 합니다."
+      },
+      {
+        "en": "Please [[sign]] the form at the bottom and return it to the front desk.",
+        "ko": "양식 아래쪽에 서명해서 안내 데스크에 돌려주세요."
+      },
+      {
+        "en": "Hundreds of runners [[signed]] up for the city marathon within an hour.",
+        "ko": "한 시간 만에 수백 명의 주자가 시 마라톤에 신청했습니다."
+      }
+    ],
+    "distractors": [
+      "취소하다, 물리다",
+      "빌려주다, 맡기다",
+      "기다리다, 미루다"
+    ],
+    "note": "sign up은 신청하다, 가입하다이고 sign in은 로그인하다예요. 명사 sign은 표지판, 징후라는 뜻이에요."
+  },
+  {
+    "id": "significant",
+    "word": "significant",
+    "pron": "시그니피컨트",
+    "meaning": "상당한, 중요한",
+    "sentences": [
+      {
+        "en": "The new cache brought a [[significant]] drop in average response time.",
+        "ko": "새 캐시 덕분에 평균 응답 시간이 상당히 줄었습니다."
+      },
+      {
+        "en": "Moving to a new city was a [[significant]] change for our family.",
+        "ko": "새 도시로 이사한 것은 우리 가족에게 큰 변화였어요."
+      },
+      {
+        "en": "Officials reported [[significant]] damage to roads after the storm last night.",
+        "ko": "당국은 어젯밤 폭풍 이후 도로 피해가 상당하다고 발표했습니다."
+      }
+    ],
+    "distractors": [
+      "흔들리는, 불안한",
+      "오래된, 낡은",
+      "숨겨진, 비밀의"
+    ],
+    "note": "statistically significant는 '통계적으로 유의미한'이라는 뜻이에요."
+  },
+  {
+    "id": "similarly",
+    "word": "similarly",
+    "pron": "시밀러리",
+    "meaning": "비슷하게, 마찬가지로",
+    "sentences": [
+      {
+        "en": "The delete endpoint works [[similarly]] but requires an admin token.",
+        "ko": "삭제 엔드포인트도 비슷하게 동작하지만 관리자 토큰이 필요합니다."
+      },
+      {
+        "en": "The twins dress [[similarly]], so people often mix them up.",
+        "ko": "쌍둥이가 옷을 비슷하게 입어서 사람들이 자주 헷갈려요."
+      },
+      {
+        "en": "Prices rose in March, and [[similarly]], rents climbed across the region.",
+        "ko": "3월에 물가가 올랐고, 마찬가지로 지역 전체의 월세도 올랐습니다."
+      }
+    ],
+    "distractors": [
+      "급하게, 서둘러",
+      "조용히, 몰래",
+      "드물게, 가끔"
+    ]
+  },
+  {
+    "id": "simmer",
+    "word": "simmer",
+    "pron": "시머",
+    "meaning": "약한 불에 끓이다, 뭉근히 끓다",
+    "sentences": [
+      {
+        "en": "The chef asked me to [[simmer]] the stock while she prepared the fish.",
+        "ko": "셰프는 자기가 생선을 손질하는 동안 육수를 약한 불에 끓이라고 했어요."
+      },
+      {
+        "en": "Let the sauce [[simmer]] for ten minutes while you boil the noodles.",
+        "ko": "면을 삶는 동안 소스를 10분간 약한 불에 끓이세요."
+      },
+      {
+        "en": "The hotel kitchen lets the bone broth [[simmer]] overnight for breakfast.",
+        "ko": "그 호텔 주방은 아침 식사용 사골 국물을 밤새 약한 불에 끓입니다."
+      }
+    ],
+    "distractors": [
+      "얇게 썰다",
+      "차갑게 얼리다",
+      "물기를 짜내다"
+    ],
+    "note": "비유적으로 simmer는 감정이나 갈등이 터지지 않은 채 계속 부글거린다는 뜻으로도 써요."
+  },
+  {
+    "id": "simple",
+    "word": "simple",
+    "pron": "심플",
+    "meaning": "단순한, 간단한",
+    "sentences": [
+      {
+        "en": "Start with a [[simple]] example before adding authentication to the client.",
+        "ko": "클라이언트에 인증을 붙이기 전에 간단한 예제부터 시작하세요."
+      },
+      {
+        "en": "Dinner tonight was [[simple]]: rice, soup and some kimchi.",
+        "ko": "오늘 저녁은 밥, 국, 김치로 간단했어요."
+      },
+      {
+        "en": "The museum's ticket rules are [[simple]], and children under twelve enter free.",
+        "ko": "박물관 입장 규칙은 단순하고, 12세 미만 어린이는 무료로 들어갑니다."
+      }
+    ],
+    "distractors": [
+      "값비싼, 귀한",
+      "시끄러운, 요란한",
+      "낡은, 해진"
+    ],
+    "note": "CORS의 simple request는 사전 요청(preflight) 없이 바로 보내는 요청을 가리키는 용어예요."
+  },
+  {
+    "id": "simply",
+    "word": "simply",
+    "pron": "심플리",
+    "meaning": "그저, 간단히",
+    "sentences": [
+      {
+        "en": "If the build fails, [[simply]] run the command again with the verbose flag.",
+        "ko": "빌드가 실패하면 verbose 옵션을 붙여 명령을 다시 실행하기만 하면 됩니다."
+      },
+      {
+        "en": "I [[simply]] forgot to charge my phone last night.",
+        "ko": "어젯밤에 그냥 휴대폰 충전을 깜빡했어요."
+      },
+      {
+        "en": "To change your seat, [[simply]] open the app and choose a new one.",
+        "ko": "좌석을 바꾸려면 앱을 열고 새 좌석을 고르기만 하면 됩니다."
+      }
+    ],
+    "distractors": [
+      "몹시, 지나치게",
+      "끝내, 마침내",
+      "억지로, 마지못해"
+    ]
+  },
+  {
+    "id": "sincerely",
+    "word": "sincerely",
+    "pron": "신시어리",
+    "meaning": "진심으로 (편지 끝인사)",
+    "sentences": [
+      {
+        "en": "We [[sincerely]] apologize for the outage that affected your builds yesterday.",
+        "ko": "어제 빌드에 영향을 준 장애에 대해 진심으로 사과드립니다."
+      },
+      {
+        "en": "I [[sincerely]] hope your mother recovers quickly from the surgery.",
+        "ko": "어머님이 수술에서 빨리 회복하시길 진심으로 바랍니다."
+      },
+      {
+        "en": "The airline [[sincerely]] thanked passengers for their patience during the delay.",
+        "ko": "항공사는 지연 중에 기다려 준 승객들에게 진심으로 감사를 전했습니다."
+      }
+    ],
+    "distractors": [
+      "무심하게, 대충",
+      "몰래, 숨어서",
+      "가볍게, 장난으로"
+    ],
+    "note": "편지 끝의 Sincerely는 '드림', '올림'처럼 격식 있는 끝인사예요."
+  },
+  {
+    "id": "single",
+    "word": "single",
+    "pron": "싱글",
+    "meaning": "하나의, 단일한",
+    "sentences": [
+      {
+        "en": "The script bundles every module into a [[single]] file for production.",
+        "ko": "그 스크립트는 배포용으로 모든 모듈을 파일 하나로 묶습니다."
+      },
+      {
+        "en": "She didn't say a [[single]] word during the whole movie.",
+        "ko": "그녀는 영화 내내 한마디도 하지 않았어요."
+      },
+      {
+        "en": "A [[single]] ticket covers both the train and the bus to the airport.",
+        "ko": "표 한 장으로 공항까지 가는 기차와 버스를 모두 탈 수 있습니다."
+      }
+    ],
+    "distractors": [
+      "여러 개의",
+      "커다란, 거대한",
+      "텅 빈, 비어 있는"
+    ]
+  },
+  {
+    "id": "sit",
+    "word": "sit",
+    "pron": "싯",
+    "meaning": "(어떤 자리에) 놓여 있다, 앉다",
+    "sentences": [
+      {
+        "en": "The config file [[sits]] in the project root next to the README.",
+        "ko": "설정 파일은 프로젝트 루트의 README 옆에 있습니다."
+      },
+      {
+        "en": "Please [[sit]] anywhere you like; the meeting starts in five minutes.",
+        "ko": "편한 곳에 앉으세요. 회의는 5분 뒤에 시작합니다."
+      },
+      {
+        "en": "The small hotel [[sits]] on a hill above the old harbor.",
+        "ko": "그 작은 호텔은 옛 항구 위 언덕에 자리하고 있습니다."
+      }
+    ],
+    "distractors": [
+      "떠나다, 출발하다",
+      "떨어지다, 넘어지다",
+      "숨다, 사라지다"
+    ],
+    "note": "사물에 쓰는 sit은 '그 자리에 놓여 있다, 위치하다'라는 뜻이에요. 과거형은 sat이에요."
+  },
+  {
+    "id": "size",
+    "word": "size",
+    "pron": "사이즈",
+    "meaning": "크기",
+    "sentences": [
+      {
+        "en": "Check the file [[size]] before uploading, because the limit is ten megabytes.",
+        "ko": "제한이 10메가바이트이니 올리기 전에 파일 크기를 확인하세요."
+      },
+      {
+        "en": "These shoes come in every [[size]] except mine.",
+        "ko": "이 신발은 제 치수만 빼고 모든 크기가 다 있어요."
+      },
+      {
+        "en": "The [[size]] of the crowd surprised even the festival organizers.",
+        "ko": "모인 사람들의 규모에 축제 주최 측조차 놀랐습니다."
+      }
+    ],
+    "distractors": [
+      "가격",
+      "색깔",
+      "냄새"
+    ]
+  },
+  {
+    "id": "skip",
+    "word": "skip",
+    "pron": "스킵",
+    "meaning": "건너뛰다, 거르다",
+    "sentences": [
+      {
+        "en": "Use this flag to [[skip]] the slow integration tests on your laptop.",
+        "ko": "노트북에서는 이 옵션으로 느린 통합 테스트를 건너뛰세요."
+      },
+      {
+        "en": "I [[skipped]] breakfast this morning and regretted it by ten.",
+        "ko": "오늘 아침을 걸렀더니 10시쯤 후회했어요."
+      },
+      {
+        "en": "Visitors with online tickets can [[skip]] the long line at the gate.",
+        "ko": "온라인 표가 있는 방문객은 입구의 긴 줄을 서지 않아도 됩니다."
+      }
+    ],
+    "distractors": [
+      "되풀이하다",
+      "끝까지 지키다",
+      "미리 챙기다"
+    ],
+    "note": "skip the line은 '줄을 서지 않고 바로 들어가다'라는 뜻이에요."
+  },
+  {
+    "id": "slot",
+    "word": "slot",
+    "pron": "슬롯",
+    "meaning": "(일정의) 빈 시간대, 자리",
+    "sentences": [
+      {
+        "en": "The scheduler finds the next free [[slot]] and runs the job then.",
+        "ko": "스케줄러는 다음 빈 시간대를 찾아 그때 작업을 실행합니다."
+      },
+      {
+        "en": "The dentist has an open [[slot]] on Friday afternoon.",
+        "ko": "치과에 금요일 오후 빈 시간이 하나 있어요."
+      },
+      {
+        "en": "The airline lost its landing [[slot]] at the busy airport last spring.",
+        "ko": "그 항공사는 지난봄 붐비는 공항의 착륙 시간대를 잃었습니다."
+      }
+    ],
+    "distractors": [
+      "예약 취소 요금",
+      "담당자 연락처",
+      "대기자 명단"
+    ]
+  },
+  {
+    "id": "slow",
+    "word": "slow",
+    "pron": "슬로우",
+    "meaning": "느린, (slow down) 속도를 늦추다",
+    "sentences": [
+      {
+        "en": "The query is [[slow]] because the table has no index on email.",
+        "ko": "테이블의 email에 인덱스가 없어서 그 조회가 느립니다."
+      },
+      {
+        "en": "Please [[slow]] down; I can't follow the recipe that fast.",
+        "ko": "좀 천천히 해 주세요. 그렇게 빠르면 레시피를 못 따라가요."
+      },
+      {
+        "en": "Traffic was [[slow]] on the coastal highway because of the heavy fog.",
+        "ko": "짙은 안개 때문에 해안 고속도로의 차량 흐름이 느렸습니다."
+      }
+    ],
+    "distractors": [
+      "밝은, 환한",
+      "무거운, 묵직한",
+      "깊은, 깊숙한"
+    ]
+  },
+  {
+    "id": "slowly",
+    "word": "slowly",
+    "pron": "슬로울리",
+    "meaning": "천천히",
+    "sentences": [
+      {
+        "en": "The progress bar moves [[slowly]] when the network connection is weak.",
+        "ko": "네트워크 연결이 약하면 진행 막대가 천천히 움직입니다."
+      },
+      {
+        "en": "My grandfather walks [[slowly]], so we left home early.",
+        "ko": "할아버지가 천천히 걸으셔서 우리는 일찍 집을 나섰어요."
+      },
+      {
+        "en": "The ferry [[slowly]] pulled away from the dock in the thick fog.",
+        "ko": "짙은 안개 속에서 여객선이 천천히 부두를 떠났습니다."
+      }
+    ],
+    "distractors": [
+      "자주, 흔히",
+      "몰래, 살짝",
+      "크게, 세게"
+    ]
+  },
+  {
+    "id": "small",
+    "word": "small",
+    "pron": "스몰",
+    "meaning": "작은",
+    "sentences": [
+      {
+        "en": "Keep each pull request [[small]] so reviewers can read it in one sitting.",
+        "ko": "리뷰어가 한 번에 읽을 수 있게 PR은 작게 유지하세요."
+      },
+      {
+        "en": "We live in a [[small]] apartment with one bedroom and a tiny balcony.",
+        "ko": "우리는 침실 하나와 아주 작은 발코니가 있는 작은 아파트에 살아요."
+      },
+      {
+        "en": "A [[small]] earthquake shook the coastal town early on Tuesday.",
+        "ko": "화요일 새벽 작은 지진이 해안 마을을 흔들었습니다."
+      }
+    ],
+    "distractors": [
+      "낡은",
+      "밝은",
+      "젖은"
+    ]
+  },
+  {
+    "id": "snow",
+    "word": "snow",
+    "pron": "스노우",
+    "meaning": "눈, 눈이 오다",
+    "sentences": [
+      {
+        "en": "Our delivery service sends an alert when [[snow]] may delay orders.",
+        "ko": "저희 배송 서비스는 눈 때문에 주문이 늦어질 수 있으면 알림을 보냅니다."
+      },
+      {
+        "en": "We shoveled [[snow]] off the driveway before driving to work.",
+        "ko": "출근하기 전에 차고 앞 진입로의 눈을 삽으로 치웠어요."
+      },
+      {
+        "en": "Heavy [[snow]] closed two mountain passes and delayed dozens of flights.",
+        "ko": "폭설로 산길 두 곳이 막히고 항공편 수십 편이 지연됐습니다."
+      }
+    ],
+    "distractors": [
+      "안개",
+      "모래",
+      "연기"
+    ]
+  },
+  {
+    "id": "snowfall",
+    "word": "snowfall",
+    "pron": "스노우폴",
+    "meaning": "강설, 내린 눈",
+    "sentences": [
+      {
+        "en": "The ski resort's dashboard tracks daily [[snowfall]] from five weather stations.",
+        "ko": "스키장 대시보드는 관측소 다섯 곳의 하루 적설량을 기록합니다."
+      },
+      {
+        "en": "We woke up to a light [[snowfall]] and a quiet street.",
+        "ko": "아침에 일어나 보니 눈이 살짝 내렸고 거리는 조용했어요."
+      },
+      {
+        "en": "Forecasters expect record [[snowfall]] across the northern provinces this week.",
+        "ko": "예보관들은 이번 주 북부 지방에 기록적인 폭설을 예상합니다."
+      }
+    ],
+    "distractors": [
+      "강한 바람",
+      "짙은 안개",
+      "산사태"
+    ]
+  },
+  {
+    "id": "sometimes",
+    "word": "sometimes",
+    "pron": "썸타임즈",
+    "meaning": "가끔, 때때로",
+    "sentences": [
+      {
+        "en": "The test [[sometimes]] fails on CI but always passes locally.",
+        "ko": "그 테스트는 CI에서 가끔 실패하지만 로컬에서는 항상 통과합니다."
+      },
+      {
+        "en": "I [[sometimes]] cook dinner for my neighbors on Sundays.",
+        "ko": "저는 일요일에 가끔 이웃들에게 저녁을 해 줘요."
+      },
+      {
+        "en": "The ferry [[sometimes]] leaves late when the sea is rough.",
+        "ko": "바다가 거칠면 여객선이 가끔 늦게 출발합니다."
+      }
+    ],
+    "distractors": [
+      "곧바로, 즉시",
+      "이미, 벌써",
+      "끝내, 결국"
+    ],
+    "note": "sometimes는 '가끔'이고, 한 단어 sometime은 '언젠가', some time은 '얼마 동안'이에요."
+  },
+  {
+    "id": "soon",
+    "word": "soon",
+    "pron": "순",
+    "meaning": "곧, 머지않아",
+    "sentences": [
+      {
+        "en": "Version 2.0 will be released [[soon]], so pin your dependency for now.",
+        "ko": "2.0 버전이 곧 나오니 지금은 의존성 버전을 고정해 두세요."
+      },
+      {
+        "en": "Dinner will be ready [[soon]], so please wash your hands.",
+        "ko": "저녁이 곧 준비되니까 손 씻으세요."
+      },
+      {
+        "en": "Our train should arrive [[soon]], according to the station announcement.",
+        "ko": "역 안내 방송에 따르면 우리 기차가 곧 도착합니다."
+      }
+    ],
+    "distractors": [
+      "오래전에",
+      "가끔, 이따금",
+      "일부러, 고의로"
+    ],
+    "note": "as soon as는 '~하자마자'라는 뜻이에요."
+  },
+  {
+    "id": "sorry",
+    "word": "sorry",
+    "pron": "쏘리",
+    "meaning": "미안한, 유감스러운",
+    "sentences": [
+      {
+        "en": "We're [[sorry]], but the build server is down for maintenance today.",
+        "ko": "죄송하지만 오늘은 빌드 서버가 점검으로 멈춰 있습니다."
+      },
+      {
+        "en": "I'm [[sorry]] I missed your call; I was in the shower.",
+        "ko": "전화 못 받아서 미안해요. 샤워 중이었어요."
+      },
+      {
+        "en": "The hotel manager was [[sorry]] to hear that our room was noisy.",
+        "ko": "호텔 지배인은 우리 방이 시끄러웠다는 말을 듣고 유감스러워했습니다."
+      }
+    ],
+    "distractors": [
+      "자랑스러운",
+      "지루한",
+      "배고픈"
+    ],
+    "note": "I'm sorry to hear that은 사과가 아니라 '그렇다니 안타깝다'는 위로의 말이에요."
+  },
+  {
+    "id": "sort",
+    "word": "sort",
+    "pron": "소트",
+    "meaning": "정렬하다, 분류하다",
+    "sentences": [
+      {
+        "en": "You can [[sort]] the search results by date or by price.",
+        "ko": "검색 결과를 날짜나 가격 순으로 정렬할 수 있습니다."
+      },
+      {
+        "en": "I spent Saturday [[sorting]] old clothes into donate and keep piles.",
+        "ko": "토요일 내내 헌 옷을 기부할 것과 남길 것으로 나눴어요."
+      },
+      {
+        "en": "Post office workers [[sort]] thousands of holiday packages every hour.",
+        "ko": "우체국 직원들은 매시간 연휴 소포 수천 개를 분류합니다."
+      }
+    ],
+    "distractors": [
+      "삭제하다, 지우다",
+      "복사하다, 베끼다",
+      "숨기다, 감추다"
+    ],
+    "note": "sort by는 '~을 기준으로 정렬하다'이고, sort of는 '어느 정도, 좀'이라는 다른 표현이에요."
+  },
+  {
+    "id": "souvenir",
+    "word": "souvenir",
+    "pron": "수버니어",
+    "meaning": "기념품",
+    "sentences": [
+      {
+        "en": "The conference gave every speaker a small [[souvenir]] with the event logo.",
+        "ko": "그 콘퍼런스는 발표자 모두에게 행사 로고가 새겨진 작은 기념품을 줬습니다."
+      },
+      {
+        "en": "I bought a fridge magnet as a [[souvenir]] from our trip to Jeju.",
+        "ko": "제주 여행 기념품으로 냉장고 자석을 샀어요."
+      },
+      {
+        "en": "Tourists lined up at the [[souvenir]] shop near the castle gate.",
+        "ko": "관광객들이 성문 근처 기념품 가게에 줄을 섰습니다."
+      }
+    ],
+    "distractors": [
+      "영수증",
+      "분실물",
+      "안내서"
+    ]
+  },
+  {
+    "id": "soybean",
+    "word": "soybean",
+    "pron": "소이빈",
+    "meaning": "콩, 대두",
+    "sentences": [
+      {
+        "en": "The farm's inventory app tracks [[soybean]] harvests by field and week.",
+        "ko": "그 농장의 재고 앱은 밭과 주별로 콩 수확량을 기록합니다."
+      },
+      {
+        "en": "My mother makes [[soybean]] paste every autumn in big clay jars.",
+        "ko": "어머니는 가을마다 큰 항아리에 된장을 담그세요."
+      },
+      {
+        "en": "Heavy rain damaged [[soybean]] crops across the southern farming region.",
+        "ko": "폭우로 남부 농업 지역 전역의 콩 작물이 피해를 입었습니다."
+      }
+    ],
+    "distractors": [
+      "옥수수",
+      "고구마",
+      "고추"
+    ],
+    "note": "soybean paste는 된장이에요."
+  },
+  {
+    "id": "space",
+    "word": "space",
+    "pron": "스페이스",
+    "meaning": "공간, 자리",
+    "sentences": [
+      {
+        "en": "The disk is almost full, so free up some [[space]] before installing.",
+        "ko": "디스크가 거의 찼으니 설치 전에 공간을 좀 비우세요."
+      },
+      {
+        "en": "Our new apartment has more [[space]] for the kids to play.",
+        "ko": "새 아파트에는 아이들이 놀 공간이 더 많아요."
+      },
+      {
+        "en": "There is not enough parking [[space]] near the stadium on game days.",
+        "ko": "경기가 있는 날에는 경기장 근처에 주차 공간이 부족합니다."
+      }
+    ],
+    "distractors": [
+      "시간, 때",
+      "소리, 음",
+      "무게, 질량"
+    ],
+    "note": "space는 '우주'라는 뜻도 있고, 키보드의 띄어쓰기 키도 같은 단어예요."
+  },
+  {
+    "id": "spacious",
+    "word": "spacious",
+    "pron": "스페이셔스",
+    "meaning": "넓은, 널찍한",
+    "sentences": [
+      {
+        "en": "The new office has a [[spacious]] meeting room for the whole team.",
+        "ko": "새 사무실에는 팀 전체가 쓸 수 있는 넓은 회의실이 있습니다."
+      },
+      {
+        "en": "Our hotel room was [[spacious]], with a sofa and a big window.",
+        "ko": "호텔 방은 소파와 큰 창문이 있을 만큼 널찍했어요."
+      },
+      {
+        "en": "The renovated station has a [[spacious]] waiting hall with free seating.",
+        "ko": "새로 단장한 역에는 누구나 앉을 수 있는 넓은 대합실이 있습니다."
+      }
+    ],
+    "distractors": [
+      "시끄러운, 요란한",
+      "낡은, 허름한",
+      "어두운, 침침한"
+    ]
+  },
+  {
+    "id": "speak",
+    "word": "speak",
+    "pron": "스피크",
+    "meaning": "말하다, 이야기하다",
+    "sentences": [
+      {
+        "en": "Can I [[speak]] to the person who owns the billing service?",
+        "ko": "결제 서비스 담당자분과 이야기할 수 있을까요?"
+      },
+      {
+        "en": "My daughter can [[speak]] three languages, but she prefers Korean at home.",
+        "ko": "딸은 세 언어를 할 줄 알지만 집에서는 한국어를 더 좋아해요."
+      },
+      {
+        "en": "Travelers with questions should [[speak]] to staff at the information desk.",
+        "ko": "궁금한 점이 있는 여행객은 안내 데스크 직원에게 문의하세요."
+      }
+    ],
+    "distractors": [
+      "기다리다",
+      "쓰다, 적다",
+      "고치다"
+    ],
+    "note": "사람과 이야기할 때는 speak to someone처럼 to를 붙여요. 내용을 누군가에게 전할 때는 tell을 써요."
+  },
+  {
+    "id": "specific",
+    "word": "specific",
+    "pron": "스페시픽",
+    "meaning": "구체적인, 특정한",
+    "sentences": [
+      {
+        "en": "Run only one [[specific]] test by passing its name to the command.",
+        "ko": "명령에 테스트 이름을 넘기면 특정 테스트 하나만 실행합니다."
+      },
+      {
+        "en": "Could you give me a more [[specific]] time than 'sometime next week'?",
+        "ko": "'다음 주 언젠가'보다 더 구체적인 시간을 알려 줄 수 있나요?"
+      },
+      {
+        "en": "The museum offers guided tours for [[specific]] age groups on weekends.",
+        "ko": "박물관은 주말에 특정 연령대를 위한 안내 투어를 엽니다."
+      }
+    ],
+    "distractors": [
+      "막연한, 흐릿한",
+      "값싼, 저렴한",
+      "느긋한, 여유로운"
+    ]
+  },
+  {
+    "id": "specification",
+    "word": "specification",
+    "pron": "스페시피케이션",
+    "meaning": "명세, 사양(서)",
+    "sentences": [
+      {
+        "en": "The HTTP [[specification]] defines exactly how caches must treat each header.",
+        "ko": "HTTP 명세는 캐시가 각 헤더를 어떻게 다뤄야 하는지 정확히 정합니다."
+      },
+      {
+        "en": "The new laptop's [[specification]] sheet lists sixteen gigabytes of memory.",
+        "ko": "새 노트북의 사양표에는 메모리 16기가바이트가 적혀 있어요."
+      },
+      {
+        "en": "The bridge was built to a strict safety [[specification]] approved by engineers.",
+        "ko": "그 다리는 기술자들이 승인한 엄격한 안전 기준에 맞춰 지어졌습니다."
+      }
+    ],
+    "distractors": [
+      "회의록",
+      "계약 해지",
+      "사용 후기"
+    ],
+    "note": "줄여서 spec이라고 자주 불러요."
+  },
+  {
+    "id": "spoon",
+    "word": "spoon",
+    "pron": "스푼",
+    "meaning": "숟가락, 한 숟가락",
+    "sentences": [
+      {
+        "en": "The recipe app converts each [[spoon]] measurement into grams automatically.",
+        "ko": "레시피 앱은 숟가락 단위 분량을 자동으로 그램으로 바꿉니다."
+      },
+      {
+        "en": "Add a [[spoon]] of sugar to the sauce and stir well.",
+        "ko": "소스에 설탕 한 숟가락을 넣고 잘 저으세요."
+      },
+      {
+        "en": "The flight attendant gave us plastic [[spoons]] for the yogurt.",
+        "ko": "승무원이 요거트를 먹으라고 플라스틱 숟가락을 줬습니다."
+      }
+    ],
+    "distractors": [
+      "젓가락",
+      "접시, 그릇",
+      "냄비"
+    ]
+  },
+  {
+    "id": "stack",
+    "word": "stack",
+    "pron": "스택",
+    "meaning": "쌓다, 쌓아 올리다",
+    "sentences": [
+      {
+        "en": "Cards in the layout [[stack]] vertically on narrow phone screens.",
+        "ko": "좁은 휴대폰 화면에서는 레이아웃의 카드가 세로로 쌓입니다."
+      },
+      {
+        "en": "She [[stacked]] the clean plates neatly on the top shelf.",
+        "ko": "그녀는 깨끗한 접시를 맨 위 선반에 가지런히 쌓았어요."
+      },
+      {
+        "en": "Rescue workers [[stacked]] sandbags along the river before the flood.",
+        "ko": "구조대원들이 홍수 전에 강을 따라 모래주머니를 쌓았습니다."
+      }
+    ],
+    "distractors": [
+      "흩뜨리다",
+      "녹이다",
+      "깎아 내다"
+    ],
+    "note": "명사 stack은 '더미'이고, 프로그래밍에서는 마지막에 넣은 것을 먼저 꺼내는 자료 구조예요. CSS의 stacking context는 쌓임 맥락이에요."
+  },
+  {
+    "id": "staff",
+    "word": "staff",
+    "pron": "스태프",
+    "meaning": "직원(들)",
+    "sentences": [
+      {
+        "en": "Only [[staff]] with admin rights can change the billing settings.",
+        "ko": "관리자 권한이 있는 직원만 결제 설정을 바꿀 수 있습니다."
+      },
+      {
+        "en": "The [[staff]] at the corner cafe know my order by heart.",
+        "ko": "모퉁이 카페 직원들은 제 주문을 외우고 있어요."
+      },
+      {
+        "en": "Hotel [[staff]] helped stranded guests find rooms after the flight was cancelled.",
+        "ko": "항공편이 취소되자 호텔 직원들이 발이 묶인 손님들의 방을 찾아 줬습니다."
+      }
+    ],
+    "distractors": [
+      "손님, 고객",
+      "주민",
+      "승객"
+    ],
+    "note": "staff는 직원 전체를 묶어 부르는 말이라 한 사람은 a staff member라고 해요."
+  },
+  {
+    "id": "stair",
+    "word": "stair",
+    "pron": "스테어",
+    "meaning": "계단",
+    "sentences": [
+      {
+        "en": "The building map shows which [[stairs]] lead to the emergency exit.",
+        "ko": "건물 안내도에는 어느 계단이 비상구로 이어지는지 나와 있습니다."
+      },
+      {
+        "en": "My knees hurt when I climb the [[stairs]] to our fourth-floor apartment.",
+        "ko": "4층 우리 집까지 계단을 오르면 무릎이 아파요."
+      },
+      {
+        "en": "Passengers should use the [[stairs]] while the station escalator is repaired.",
+        "ko": "역 에스컬레이터를 고치는 동안 승객은 계단을 이용해야 합니다."
+      }
+    ],
+    "distractors": [
+      "복도",
+      "지붕",
+      "창문"
+    ],
+    "note": "계단 전체는 보통 복수형 stairs로 써요. stair 하나는 계단 한 칸이에요."
+  },
+  {
+    "id": "stale",
+    "word": "stale",
+    "pron": "스테일",
+    "meaning": "오래된, (데이터가) 낡은",
+    "sentences": [
+      {
+        "en": "The page showed [[stale]] data because the cache was never invalidated.",
+        "ko": "캐시를 한 번도 무효화하지 않아서 페이지에 오래된 데이터가 보였습니다."
+      },
+      {
+        "en": "This bread is [[stale]], so let's make toast with it instead.",
+        "ko": "이 빵은 오래돼서 딱딱하니 대신 토스트로 만들어 먹어요."
+      },
+      {
+        "en": "The news on the hotel lobby screen was [[stale]], showing yesterday's headlines.",
+        "ko": "호텔 로비 화면의 뉴스는 어제 헤드라인을 보여 주는 지난 소식이었습니다."
+      }
+    ],
+    "distractors": [
+      "비싼, 귀한",
+      "투명한, 맑은",
+      "가벼운, 얇은"
+    ],
+    "note": "HTTP 캐시에서 stale은 사본의 신선 기간(max-age)이 지났다는 뜻이에요. 내용이 틀렸다는 뜻은 아니에요."
+  },
+  {
+    "id": "standard",
+    "word": "standard",
+    "pron": "스탠더드",
+    "meaning": "일반의, 기본의",
+    "sentences": [
+      {
+        "en": "The [[standard]] plan includes five projects and email support.",
+        "ko": "일반 요금제에는 프로젝트 다섯 개와 이메일 지원이 포함됩니다."
+      },
+      {
+        "en": "A [[standard]] room at this hotel has one queen bed.",
+        "ko": "이 호텔의 일반 객실에는 퀸 침대가 하나 있어요."
+      },
+      {
+        "en": "Two-day shipping is now [[standard]] for most online stores in the country.",
+        "ko": "이제 그 나라 대부분의 온라인 상점에서 이틀 배송이 기본입니다."
+      }
+    ],
+    "distractors": [
+      "임시의, 잠깐의",
+      "비밀의, 숨겨진",
+      "망가진, 고장 난"
+    ],
+    "note": "명사로는 '기준, 표준'이에요. web standards는 웹 표준이에요."
+  },
+  {
+    "id": "start",
+    "word": "start",
+    "pron": "스타트",
+    "meaning": "시작하다",
+    "sentences": [
+      {
+        "en": "The server will [[start]] on port 3000 unless you set PORT.",
+        "ko": "PORT를 지정하지 않으면 서버는 3000번 포트에서 시작합니다."
+      },
+      {
+        "en": "School [[starts]] at eight, so we leave home at seven thirty.",
+        "ko": "학교가 8시에 시작해서 우리는 7시 반에 집을 나서요."
+      },
+      {
+        "en": "The concert [[started]] late because of a power problem backstage.",
+        "ko": "무대 뒤 전기 문제로 콘서트가 늦게 시작했습니다."
+      }
+    ],
+    "distractors": [
+      "빌리다",
+      "옮기다, 나르다",
+      "숨기다"
+    ]
+  },
+  {
+    "id": "state",
+    "word": "state",
+    "pron": "스테이트",
+    "meaning": "상태",
+    "sentences": [
+      {
+        "en": "Store the form's input values in component [[state]] until the user submits.",
+        "ko": "사용자가 제출할 때까지 폼 입력값을 컴포넌트 state에 저장하세요."
+      },
+      {
+        "en": "The old house was in a terrible [[state]] when we bought it.",
+        "ko": "우리가 샀을 때 그 오래된 집은 상태가 엉망이었어요."
+      },
+      {
+        "en": "The [[state]] of the roads made driving dangerous after the ice storm.",
+        "ko": "얼음 폭풍 뒤 도로 상태 때문에 운전이 위험했습니다."
+      }
+    ],
+    "distractors": [
+      "속도",
+      "비용",
+      "순서"
+    ],
+    "note": "state는 미국의 '주'나 '국가'라는 뜻도 있고, 동사로는 '분명히 말하다'예요."
+  },
+  {
+    "id": "statement",
+    "word": "statement",
+    "pron": "스테이트먼트",
+    "meaning": "(거래) 명세서, 성명",
+    "sentences": [
+      {
+        "en": "Download your monthly [[statement]] from the billing page as a PDF.",
+        "ko": "결제 페이지에서 월별 명세서를 PDF로 내려받으세요."
+      },
+      {
+        "en": "I checked my card [[statement]] and found a charge I didn't make.",
+        "ko": "카드 명세서를 확인했더니 제가 쓰지 않은 결제가 있었어요."
+      },
+      {
+        "en": "The company issued a [[statement]] apologizing for the long delivery delays.",
+        "ko": "그 회사는 긴 배송 지연을 사과하는 성명을 냈습니다."
+      }
+    ],
+    "distractors": [
+      "할인 쿠폰",
+      "택배 상자",
+      "회원 카드"
+    ],
+    "note": "프로그래밍에서 statement는 if 문, return 문 같은 '문'이에요."
+  },
+  {
+    "id": "station",
+    "word": "station",
+    "pron": "스테이션",
+    "meaning": "역, 정거장",
+    "sentences": [
+      {
+        "en": "The app shows how many minutes until the next train leaves the [[station]].",
+        "ko": "앱은 다음 기차가 역을 떠나기까지 몇 분 남았는지 보여 줍니다."
+      },
+      {
+        "en": "I'll pick you up at the [[station]] after work tonight.",
+        "ko": "오늘 퇴근하고 역으로 데리러 갈게요."
+      },
+      {
+        "en": "The main [[station]] was crowded with travelers heading home for the holiday.",
+        "ko": "중앙역은 명절에 고향으로 가는 사람들로 붐볐습니다."
+      }
+    ],
+    "distractors": [
+      "시장",
+      "병원",
+      "공원"
+    ]
+  },
+  {
+    "id": "status",
+    "word": "status",
+    "pron": "스테이터스",
+    "meaning": "상태",
+    "sentences": [
+      {
+        "en": "The API returns [[status]] 404 when the user does not exist.",
+        "ko": "사용자가 없으면 API는 상태 코드 404를 돌려줍니다."
+      },
+      {
+        "en": "You can check the [[status]] of your order on our website.",
+        "ko": "웹사이트에서 주문 상태를 확인할 수 있습니다."
+      },
+      {
+        "en": "The airport board shows the [[status]] of every departing flight.",
+        "ko": "공항 안내판에는 출발하는 모든 항공편의 상태가 나옵니다."
+      }
+    ],
+    "distractors": [
+      "주소",
+      "가격",
+      "이름"
+    ],
+    "note": "status와 state 모두 '상태'지만, status는 접수, 배송 중처럼 진행 단계나 공식 상태에 자주 써요."
+  },
+  {
+    "id": "stay",
+    "word": "stay",
+    "pron": "스테이",
+    "meaning": "머무르다, (~한 상태로) 있다",
+    "sentences": [
+      {
+        "en": "The value [[stays]] the same until the component renders again.",
+        "ko": "그 값은 컴포넌트가 다시 렌더링될 때까지 그대로입니다."
+      },
+      {
+        "en": "We [[stayed]] at my aunt's house for a week in August.",
+        "ko": "우리는 8월에 일주일 동안 이모 댁에 머물렀어요."
+      },
+      {
+        "en": "Residents were told to [[stay]] indoors until the storm passes.",
+        "ko": "주민들은 폭풍이 지나갈 때까지 실내에 있으라는 안내를 받았습니다."
+      }
+    ],
+    "distractors": [
+      "부딪치다",
+      "물려주다",
+      "뛰어오르다"
+    ]
+  },
+  {
+    "id": "step",
+    "word": "step",
+    "pron": "스텝",
+    "meaning": "단계, 걸음",
+    "sentences": [
+      {
+        "en": "The next [[step]] is to add the API key to your environment.",
+        "ko": "다음 단계는 API 키를 환경 변수에 추가하는 것입니다."
+      },
+      {
+        "en": "Watch your [[step]]; the kitchen floor is still wet.",
+        "ko": "발밑 조심하세요. 부엌 바닥이 아직 젖어 있어요."
+      },
+      {
+        "en": "Scientists call the agreement an important [[step]] toward cleaner air.",
+        "ko": "과학자들은 그 합의를 더 깨끗한 공기를 향한 중요한 한 걸음이라고 부릅니다."
+      }
+    ],
+    "distractors": [
+      "결과",
+      "비용",
+      "장소"
+    ]
+  },
+  {
+    "id": "stew",
+    "word": "stew",
+    "pron": "스튜",
+    "meaning": "찌개, 스튜",
+    "sentences": [
+      {
+        "en": "The recipe site lists every [[stew]] that uses fewer than six ingredients.",
+        "ko": "그 레시피 사이트는 재료가 여섯 가지 미만인 찌개를 모두 보여 줍니다."
+      },
+      {
+        "en": "On cold nights, a bowl of kimchi [[stew]] warms me right up.",
+        "ko": "추운 밤에는 김치찌개 한 그릇이면 몸이 금방 따뜻해져요."
+      },
+      {
+        "en": "The village festival served free beef [[stew]] to hundreds of visitors.",
+        "ko": "마을 축제에서 수백 명의 방문객에게 소고기 스튜를 무료로 나눠 줬습니다."
+      }
+    ],
+    "distractors": [
+      "볶음밥",
+      "샐러드",
+      "구운 빵"
+    ]
+  },
+  {
+    "id": "still",
+    "word": "still",
+    "pron": "스틸",
+    "meaning": "아직, 여전히",
+    "sentences": [
+      {
+        "en": "The old endpoint [[still]] works, but it will be removed next year.",
+        "ko": "예전 엔드포인트는 아직 동작하지만 내년에 없어집니다."
+      },
+      {
+        "en": "It's midnight and my brother is [[still]] playing games.",
+        "ko": "자정인데 동생은 아직도 게임을 하고 있어요."
+      },
+      {
+        "en": "Hours after the storm, thousands of homes [[still]] had no power.",
+        "ko": "폭풍이 지나고 몇 시간이 지나도 수천 가구가 여전히 정전 상태였습니다."
+      }
+    ],
+    "distractors": [
+      "갑자기",
+      "곧바로",
+      "드물게"
+    ],
+    "note": "형용사 still은 '가만히 있는, 고요한'이라는 뜻이에요 (stand still: 가만히 서 있다)."
+  },
+  {
+    "id": "stir",
+    "word": "stir",
+    "pron": "스터",
+    "meaning": "젓다, 휘젓다 (stir in: 저으며 넣다)",
+    "sentences": [
+      {
+        "en": "The cooking app reminds you to [[stir]] the risotto every few minutes.",
+        "ko": "요리 앱이 몇 분마다 리소토를 저으라고 알려 줍니다."
+      },
+      {
+        "en": "[[Stir]] the coffee well so the sugar doesn't sink to the bottom.",
+        "ko": "설탕이 바닥에 가라앉지 않게 커피를 잘 저으세요."
+      },
+      {
+        "en": "The street vendor [[stirred]] the hot chocolate in a huge copper pot.",
+        "ko": "노점 상인이 커다란 구리 냄비에 든 핫초코를 저었습니다."
+      }
+    ],
+    "distractors": [
+      "잘게 다지다",
+      "껍질을 벗기다",
+      "체에 거르다"
+    ],
+    "note": "stir up은 문제나 감정을 '일으키다, 부추기다'라는 뜻이에요."
+  },
+  {
+    "id": "stock",
+    "word": "stock",
+    "pron": "스톡",
+    "meaning": "육수, 재고",
+    "sentences": [
+      {
+        "en": "The shop page shows 'out of [[stock]]' when inventory reaches zero.",
+        "ko": "재고가 0이 되면 상품 페이지에 '품절'이 표시됩니다."
+      },
+      {
+        "en": "I keep frozen chicken [[stock]] for quick soups on busy nights.",
+        "ko": "바쁜 밤에 국을 빨리 끓이려고 닭 육수를 얼려 둬요."
+      },
+      {
+        "en": "Supermarkets near the coast ran low on [[stock]] before the typhoon arrived.",
+        "ko": "태풍이 오기 전에 해안 근처 슈퍼마켓의 재고가 떨어져 갔습니다."
+      }
+    ],
+    "distractors": [
+      "할인, 세일",
+      "배달, 운송",
+      "껍질, 껍데기"
+    ],
+    "note": "stock은 요리에서는 육수, 가게에서는 재고, 금융에서는 주식이에요. in stock은 '재고 있음'이에요."
+  },
+  {
+    "id": "stop",
+    "word": "stop",
+    "pron": "스톱",
+    "meaning": "멈추다, 막다",
+    "sentences": [
+      {
+        "en": "This setting [[stops]] the linter from checking generated files.",
+        "ko": "이 설정은 린터가 생성된 파일을 검사하지 못하게 막습니다."
+      },
+      {
+        "en": "The rain finally [[stopped]] just before we left the house.",
+        "ko": "우리가 집을 나서기 직전에 드디어 비가 그쳤어요."
+      },
+      {
+        "en": "The express bus does not [[stop]] at this station on weekends.",
+        "ko": "그 급행버스는 주말에 이 정류장에 서지 않습니다."
+      }
+    ],
+    "distractors": [
+      "부풀리다",
+      "칠하다, 바르다",
+      "빌려주다"
+    ],
+    "note": "stop -ing는 하던 일을 그만두는 것, stop to ~는 무엇을 하려고 멈추는 것이에요. stop A from -ing는 'A가 ~하지 못하게 막다'예요."
+  },
+  {
+    "id": "store",
+    "word": "store",
+    "pron": "스토어",
+    "meaning": "저장하다, 보관하다",
+    "sentences": [
+      {
+        "en": "The app [[stores]] your settings locally, so nothing is sent to the server.",
+        "ko": "앱은 설정을 기기에만 저장해서 서버로 아무것도 보내지 않습니다."
+      },
+      {
+        "en": "We [[store]] the winter blankets in boxes under the bed.",
+        "ko": "겨울 이불은 침대 밑 상자에 보관해요."
+      },
+      {
+        "en": "Travelers can [[store]] their bags at the station for a small fee.",
+        "ko": "여행객은 적은 요금으로 역에 짐을 맡길 수 있습니다."
+      }
+    ],
+    "distractors": [
+      "꾸미다, 장식하다",
+      "흔들다",
+      "갈아입다"
+    ],
+    "note": "명사 store는 '가게'예요. app store, grocery store처럼 써요."
+  },
+  {
+    "id": "straight",
+    "word": "straight",
+    "pron": "스트레이트",
+    "meaning": "곧은, 똑바로",
+    "sentences": [
+      {
+        "en": "Rebasing keeps the commit history [[straight]] and easy to read.",
+        "ko": "리베이스하면 커밋 기록이 일직선으로 유지돼 읽기 쉽습니다."
+      },
+      {
+        "en": "Go [[straight]] for two blocks and turn left at the bakery.",
+        "ko": "두 블록 직진하다가 빵집에서 왼쪽으로 도세요."
+      },
+      {
+        "en": "The new road runs [[straight]] across the plain to the airport.",
+        "ko": "새 도로는 평야를 가로질러 공항까지 곧게 뻗어 있습니다."
+      }
+    ],
+    "distractors": [
+      "끈적한, 질척한",
+      "흐릿한, 뿌연",
+      "뾰족한, 날카로운"
+    ],
+    "note": "straight는 '연속으로, 내리'라는 뜻도 있어요 (three days straight: 사흘 내리)."
+  },
+  {
+    "id": "street",
+    "word": "street",
+    "pron": "스트리트",
+    "meaning": "거리, 길",
+    "sentences": [
+      {
+        "en": "Enter the [[street]] address exactly as it appears on your bill.",
+        "ko": "청구서에 적힌 그대로 도로명 주소를 입력하세요."
+      },
+      {
+        "en": "Our [[street]] gets very quiet after the shops close at nine.",
+        "ko": "가게들이 9시에 문을 닫으면 우리 동네 거리는 아주 조용해져요."
+      },
+      {
+        "en": "Police closed the main [[street]] for the parade on Saturday.",
+        "ko": "경찰이 토요일 퍼레이드를 위해 중심가를 통제했습니다."
+      }
+    ],
+    "distractors": [
+      "지붕",
+      "다리, 교량",
+      "울타리"
+    ]
+  },
+  {
+    "id": "strictly",
+    "word": "strictly",
+    "pron": "스트릭틀리",
+    "meaning": "엄격하게, 엄밀히",
+    "sentences": [
+      {
+        "en": "In strict mode, TypeScript checks null values much more [[strictly]].",
+        "ko": "strict 모드에서 TypeScript는 null 값을 훨씬 엄격하게 검사합니다."
+      },
+      {
+        "en": "My parents [[strictly]] limited our screen time on school nights.",
+        "ko": "부모님은 학교 가기 전날 밤 화면 보는 시간을 엄격하게 제한하셨어요."
+      },
+      {
+        "en": "Photography is [[strictly]] forbidden inside the main gallery.",
+        "ko": "본 전시실 안에서는 사진 촬영이 엄격히 금지됩니다."
+      }
+    ],
+    "distractors": [
+      "우연히, 뜻밖에",
+      "조용히, 살며시",
+      "자주, 흔히"
+    ],
+    "note": "strictly speaking은 '엄밀히 말하면'이에요."
+  },
+  {
+    "id": "string",
+    "word": "string",
+    "pron": "스트링",
+    "meaning": "문자열, 끈",
+    "sentences": [
+      {
+        "en": "The function returns an empty [[string]] when the name is missing.",
+        "ko": "이름이 없으면 그 함수는 빈 문자열을 돌려줍니다."
+      },
+      {
+        "en": "She tied the package with a piece of red [[string]].",
+        "ko": "그녀는 빨간 끈으로 소포를 묶었어요."
+      },
+      {
+        "en": "Fishermen at the port repaired their nets with thick [[string]] every morning.",
+        "ko": "항구의 어부들은 매일 아침 굵은 끈으로 그물을 손질했습니다."
+      }
+    ],
+    "distractors": [
+      "그림, 이미지",
+      "상자, 통",
+      "바늘"
+    ],
+    "note": "a string of ~는 '잇따른, 일련의 ~'이라는 뜻이에요."
+  },
+  {
+    "id": "stroller",
+    "word": "stroller",
+    "pron": "스트롤러",
+    "meaning": "유모차",
+    "sentences": [
+      {
+        "en": "The online store's filter lets parents compare [[strollers]] by weight.",
+        "ko": "그 온라인 상점의 필터로 부모들은 유모차를 무게별로 비교할 수 있습니다."
+      },
+      {
+        "en": "We pushed the [[stroller]] along the river path every morning.",
+        "ko": "우리는 매일 아침 강변길을 따라 유모차를 밀고 다녔어요."
+      },
+      {
+        "en": "The airline lets parents check a [[stroller]] at the gate for free.",
+        "ko": "그 항공사는 탑승구에서 유모차를 무료로 부칠 수 있게 해 줍니다."
+      }
+    ],
+    "distractors": [
+      "자전거",
+      "장바구니",
+      "여행 가방"
+    ]
+  },
+  {
+    "id": "strong",
+    "word": "strong",
+    "pron": "스트롱",
+    "meaning": "강한, 센",
+    "sentences": [
+      {
+        "en": "Use a [[strong]] password with at least twelve characters.",
+        "ko": "최소 12자로 된 강력한 비밀번호를 쓰세요."
+      },
+      {
+        "en": "My grandfather is still [[strong]] enough to carry the rice bags himself.",
+        "ko": "할아버지는 아직도 쌀자루를 직접 나르실 만큼 힘이 세세요."
+      },
+      {
+        "en": "[[Strong]] winds knocked down trees and power lines along the coast.",
+        "ko": "강풍으로 해안을 따라 나무와 전선이 쓰러졌습니다."
+      }
+    ],
+    "distractors": [
+      "축축한",
+      "느린",
+      "흔한"
+    ]
+  },
+  {
+    "id": "structure",
+    "word": "structure",
+    "pron": "스트럭처",
+    "meaning": "구조",
+    "sentences": [
+      {
+        "en": "A hash map is a data [[structure]] that finds values by key quickly.",
+        "ko": "해시 맵은 키로 값을 빠르게 찾는 자료 구조입니다."
+      },
+      {
+        "en": "The [[structure]] of my day changed completely after the baby arrived.",
+        "ko": "아기가 태어난 뒤 제 하루의 짜임이 완전히 바뀌었어요."
+      },
+      {
+        "en": "Engineers inspected the bridge's [[structure]] after the earthquake.",
+        "ko": "지진 뒤 기술자들이 다리 구조를 점검했습니다."
+      }
+    ],
+    "distractors": [
+      "소문, 평판",
+      "냄새",
+      "온도"
+    ]
+  },
+  {
+    "id": "student",
+    "word": "student",
+    "pron": "스튜던트",
+    "meaning": "학생",
+    "sentences": [
+      {
+        "en": "The [[student]] plan gives free access to the editor for one year.",
+        "ko": "학생 요금제로 그 편집기를 1년 동안 무료로 쓸 수 있습니다."
+      },
+      {
+        "en": "My cousin is a [[student]] at a university in Busan.",
+        "ko": "사촌은 부산에 있는 대학교 학생이에요."
+      },
+      {
+        "en": "Museums in the city offer [[student]] discounts with a valid ID.",
+        "ko": "그 도시의 박물관들은 유효한 학생증이 있으면 학생 할인을 해 줍니다."
+      }
+    ],
+    "distractors": [
+      "운전기사",
+      "요리사",
+      "의사"
+    ]
+  },
+  {
+    "id": "studio",
+    "word": "studio",
+    "pron": "스튜디오",
+    "meaning": "원룸, 작업실",
+    "sentences": [
+      {
+        "en": "The design team rents a small [[studio]] for recording product videos.",
+        "ko": "디자인팀은 제품 영상을 찍으려고 작은 작업실을 빌립니다."
+      },
+      {
+        "en": "I lived in a tiny [[studio]] near campus during my first year.",
+        "ko": "1학년 때 학교 근처 아주 작은 원룸에 살았어요."
+      },
+      {
+        "en": "The art museum's [[studio]] offers painting classes for visitors on weekends.",
+        "ko": "미술관 작업실에서는 주말마다 방문객을 위한 그림 수업을 엽니다."
+      }
+    ],
+    "distractors": [
+      "주차장",
+      "정원, 뜰",
+      "창고"
+    ],
+    "note": "부동산에서 studio(studio apartment)는 방 하나에 부엌이 붙은 원룸이에요."
+  },
+  {
+    "id": "study",
+    "word": "study",
+    "pron": "스터디",
+    "meaning": "공부, 연구",
+    "sentences": [
+      {
+        "en": "A recent [[study]] found that code reviews catch most bugs early.",
+        "ko": "최근 연구에 따르면 코드 리뷰가 대부분의 버그를 일찍 잡아냅니다."
+      },
+      {
+        "en": "I [[study]] English for twenty minutes on the subway every morning.",
+        "ko": "저는 매일 아침 지하철에서 20분 동안 영어를 공부해요."
+      },
+      {
+        "en": "The [[study]] shows that city air quality improved during the holiday.",
+        "ko": "그 연구는 연휴 동안 도시의 공기 질이 좋아졌음을 보여 줍니다."
+      }
+    ],
+    "distractors": [
+      "휴식, 쉼",
+      "산책",
+      "청소"
+    ]
+  },
+  {
+    "id": "subject",
+    "word": "subject",
+    "pron": "서브젝트",
+    "meaning": "(메일) 제목, 주제",
+    "sentences": [
+      {
+        "en": "Write a short [[subject]] line that explains what the commit changes.",
+        "ko": "커밋이 무엇을 바꾸는지 설명하는 짧은 제목 줄을 쓰세요."
+      },
+      {
+        "en": "My mom's email had no [[subject]], so it went straight to spam.",
+        "ko": "엄마가 보낸 메일에 제목이 없어서 바로 스팸함으로 갔어요."
+      },
+      {
+        "en": "Climate change was the main [[subject]] of the summit in Geneva.",
+        "ko": "기후 변화가 제네바 정상 회의의 주요 주제였습니다."
+      }
+    ],
+    "distractors": [
+      "받는 사람",
+      "첨부 파일",
+      "서명"
+    ],
+    "note": "subject to ~는 '~의 적용을 받는, ~에 따라 달라질 수 있는'이에요 (subject to change)."
+  },
+  {
+    "id": "submit",
+    "word": "submit",
+    "pron": "서브밋",
+    "meaning": "제출하다",
+    "sentences": [
+      {
+        "en": "[[Submit]] the pull request once all tests pass on your branch.",
+        "ko": "브랜치에서 모든 테스트가 통과하면 PR을 제출하세요."
+      },
+      {
+        "en": "I [[submitted]] my visa application online late last night.",
+        "ko": "어젯밤 늦게 온라인으로 비자 신청서를 제출했어요."
+      },
+      {
+        "en": "Travelers must [[submit]] the customs form before leaving the airport.",
+        "ko": "여행객은 공항을 나서기 전에 세관 신고서를 제출해야 합니다."
+      }
+    ],
+    "distractors": [
+      "보류하다, 미루다",
+      "베끼다",
+      "찢어 버리다"
+    ]
+  },
+  {
+    "id": "subsequent",
+    "word": "subsequent",
+    "pron": "서브시퀀트",
+    "meaning": "이후의, 그다음의",
+    "sentences": [
+      {
+        "en": "The first request is slow, but [[subsequent]] requests use the cache.",
+        "ko": "첫 요청은 느리지만 이후 요청은 캐시를 씁니다."
+      },
+      {
+        "en": "My first visit was confusing, but [[subsequent]] visits felt easy.",
+        "ko": "처음 방문은 헷갈렸지만 그다음 방문부터는 쉬웠어요."
+      },
+      {
+        "en": "The storm and [[subsequent]] floods forced thousands to leave their homes.",
+        "ko": "폭풍과 뒤이은 홍수로 수천 명이 집을 떠나야 했습니다."
+      }
+    ],
+    "distractors": [
+      "이전의, 앞선",
+      "동시의, 같은 때의",
+      "무관한, 상관없는"
+    ],
+    "note": "subsequent to ~는 '~ 이후에'예요. following보다 격식 있는 말이에요."
+  },
+  {
+    "id": "suggest",
+    "word": "suggest",
+    "pron": "서제스트",
+    "meaning": "제안하다, 암시하다",
+    "sentences": [
+      {
+        "en": "The linter [[suggests]] a fix but never changes your code automatically.",
+        "ko": "린터는 수정 방법을 제안하지만 코드를 자동으로 바꾸지는 않습니다."
+      },
+      {
+        "en": "My friend [[suggested]] a quiet Thai place for dinner.",
+        "ko": "친구가 저녁 먹을 곳으로 조용한 태국 식당을 권했어요."
+      },
+      {
+        "en": "Early results [[suggest]] that the new vaccine works well in older adults.",
+        "ko": "초기 결과는 새 백신이 노인에게 잘 듣는다는 것을 보여 줍니다."
+      }
+    ],
+    "distractors": [
+      "금지하다",
+      "흉내 내다",
+      "부수다"
+    ],
+    "note": "suggest 뒤에는 to부정사가 아니라 -ing나 that절이 와요 (suggest visiting, suggest that we go)."
+  },
+  {
+    "id": "suitcase",
+    "word": "suitcase",
+    "pron": "수트케이스",
+    "meaning": "여행 가방",
+    "sentences": [
+      {
+        "en": "The packing app reminds you what to put in your [[suitcase]].",
+        "ko": "짐 싸기 앱이 여행 가방에 무엇을 넣을지 알려 줍니다."
+      },
+      {
+        "en": "I still haven't unpacked my [[suitcase]] from last week's trip.",
+        "ko": "지난주 여행 때 쓴 여행 가방을 아직 안 풀었어요."
+      },
+      {
+        "en": "Airport staff found the missing [[suitcase]] on a flight to Osaka.",
+        "ko": "공항 직원들이 오사카행 항공편에서 잃어버린 여행 가방을 찾았습니다."
+      }
+    ],
+    "distractors": [
+      "지갑",
+      "우산",
+      "베개"
+    ]
+  },
+  {
+    "id": "support",
+    "word": "support",
+    "pron": "서포트",
+    "meaning": "지원, 지지",
+    "sentences": [
+      {
+        "en": "The latest release adds [[support]] for Apple silicon Macs.",
+        "ko": "최신 릴리스는 Apple 실리콘 Mac 지원을 추가합니다."
+      },
+      {
+        "en": "My family will [[support]] me while I study for the exam.",
+        "ko": "시험 공부하는 동안 가족이 저를 뒷바라지해 줄 거예요."
+      },
+      {
+        "en": "The plan has strong [[support]] from local business owners.",
+        "ko": "그 계획은 지역 상인들의 강한 지지를 받고 있습니다."
+      }
+    ],
+    "distractors": [
+      "방해",
+      "비용, 경비",
+      "소문"
+    ]
+  },
+  {
+    "id": "suppose",
+    "word": "suppose",
+    "pron": "서포즈",
+    "meaning": "~라고 가정하다, 생각하다",
+    "sentences": [
+      {
+        "en": "[[Suppose]] the server returns an error; how should the client retry?",
+        "ko": "서버가 오류를 돌려준다고 해 봅시다. 클라이언트는 어떻게 다시 시도해야 할까요?"
+      },
+      {
+        "en": "I [[suppose]] we could take a taxi if the bus is late.",
+        "ko": "버스가 늦으면 택시를 타도 될 것 같아요."
+      },
+      {
+        "en": "[[Suppose]] your flight is cancelled; who pays for the hotel?",
+        "ko": "항공편이 취소된다고 가정해 봅시다. 호텔비는 누가 내나요?"
+      }
+    ],
+    "distractors": [
+      "기억하다",
+      "외치다",
+      "약속하다"
+    ],
+    "note": "be supposed to ~는 '~하기로 되어 있다, ~해야 한다'라는 뜻이에요."
+  },
+  {
+    "id": "suppress",
+    "word": "suppress",
+    "pron": "서프레스",
+    "meaning": "억누르다, (경고 등을) 숨기다",
+    "sentences": [
+      {
+        "en": "You can [[suppress]] this warning with a comment, but fixing it is better.",
+        "ko": "주석으로 이 경고를 숨길 수 있지만 고치는 편이 낫습니다."
+      },
+      {
+        "en": "She couldn't [[suppress]] a smile when she saw the birthday cake.",
+        "ko": "그녀는 생일 케이크를 보고 웃음을 참지 못했어요."
+      },
+      {
+        "en": "The government was accused of trying to [[suppress]] the protest.",
+        "ko": "정부는 시위를 억누르려 했다는 비판을 받았습니다."
+      }
+    ],
+    "distractors": [
+      "널리 퍼뜨리다",
+      "새로 만들다",
+      "자세히 설명하다"
+    ]
+  },
+  {
+    "id": "surprise",
+    "word": "surprise",
+    "pron": "서프라이즈",
+    "meaning": "뜻밖의 일, 놀라게 하다",
+    "sentences": [
+      {
+        "en": "The failing test was a [[surprise]] because nothing in the code had changed.",
+        "ko": "코드가 하나도 바뀌지 않았기 때문에 테스트 실패는 뜻밖이었습니다."
+      },
+      {
+        "en": "My sister's visit was a lovely [[surprise]] after a long week.",
+        "ko": "긴 한 주를 보낸 뒤 언니가 찾아온 건 반가운 뜻밖의 일이었어요."
+      },
+      {
+        "en": "The election result [[surprised]] even the most experienced reporters.",
+        "ko": "선거 결과는 가장 노련한 기자들조차 놀라게 했습니다."
+      }
+    ],
+    "distractors": [
+      "익숙한 습관",
+      "오랜 약속",
+      "지루한 반복"
+    ],
+    "note": "be surprised by/at ~는 '~에 놀라다'예요. 사람이 놀랄 때는 surprised, 일이 놀라울 때는 surprising을 써요."
+  },
+  {
+    "id": "surrounding",
+    "word": "surrounding",
+    "pron": "서라운딩",
+    "meaning": "주변의, 둘러싼",
+    "sentences": [
+      {
+        "en": "The tooltip takes its color from the [[surrounding]] container's theme.",
+        "ko": "툴팁은 둘러싼 컨테이너의 테마에서 색을 가져옵니다."
+      },
+      {
+        "en": "We hiked through the [[surrounding]] hills after a late lunch.",
+        "ko": "늦은 점심을 먹고 주변 언덕을 걸었어요."
+      },
+      {
+        "en": "Schools in the city and [[surrounding]] areas will close on Friday.",
+        "ko": "그 도시와 주변 지역의 학교가 금요일에 휴교합니다."
+      }
+    ],
+    "distractors": [
+      "멀리 떨어진",
+      "높이 솟은",
+      "새로 지은"
+    ],
+    "note": "복수 명사 surroundings는 '환경, 주위'라는 뜻이에요."
+  },
+  {
+    "id": "suspend",
+    "word": "suspend",
+    "pron": "서스펜드",
+    "meaning": "일시 중지하다, 정지시키다",
+    "sentences": [
+      {
+        "en": "The provider may [[suspend]] your account if a payment fails twice.",
+        "ko": "결제가 두 번 실패하면 제공 업체가 계정을 정지할 수 있습니다."
+      },
+      {
+        "en": "I [[suspended]] my gym membership while my ankle healed.",
+        "ko": "발목이 나을 때까지 헬스장 회원권을 일시 정지했어요."
+      },
+      {
+        "en": "The airline [[suspended]] flights to the island because of the typhoon.",
+        "ko": "항공사는 태풍 때문에 그 섬으로 가는 운항을 중단했습니다."
+      }
+    ],
+    "distractors": [
+      "새로 가입하다",
+      "값을 올리다",
+      "기간을 늘리다"
+    ],
+    "note": "suspend는 잠시 멈추는 것이고 cancel은 아예 없애는 것이에요. 학교에서 suspend는 '정학시키다'예요."
+  },
+  {
+    "id": "sustain",
+    "word": "sustain",
+    "pron": "서스테인",
+    "meaning": "유지하다, 지속하다",
+    "sentences": [
+      {
+        "en": "Can the database [[sustain]] this load during the holiday sale?",
+        "ko": "연휴 세일 동안 데이터베이스가 이 부하를 버틸 수 있을까요?"
+      },
+      {
+        "en": "It's hard to [[sustain]] a morning workout habit in winter.",
+        "ko": "겨울에는 아침 운동 습관을 이어 가기가 어려워요."
+      },
+      {
+        "en": "The town hopes tourism can [[sustain]] its economy through the winter months.",
+        "ko": "그 마을은 관광으로 겨울 동안 지역 경제를 유지할 수 있기를 바랍니다."
+      }
+    ],
+    "distractors": [
+      "흉내 내다",
+      "나눠 주다",
+      "뒤집다"
+    ],
+    "note": "sustain damage나 sustain an injury는 '피해나 부상을 입다'라는 뜻이에요."
+  },
+  {
+    "id": "sync",
+    "word": "sync",
+    "pron": "싱크",
+    "meaning": "동기화, 동기화하다",
+    "sentences": [
+      {
+        "en": "The app will [[sync]] your notes when the network comes back.",
+        "ko": "네트워크가 돌아오면 앱이 메모를 동기화합니다."
+      },
+      {
+        "en": "My watch and phone are out of [[sync]] again.",
+        "ko": "시계와 휴대폰이 또 서로 안 맞아요."
+      },
+      {
+        "en": "The dancers moved in perfect [[sync]] with the music during the parade.",
+        "ko": "퍼레이드 내내 무용수들은 음악에 딱 맞춰 움직였습니다."
+      }
+    ],
+    "distractors": [
+      "삭제, 지우기",
+      "압축, 줄이기",
+      "분리, 떼어 내기"
+    ],
+    "note": "synchronize를 줄인 말이에요. in sync는 '맞춰진', out of sync는 '어긋난'이에요."
+  },
+  {
+    "id": "system",
+    "word": "system",
+    "pron": "시스템",
+    "meaning": "시스템, 체계",
+    "sentences": [
+      {
+        "en": "The operating [[system]] kills background apps when memory runs low.",
+        "ko": "메모리가 부족하면 운영 체제가 백그라운드 앱을 종료합니다."
+      },
+      {
+        "en": "We have a [[system]] at home: whoever cooks doesn't wash the dishes.",
+        "ko": "우리 집에는 규칙이 있어요. 요리한 사람은 설거지를 안 해요."
+      },
+      {
+        "en": "The city plans to upgrade its subway ticket [[system]] next year.",
+        "ko": "시는 내년에 지하철 승차권 체계를 개선할 계획입니다."
+      }
+    ],
+    "distractors": [
+      "소문",
+      "장식품",
+      "우연"
+    ]
+  },
+  {
+    "id": "table",
+    "word": "table",
+    "pron": "테이블",
+    "meaning": "탁자, (데이터) 표",
+    "sentences": [
+      {
+        "en": "Each [[table]] in the database needs a primary key.",
+        "ko": "데이터베이스의 각 테이블에는 기본 키가 필요합니다."
+      },
+      {
+        "en": "Please set the [[table]] for six; Grandma is coming too.",
+        "ko": "여섯 명 자리로 식탁을 차려 줘요. 할머니도 오세요."
+      },
+      {
+        "en": "The report includes a [[table]] comparing prices in ten major cities.",
+        "ko": "보고서에는 주요 10개 도시의 물가를 비교한 표가 있습니다."
+      }
+    ],
+    "distractors": [
+      "의자",
+      "벽장",
+      "계단"
+    ]
+  },
+  {
+    "id": "take",
+    "word": "take",
+    "pron": "테이크",
+    "meaning": "(시간이) 걸리다, 가져가다",
+    "sentences": [
+      {
+        "en": "A full backup can [[take]] several hours on a large database.",
+        "ko": "큰 데이터베이스는 전체 백업에 몇 시간이 걸릴 수 있습니다."
+      },
+      {
+        "en": "Don't forget to [[take]] an umbrella; it's going to rain.",
+        "ko": "비가 올 테니 우산 챙기는 거 잊지 마세요."
+      },
+      {
+        "en": "The bus ride from the airport to the old town [[takes]] forty minutes.",
+        "ko": "공항에서 구시가지까지 버스로 40분 걸립니다."
+      }
+    ],
+    "distractors": [
+      "잊어버리다",
+      "부서지다",
+      "비어 있다"
+    ],
+    "note": "take place는 행사가 '열리다, 일어나다'이고, It takes ~ to ...는 '...하는 데 ~이 걸리다'예요."
+  },
+  {
+    "id": "team",
+    "word": "team",
+    "pron": "팀",
+    "meaning": "팀",
+    "sentences": [
+      {
+        "en": "Our [[team]] reviews every pull request before it merges.",
+        "ko": "우리 팀은 병합 전에 모든 PR을 리뷰합니다."
+      },
+      {
+        "en": "My son's soccer [[team]] won its first game on Saturday.",
+        "ko": "아들의 축구팀이 토요일에 첫 승을 거뒀어요."
+      },
+      {
+        "en": "A rescue [[team]] reached the hikers after a long night in the snow.",
+        "ko": "눈 속에서 긴 밤을 보낸 등산객들에게 구조대가 도착했습니다."
+      }
+    ],
+    "distractors": [
+      "회의",
+      "건물",
+      "규칙"
+    ]
+  },
+  {
+    "id": "teammate",
+    "word": "teammate",
+    "pron": "팀메이트",
+    "meaning": "팀 동료",
+    "sentences": [
+      {
+        "en": "Ask a [[teammate]] to review your change before merging it.",
+        "ko": "병합하기 전에 팀 동료에게 변경 사항 리뷰를 부탁하세요."
+      },
+      {
+        "en": "My [[teammate]] from the basketball club invited me to his wedding.",
+        "ko": "농구 동아리 팀 동료가 자기 결혼식에 저를 초대했어요."
+      },
+      {
+        "en": "The player thanked her [[teammates]] after scoring the winning goal.",
+        "ko": "그 선수는 결승골을 넣은 뒤 팀 동료들에게 고마움을 전했습니다."
+      }
+    ],
+    "distractors": [
+      "상대 선수",
+      "심판",
+      "관중"
+    ]
+  },
+  {
+    "id": "technician",
+    "word": "technician",
+    "pron": "테크니션",
+    "meaning": "기술자",
+    "sentences": [
+      {
+        "en": "A [[technician]] will replace the faulty server disk tomorrow morning.",
+        "ko": "내일 아침 기술자가 고장 난 서버 디스크를 교체합니다."
+      },
+      {
+        "en": "The repair [[technician]] fixed our washing machine in twenty minutes.",
+        "ko": "수리 기사가 20분 만에 세탁기를 고쳤어요."
+      },
+      {
+        "en": "Airport [[technicians]] inspected the engine before the delayed flight departed.",
+        "ko": "지연된 항공편이 뜨기 전에 공항 정비사들이 엔진을 점검했습니다."
+      }
+    ],
+    "distractors": [
+      "회계사",
+      "판매원",
+      "경비원"
+    ]
+  },
+  {
+    "id": "technology",
+    "word": "technology",
+    "pron": "테크놀로지",
+    "meaning": "기술",
+    "sentences": [
+      {
+        "en": "Our team chose a [[technology]] that every developer already knew.",
+        "ko": "우리 팀은 개발자 모두가 이미 아는 기술을 골랐습니다."
+      },
+      {
+        "en": "My grandmother learned to use [[technology]] to video call us every week.",
+        "ko": "할머니는 매주 우리와 영상 통화를 하려고 기술 쓰는 법을 배우셨어요."
+      },
+      {
+        "en": "The city will use new [[technology]] to predict traffic jams.",
+        "ko": "시는 교통 체증을 예측하는 데 새 기술을 쓸 예정입니다."
+      }
+    ],
+    "distractors": [
+      "전통",
+      "예술",
+      "법률"
+    ],
+    "note": "assistive technology는 화면 읽기 프로그램처럼 장애가 있는 사람을 돕는 기술이에요."
+  },
+  {
+    "id": "tell",
+    "word": "tell",
+    "pron": "텔",
+    "meaning": "말하다, 알려 주다",
+    "sentences": [
+      {
+        "en": "This header [[tells]] the browser how long to keep the response.",
+        "ko": "이 헤더는 브라우저에 응답을 얼마나 오래 보관할지 알려 줍니다."
+      },
+      {
+        "en": "Can you [[tell]] me where the nearest pharmacy is?",
+        "ko": "가장 가까운 약국이 어디인지 알려 주실 수 있나요?"
+      },
+      {
+        "en": "Officials [[told]] reporters that the road would reopen on Monday.",
+        "ko": "당국은 기자들에게 도로가 월요일에 다시 열린다고 말했습니다."
+      }
+    ],
+    "distractors": [
+      "베끼다",
+      "기다리다",
+      "줍다"
+    ],
+    "note": "tell은 바로 뒤에 들을 사람이 와요(tell me). say는 내용을 말할 때 써요(say hello). tell A from B는 'A와 B를 구별하다'예요."
+  },
+  {
+    "id": "temperature",
+    "word": "temperature",
+    "pron": "템퍼러처",
+    "meaning": "온도, 기온",
+    "sentences": [
+      {
+        "en": "The sensor sends the room [[temperature]] to the server every minute.",
+        "ko": "센서는 1분마다 방 온도를 서버로 보냅니다."
+      },
+      {
+        "en": "Check the oven [[temperature]] before you put the bread in.",
+        "ko": "빵을 넣기 전에 오븐 온도를 확인하세요."
+      },
+      {
+        "en": "[[Temperatures]] will drop below zero across the north tonight.",
+        "ko": "오늘 밤 북부 전역의 기온이 영하로 떨어집니다."
+      }
+    ],
+    "distractors": [
+      "속도",
+      "무게",
+      "거리"
+    ],
+    "note": "have a temperature는 '열이 나다'라는 뜻이에요."
+  },
+  {
+    "id": "temporarily",
+    "word": "temporarily",
+    "pron": "템퍼레럴리",
+    "meaning": "일시적으로, 잠시",
+    "sentences": [
+      {
+        "en": "The service is [[temporarily]] unavailable while we deploy an update.",
+        "ko": "업데이트를 배포하는 동안 서비스를 잠시 쓸 수 없습니다."
+      },
+      {
+        "en": "I'm [[temporarily]] staying at my sister's place until my lease starts.",
+        "ko": "임대 계약이 시작될 때까지 잠시 언니 집에 지내고 있어요."
+      },
+      {
+        "en": "The museum is [[temporarily]] closed for repairs until next month.",
+        "ko": "박물관은 보수 공사로 다음 달까지 임시 휴관합니다."
+      }
+    ],
+    "distractors": [
+      "영구적으로",
+      "우연히, 뜻밖에",
+      "억지로, 강제로"
+    ]
+  },
+  {
+    "id": "tenant",
+    "word": "tenant",
+    "pron": "테넌트",
+    "meaning": "세입자, 임차인",
+    "sentences": [
+      {
+        "en": "The property app lets each [[tenant]] report repairs from their phone.",
+        "ko": "그 건물 관리 앱으로 세입자마다 휴대폰에서 수리를 요청할 수 있습니다."
+      },
+      {
+        "en": "The landlord fixed the heater after the [[tenant]] complained twice.",
+        "ko": "세입자가 두 번 항의하자 집주인이 난방기를 고쳤어요."
+      },
+      {
+        "en": "New rules will protect [[tenants]] from sudden rent increases.",
+        "ko": "새 규정은 갑작스러운 월세 인상에서 세입자를 보호합니다."
+      }
+    ],
+    "distractors": [
+      "집주인",
+      "건축가",
+      "청소부"
+    ],
+    "note": "SaaS에서 tenant는 한 서비스를 나눠 쓰는 고객 단위(회사, 조직)예요 (multi-tenant)."
+  },
+  {
+    "id": "tennis",
+    "word": "tennis",
+    "pron": "테니스",
+    "meaning": "테니스",
+    "sentences": [
+      {
+        "en": "Our company app lets employees book the [[tennis]] court on the roof.",
+        "ko": "회사 앱으로 직원들은 옥상 테니스장을 예약할 수 있습니다."
+      },
+      {
+        "en": "I play [[tennis]] with my neighbor every Saturday morning.",
+        "ko": "저는 매주 토요일 아침 이웃과 테니스를 쳐요."
+      },
+      {
+        "en": "The [[tennis]] final was delayed by rain for nearly two hours.",
+        "ko": "테니스 결승전이 비 때문에 두 시간 가까이 늦어졌습니다."
+      }
+    ],
+    "distractors": [
+      "수영",
+      "등산",
+      "볼링"
+    ]
+  },
+  {
+    "id": "term",
+    "word": "term",
+    "pron": "텀",
+    "meaning": "조건(약관), 용어",
+    "sentences": [
+      {
+        "en": "Read the [[terms]] of the license before using the library commercially.",
+        "ko": "라이브러리를 상업적으로 쓰기 전에 라이선스 조건을 읽으세요."
+      },
+      {
+        "en": "The doctor explained the medical [[term]] in simple words.",
+        "ko": "의사는 그 의학 용어를 쉬운 말로 설명해 줬어요."
+      },
+      {
+        "en": "The tour guide used the local [[term]] for the dish, then translated it.",
+        "ko": "여행 안내원은 그 음식을 현지 용어로 부른 뒤 뜻을 풀어 줬습니다."
+      }
+    ],
+    "distractors": [
+      "할인 혜택",
+      "고객 후기",
+      "배송비"
+    ],
+    "note": "terms는 계약의 '조건, 약관'이고, term은 '용어, 임기, 학기'로도 써요. in terms of ~는 '~ 면에서'예요."
+  },
+  {
+    "id": "test",
+    "word": "test",
+    "pron": "테스트",
+    "meaning": "테스트, 시험하다",
+    "sentences": [
+      {
+        "en": "Write a [[test]] that fails before you fix the bug.",
+        "ko": "버그를 고치기 전에 실패하는 테스트를 먼저 쓰세요."
+      },
+      {
+        "en": "I have a driving [[test]] next Tuesday and I'm nervous.",
+        "ko": "다음 주 화요일에 운전면허 시험이 있어서 떨려요."
+      },
+      {
+        "en": "Engineers will [[test]] the new trains on the line before it opens.",
+        "ko": "기술자들이 노선 개통 전에 새 열차를 시험 운행합니다."
+      }
+    ],
+    "distractors": [
+      "보상, 상금",
+      "휴가",
+      "축하 행사"
+    ]
+  },
+  {
+    "id": "text",
+    "word": "text",
+    "pron": "텍스트",
+    "meaning": "글, 텍스트",
+    "sentences": [
+      {
+        "en": "The button's [[text]] should describe the action, like 'Save draft'.",
+        "ko": "버튼 글자는 '초안 저장'처럼 동작을 설명해야 합니다."
+      },
+      {
+        "en": "The [[text]] on the old street sign was too faded to read.",
+        "ko": "오래된 도로 표지판의 글자는 너무 바래서 읽을 수 없었어요."
+      },
+      {
+        "en": "The full [[text]] of the agreement was published online on Friday.",
+        "ko": "합의문 전문이 금요일에 온라인에 공개됐습니다."
+      }
+    ],
+    "distractors": [
+      "음성, 소리",
+      "사진",
+      "도표"
+    ],
+    "note": "동사 text는 '문자 메시지를 보내다'예요. alt text는 이미지를 대신하는 설명 글이에요."
+  },
+  {
+    "id": "thank",
+    "word": "thank",
+    "pron": "쌩크",
+    "meaning": "감사하다, 고마워하다",
+    "sentences": [
+      {
+        "en": "We [[thank]] all contributors who reported bugs in this release.",
+        "ko": "이번 릴리스에서 버그를 알려 준 모든 기여자에게 감사드립니다."
+      },
+      {
+        "en": "I called my teacher to [[thank]] her for the recommendation letter.",
+        "ko": "추천서를 써 주신 선생님께 감사 인사를 드리려고 전화했어요."
+      },
+      {
+        "en": "The captain [[thanked]] passengers for their patience during the delay.",
+        "ko": "기장은 지연 중에 기다려 준 승객들에게 감사를 전했습니다."
+      }
+    ],
+    "distractors": [
+      "원망하다",
+      "놀리다",
+      "의심하다"
+    ]
+  },
+  {
+    "id": "then",
+    "word": "then",
+    "pron": "덴",
+    "meaning": "그다음에, 그러면",
+    "sentences": [
+      {
+        "en": "Install the package, [[then]] restart the development server.",
+        "ko": "패키지를 설치한 다음 개발 서버를 다시 시작하세요."
+      },
+      {
+        "en": "If you're busy tonight, [[then]] let's meet tomorrow instead.",
+        "ko": "오늘 밤 바쁘면 그럼 내일 만나요."
+      },
+      {
+        "en": "The road was closed for an hour, and [[then]] traffic slowly returned.",
+        "ko": "도로가 한 시간 동안 막혔다가 그다음에 차량이 천천히 다시 다녔습니다."
+      }
+    ],
+    "distractors": [
+      "미리, 앞서",
+      "아마, 어쩌면",
+      "오히려, 도리어"
+    ],
+    "note": "then은 '그다음에, 그때'이고, than은 비교할 때 쓰는 '~보다'예요."
+  },
+  {
+    "id": "thereby",
+    "word": "thereby",
+    "pron": "데어바이",
+    "meaning": "그렇게 함으로써, 그 결과",
+    "sentences": [
+      {
+        "en": "The cache skips the database, [[thereby]] cutting response time in half.",
+        "ko": "캐시는 데이터베이스를 거치지 않아서 응답 시간을 절반으로 줄입니다."
+      },
+      {
+        "en": "She sold her car, [[thereby]] saving money on insurance and parking.",
+        "ko": "그녀는 차를 팔아서 보험료와 주차비를 아꼈어요."
+      },
+      {
+        "en": "The bank raised interest rates, [[thereby]] making loans more expensive.",
+        "ko": "은행이 금리를 올렸고, 그 결과 대출이 더 비싸졌습니다."
+      }
+    ],
+    "distractors": [
+      "그럼에도 불구하고",
+      "그 전에, 미리",
+      "그와 상관없이"
+    ]
+  },
+  {
+    "id": "thing",
+    "word": "thing",
+    "pron": "씽",
+    "meaning": "것, 일",
+    "sentences": [
+      {
+        "en": "The first [[thing]] to check is whether the server is running.",
+        "ko": "가장 먼저 확인할 것은 서버가 돌고 있는지입니다."
+      },
+      {
+        "en": "I packed everything except one [[thing]]: my phone charger.",
+        "ko": "딱 한 가지 빼고 다 챙겼어요. 휴대폰 충전기요."
+      },
+      {
+        "en": "The hardest [[thing]] for evacuated residents was leaving their pets behind.",
+        "ko": "대피한 주민들에게 가장 힘든 일은 반려동물을 두고 떠나는 것이었습니다."
+      }
+    ],
+    "distractors": [
+      "사람",
+      "장소",
+      "이유"
+    ]
+  },
+  {
+    "id": "though",
+    "word": "though",
+    "pron": "도우",
+    "meaning": "(문장 끝) 그래도, 하지만",
+    "sentences": [
+      {
+        "en": "The fix works; it's a bit slow, [[though]].",
+        "ko": "그 수정은 동작해요. 조금 느리긴 하지만요."
+      },
+      {
+        "en": "I'd love to come to dinner; I might be a little late, [[though]].",
+        "ko": "저녁 모임에 꼭 갈게요. 하지만 조금 늦을 수도 있어요."
+      },
+      {
+        "en": "The hotel was old; the view from our room was amazing, [[though]].",
+        "ko": "호텔은 낡았어요. 그래도 방에서 보이는 경치는 정말 멋졌어요."
+      }
+    ],
+    "distractors": [
+      "그래서, 따라서",
+      "게다가, 또한",
+      "예를 들면"
+    ],
+    "note": "문장 끝 though는 앞 말을 살짝 뒤집는 '그래도, ~지만요'예요. 문장 앞 though는 although와 같은 '~이지만'이에요."
+  },
+  {
+    "id": "threshold",
+    "word": "threshold",
+    "pron": "쓰레숄드",
+    "meaning": "기준값, 한계점",
+    "sentences": [
+      {
+        "en": "An alert fires when CPU usage crosses the ninety percent [[threshold]].",
+        "ko": "CPU 사용량이 90퍼센트 기준값을 넘으면 경고가 울립니다."
+      },
+      {
+        "en": "My [[threshold]] for spicy food is much lower than my husband's.",
+        "ko": "저는 매운 음식을 견디는 한계가 남편보다 훨씬 낮아요."
+      },
+      {
+        "en": "Pollution levels passed the safety [[threshold]] in three cities this week.",
+        "ko": "이번 주 세 도시에서 오염 수치가 안전 기준을 넘었습니다."
+      }
+    ],
+    "distractors": [
+      "예상 비용",
+      "최종 결과",
+      "임시 보관함"
+    ],
+    "note": "원래 뜻은 '문지방, 문턱'이에요. on the threshold of ~는 '막 ~하려는 참에'예요."
+  },
+  {
+    "id": "throttle",
+    "word": "throttle",
+    "pron": "쓰로틀",
+    "meaning": "(속도나 양을) 제한하다",
+    "sentences": [
+      {
+        "en": "The API will [[throttle]] clients that send more than one hundred requests.",
+        "ko": "API는 요청을 100개보다 많이 보내는 클라이언트를 제한합니다."
+      },
+      {
+        "en": "My phone carrier [[throttles]] my data after I use ten gigabytes.",
+        "ko": "통신사가 10기가바이트를 쓰면 데이터 속도를 낮춰요."
+      },
+      {
+        "en": "Some providers were accused of [[throttling]] video streaming during busy hours.",
+        "ko": "일부 업체는 붐비는 시간에 동영상 속도를 낮췄다는 비판을 받았습니다."
+      }
+    ],
+    "distractors": [
+      "복사해 두다",
+      "암호로 감추다",
+      "새로 만들다"
+    ],
+    "note": "throttle은 실행 빈도를 일정 간격 이하로 묶는 것이고, debounce는 입력이 멈춘 뒤 한 번만 실행하는 것이에요."
+  },
+  {
+    "id": "throughput",
+    "word": "throughput",
+    "pron": "쓰루풋",
+    "meaning": "처리량",
+    "sentences": [
+      {
+        "en": "Batching writes increased our database [[throughput]] by forty percent.",
+        "ko": "쓰기를 묶어서 처리하자 데이터베이스 처리량이 40퍼센트 늘었습니다."
+      },
+      {
+        "en": "The new checkout lanes doubled the store's [[throughput]] on busy weekends.",
+        "ko": "새 계산대 덕분에 붐비는 주말에 가게가 처리하는 손님 수가 두 배가 됐어요."
+      },
+      {
+        "en": "The port expects higher container [[throughput]] after the new cranes arrive.",
+        "ko": "항구는 새 크레인이 들어오면 컨테이너 처리량이 늘 것으로 예상합니다."
+      }
+    ],
+    "distractors": [
+      "지연 시간",
+      "저장 용량",
+      "오류 비율"
+    ],
+    "note": "throughput은 단위 시간에 처리하는 양이고, latency는 한 건을 처리하는 데 걸리는 시간이에요."
+  },
+  {
+    "id": "ticket",
+    "word": "ticket",
+    "pron": "티켓",
+    "meaning": "표, 티켓",
+    "sentences": [
+      {
+        "en": "Open a [[ticket]] with the platform team if the deploy keeps failing.",
+        "ko": "배포가 계속 실패하면 플랫폼팀에 티켓을 여세요."
+      },
+      {
+        "en": "I bought two movie [[tickets]] for Friday night.",
+        "ko": "금요일 밤 영화표 두 장을 샀어요."
+      },
+      {
+        "en": "Train [[tickets]] to the coast sold out within an hour.",
+        "ko": "해안으로 가는 기차표가 한 시간 만에 매진됐습니다."
+      }
+    ],
+    "distractors": [
+      "지도",
+      "가방",
+      "명함"
+    ],
+    "note": "업무에서 ticket은 처리할 요청이나 문제를 적은 항목이에요 (Jira 티켓)."
+  },
+  {
+    "id": "tidy",
+    "word": "tidy",
+    "pron": "타이디",
+    "meaning": "깔끔한, 정리하다",
+    "sentences": [
+      {
+        "en": "Run the formatter to keep the code [[tidy]] before you commit.",
+        "ko": "커밋하기 전에 포매터를 돌려 코드를 깔끔하게 유지하세요."
+      },
+      {
+        "en": "I [[tidied]] the living room before my parents arrived.",
+        "ko": "부모님이 오시기 전에 거실을 정리했어요."
+      },
+      {
+        "en": "The small hotel room was [[tidy]] and smelled of fresh flowers.",
+        "ko": "작은 호텔 방은 깔끔했고 싱싱한 꽃 향기가 났습니다."
+      }
+    ],
+    "distractors": [
+      "시끄러운, 요란한",
+      "축축한, 눅눅한",
+      "비싼, 값진"
+    ],
+    "note": "동사로 tidy (up)은 '정리하다, 치우다'예요."
+  },
+  {
+    "id": "time",
+    "word": "time",
+    "pron": "타임",
+    "meaning": "시간, 때",
+    "sentences": [
+      {
+        "en": "Set a [[time]] limit so the job stops after five minutes.",
+        "ko": "작업이 5분 뒤 멈추도록 시간 제한을 두세요."
+      },
+      {
+        "en": "Kids, it's [[time]] to brush your teeth and go to bed.",
+        "ko": "얘들아, 양치하고 잘 시간이야."
+      },
+      {
+        "en": "The ferry schedule lists the departure [[time]] for each island.",
+        "ko": "여객선 시간표에는 섬마다 출발 시간이 나와 있습니다."
+      }
+    ],
+    "distractors": [
+      "장소",
+      "이름",
+      "방향"
+    ],
+    "note": "time은 '번, 회'라는 뜻도 있어요 (three times: 세 번). on time은 '정각에', in time은 '늦지 않게'예요."
+  },
+  {
+    "id": "timeout",
+    "word": "timeout",
+    "pron": "타임아웃",
+    "meaning": "제한 시간 초과, 타임아웃",
+    "sentences": [
+      {
+        "en": "The request fails with a [[timeout]] if the server takes over thirty seconds.",
+        "ko": "서버가 30초를 넘기면 요청은 타임아웃으로 실패합니다."
+      },
+      {
+        "en": "The coach called a [[timeout]] to calm down his young players.",
+        "ko": "감독은 어린 선수들을 진정시키려고 작전 타임을 불렀어요."
+      },
+      {
+        "en": "My bank app logs me out after a short [[timeout]] for security.",
+        "ko": "은행 앱은 보안을 위해 잠깐 쓰지 않으면 로그아웃됩니다."
+      }
+    ],
+    "distractors": [
+      "재시도 횟수",
+      "접속 주소",
+      "저장 공간"
+    ],
+    "note": "JavaScript에서는 setTimeout으로 일정 시간 뒤에 실행하도록 예약한 코드를 timeout이라고도 불러요."
+  },
+  {
+    "id": "timer",
+    "word": "timer",
+    "pron": "타이머",
+    "meaning": "타이머",
+    "sentences": [
+      {
+        "en": "Clear the [[timer]] when the component unmounts to avoid memory leaks.",
+        "ko": "메모리 누수를 막으려면 컴포넌트가 사라질 때 타이머를 정리하세요."
+      },
+      {
+        "en": "Set a [[timer]] for twelve minutes so the eggs don't overcook.",
+        "ko": "달걀이 너무 익지 않게 타이머를 12분에 맞추세요."
+      },
+      {
+        "en": "A large [[timer]] in the city square counted down to the new year.",
+        "ko": "광장의 커다란 타이머가 새해까지 남은 시간을 셌습니다."
+      }
+    ],
+    "distractors": [
+      "온도계",
+      "저울",
+      "계산기"
+    ]
+  },
+  {
+    "id": "timing",
+    "word": "timing",
+    "pron": "타이밍",
+    "meaning": "타이밍, 시기",
+    "sentences": [
+      {
+        "en": "This test depends on [[timing]], so it fails when the machine is busy.",
+        "ko": "이 테스트는 타이밍에 좌우돼서 기기가 바쁘면 실패합니다."
+      },
+      {
+        "en": "Your [[timing]] is perfect; dinner just came out of the oven.",
+        "ko": "때맞춰 왔네요. 저녁이 막 오븐에서 나왔어요."
+      },
+      {
+        "en": "Critics questioned the [[timing]] of the tax increase before the election.",
+        "ko": "비평가들은 선거 직전에 세금을 올리는 시기를 문제 삼았습니다."
+      }
+    ],
+    "distractors": [
+      "비용, 가격",
+      "장소, 위치",
+      "모양, 형태"
+    ]
+  },
+  {
+    "id": "tip",
+    "word": "tip",
+    "pron": "팁",
+    "meaning": "끝, 조언",
+    "sentences": [
+      {
+        "en": "Rebase your branch onto the [[tip]] of main before opening a pull request.",
+        "ko": "PR을 열기 전에 브랜치를 main의 최신 커밋 위로 리베이스하세요."
+      },
+      {
+        "en": "Here's a [[tip]]: soak the beans overnight so they cook faster.",
+        "ko": "팁 하나 드릴게요. 콩을 밤새 불리면 더 빨리 익어요."
+      },
+      {
+        "en": "The hotel receptionist gave us a useful [[tip]] about avoiding the crowds.",
+        "ko": "호텔 접수 직원이 붐비는 인파를 피하는 유용한 조언을 해 줬습니다."
+      }
+    ],
+    "distractors": [
+      "중심, 한가운데",
+      "뿌리, 바닥",
+      "손잡이"
+    ],
+    "note": "Git에서 브랜치의 tip은 그 브랜치의 가장 최근 커밋이에요. 식당에서 tip은 봉사료예요."
+  },
+  {
+    "id": "tire",
+    "word": "tire",
+    "pron": "타이어",
+    "meaning": "타이어",
+    "sentences": [
+      {
+        "en": "The fleet app warns drivers when [[tire]] pressure drops too low.",
+        "ko": "차량 관리 앱은 타이어 공기압이 너무 낮아지면 운전자에게 알립니다."
+      },
+      {
+        "en": "I got a flat [[tire]] on the way to work this morning.",
+        "ko": "오늘 아침 출근길에 타이어가 펑크 났어요."
+      },
+      {
+        "en": "Drivers should switch to winter [[tires]] before the first snowfall.",
+        "ko": "운전자는 첫눈이 오기 전에 겨울용 타이어로 바꿔야 합니다."
+      }
+    ],
+    "distractors": [
+      "운전대",
+      "엔진",
+      "창문"
+    ],
+    "note": "동사 tire는 '지치게 하다'예요. 영국 영어에서는 타이어를 tyre로 써요."
+  },
+  {
+    "id": "tired",
+    "word": "tired",
+    "pron": "타이어드",
+    "meaning": "피곤한, 지친",
+    "sentences": [
+      {
+        "en": "After three hours of debugging, I was too [[tired]] to think clearly.",
+        "ko": "세 시간 동안 디버깅했더니 너무 피곤해서 생각이 잘 안 났어요."
+      },
+      {
+        "en": "The kids were [[tired]] after a long day at the beach.",
+        "ko": "아이들은 바닷가에서 긴 하루를 보내고 지쳤어요."
+      },
+      {
+        "en": "[[Tired]] passengers slept on the airport floor after the cancellation.",
+        "ko": "항공편이 취소되자 지친 승객들이 공항 바닥에서 잤습니다."
+      }
+    ],
+    "distractors": [
+      "배고픈",
+      "신이 난",
+      "화가 난"
+    ],
+    "note": "be tired of ~는 '~에 싫증 나다'라는 뜻이에요."
+  },
+  {
+    "id": "today",
+    "word": "today",
+    "pron": "투데이",
+    "meaning": "오늘",
+    "sentences": [
+      {
+        "en": "We plan to deploy the fix [[today]] after the code review.",
+        "ko": "코드 리뷰를 마친 뒤 오늘 수정 사항을 배포할 계획입니다."
+      },
+      {
+        "en": "I can't meet [[today]], but tomorrow afternoon works for me.",
+        "ko": "오늘은 못 만나지만 내일 오후는 괜찮아요."
+      },
+      {
+        "en": "[[Today]], the city opened its first free electric bus line.",
+        "ko": "오늘 시는 첫 무료 전기 버스 노선을 개통했습니다."
+      }
+    ],
+    "distractors": [
+      "어제",
+      "모레",
+      "지난주"
+    ]
+  },
+  {
+    "id": "tofu",
+    "word": "tofu",
+    "pron": "토푸",
+    "meaning": "두부",
+    "sentences": [
+      {
+        "en": "The menu app labels every dish with [[tofu]] as vegetarian.",
+        "ko": "메뉴 앱은 두부가 들어간 음식을 모두 채식으로 표시합니다."
+      },
+      {
+        "en": "I add soft [[tofu]] to my kimchi stew at the very end.",
+        "ko": "김치찌개에 연두부는 맨 마지막에 넣어요."
+      },
+      {
+        "en": "A small factory in the village still makes [[tofu]] by hand.",
+        "ko": "그 마을의 작은 공장은 아직도 손으로 두부를 만듭니다."
+      }
+    ],
+    "distractors": [
+      "어묵",
+      "치즈",
+      "버섯"
+    ]
+  },
+  {
+    "id": "together",
+    "word": "together",
+    "pron": "투게더",
+    "meaning": "함께, 한꺼번에",
+    "sentences": [
+      {
+        "en": "React renders the three updates [[together]] instead of one at a time.",
+        "ko": "React는 세 업데이트를 하나씩이 아니라 한꺼번에 렌더링합니다."
+      },
+      {
+        "en": "We cooked dinner [[together]] and watched a movie afterward.",
+        "ko": "우리는 함께 저녁을 만들고 나서 영화를 봤어요."
+      },
+      {
+        "en": "Leaders from ten countries worked [[together]] on the new climate plan.",
+        "ko": "10개국 정상이 새 기후 계획을 함께 만들었습니다."
+      }
+    ],
+    "distractors": [
+      "몰래, 숨어서",
+      "가끔, 이따금",
+      "나중에, 뒤에"
+    ]
+  },
+  {
+    "id": "tomorrow",
+    "word": "tomorrow",
+    "pron": "투모로우",
+    "meaning": "내일",
+    "sentences": [
+      {
+        "en": "The maintenance window starts [[tomorrow]] at two in the morning.",
+        "ko": "점검 시간은 내일 새벽 2시에 시작합니다."
+      },
+      {
+        "en": "Can we move our lunch to [[tomorrow]]? Something came up.",
+        "ko": "점심 약속을 내일로 미룰 수 있을까요? 일이 좀 생겼어요."
+      },
+      {
+        "en": "Heavy rain is expected [[tomorrow]] across the southern coast.",
+        "ko": "내일 남해안 전역에 많은 비가 예상됩니다."
+      }
+    ],
+    "distractors": [
+      "어제",
+      "오늘",
+      "지난주"
+    ]
+  }
+]

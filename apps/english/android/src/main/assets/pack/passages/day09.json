@@ -1,0 +1,579 @@
+{
+  "id": "day09-flex-shrink",
+  "day": 9,
+  "kind": "tech",
+  "topic": "CSS flex 항목이 줄어드는 규칙",
+  "title": "Why flex items shrink",
+  "text": "When the items in a flex container need more space than the container has, the browser does not simply let them overflow. Each item has a flex-shrink value, which is 1 by default, so every item is allowed to give up some of its width. The browser takes the missing space from the items, but not in equal parts. An item's share depends on its flex-shrink value multiplied by its flex basis, so a wide item loses more pixels than a narrow one with the same setting.\n\nThere is an implicit limit, however. A flex item starts with min-width: auto, which means it will not shrink below the width of its longest word or its widest child. Developers often assume that a long file name will be cut off with an ellipsis, but the item keeps its minimum size and makes the row overflow its container instead. Setting min-width: 0 on the item overrides that limit and lets the text overflow rules do their job.\n\nIf you want to preserve the size of a particular item, such as an icon or an avatar, give it flex-shrink: 0. The other items will then absorb the whole difference.",
+  "glossary": {
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "absorb": {
+      "meaning": "흡수하다, 떠안다",
+      "pron": "업소브",
+      "word": "absorb"
+    },
+    "allowed": {
+      "meaning": "허용된 (allow의 과거분사)",
+      "pron": "얼라우드",
+      "word": "allow"
+    },
+    "an": {
+      "meaning": "하나의 (모음 소리 앞의 a)",
+      "pron": "언"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "as": {
+      "meaning": "such as: ~ 같은",
+      "pron": "애즈"
+    },
+    "assume": {
+      "meaning": "(사실이라고) 생각하다, 가정하다",
+      "pron": "어숨",
+      "word": "assume"
+    },
+    "auto": {
+      "meaning": "auto: 브라우저가 알아서 정하는 CSS 값",
+      "pron": "오토"
+    },
+    "avatar": {
+      "meaning": "아바타 (사용자 프로필 이미지)",
+      "pron": "애버타",
+      "word": "avatar"
+    },
+    "basis": {
+      "meaning": "flex basis: 줄거나 늘기 전 항목의 기본 크기",
+      "pron": "베이시스",
+      "word": "basis"
+    },
+    "be": {
+      "meaning": "~되다 (원형)",
+      "pron": "비"
+    },
+    "below": {
+      "meaning": "~보다 아래로",
+      "pron": "빌로우"
+    },
+    "browser": {
+      "meaning": "브라우저",
+      "pron": "브라우저",
+      "word": "browser"
+    },
+    "but": {
+      "meaning": "그러나",
+      "pron": "벗"
+    },
+    "by": {
+      "meaning": "by default: 기본으로 / multiplied by: ~을 곱한",
+      "pron": "바이"
+    },
+    "child": {
+      "meaning": "자식 요소",
+      "pron": "차일드",
+      "word": "child"
+    },
+    "container": {
+      "meaning": "컨테이너 (항목을 담는 바깥 요소)",
+      "pron": "컨테이너",
+      "word": "container"
+    },
+    "cut": {
+      "meaning": "cut off: 잘라 내다 (과거분사도 cut)",
+      "pron": "컷",
+      "word": "cut"
+    },
+    "default": {
+      "meaning": "기본값 (by default: 기본으로)",
+      "pron": "디폴트",
+      "word": "default"
+    },
+    "depends": {
+      "meaning": "~에 달려 있다 (depend의 3인칭 단수형)",
+      "pron": "디펜즈",
+      "word": "depend"
+    },
+    "developers": {
+      "meaning": "개발자들",
+      "pron": "디벨로퍼즈",
+      "word": "developer"
+    },
+    "difference": {
+      "meaning": "차이, 모자란 만큼",
+      "pron": "디퍼런스",
+      "word": "difference"
+    },
+    "do": {
+      "meaning": "do their job: 제 할 일을 하다",
+      "pron": "두"
+    },
+    "does": {
+      "meaning": "does not: ~하지 않다 (do의 3인칭 단수형)",
+      "pron": "더즈"
+    },
+    "each": {
+      "meaning": "각각의",
+      "pron": "이치"
+    },
+    "ellipsis": {
+      "meaning": "말줄임표 (...)",
+      "pron": "일립시스",
+      "word": "ellipsis"
+    },
+    "equal": {
+      "meaning": "똑같은, 균등한",
+      "pron": "이퀄",
+      "word": "equal"
+    },
+    "every": {
+      "meaning": "모든",
+      "pron": "에브리"
+    },
+    "file": {
+      "meaning": "파일",
+      "pron": "파일",
+      "word": "file"
+    },
+    "flex": {
+      "meaning": "flex (CSS의 유연한 배치 방식)",
+      "pron": "플렉스"
+    },
+    "from": {
+      "meaning": "~에서",
+      "pron": "프롬"
+    },
+    "give": {
+      "meaning": "주다 / give up: 내주다",
+      "pron": "기브",
+      "word": "give"
+    },
+    "has": {
+      "meaning": "가지다 (have의 3인칭 단수형)",
+      "pron": "해즈"
+    },
+    "however": {
+      "meaning": "하지만, 그런데",
+      "pron": "하우에버",
+      "word": "however"
+    },
+    "icon": {
+      "meaning": "아이콘",
+      "pron": "아이콘",
+      "word": "icon"
+    },
+    "if": {
+      "meaning": "만약 ~라면",
+      "pron": "이프"
+    },
+    "implicit": {
+      "meaning": "드러나 있지 않은, 암묵적인",
+      "pron": "임플리싯",
+      "word": "implicit"
+    },
+    "in": {
+      "meaning": "~ 안의",
+      "pron": "인"
+    },
+    "instead": {
+      "meaning": "그 대신에",
+      "pron": "인스테드",
+      "word": "instead"
+    },
+    "is": {
+      "meaning": "~이다 / ~되다",
+      "pron": "이즈"
+    },
+    "it": {
+      "meaning": "그것 (여기서는 항목)",
+      "pron": "잇"
+    },
+    "item": {
+      "meaning": "항목 (flex 컨테이너 안의 요소)",
+      "pron": "아이템",
+      "word": "item"
+    },
+    "item's": {
+      "meaning": "항목의",
+      "pron": "아이템즈"
+    },
+    "items": {
+      "meaning": "항목들",
+      "pron": "아이템즈",
+      "word": "item"
+    },
+    "its": {
+      "meaning": "그것의",
+      "pron": "잇츠"
+    },
+    "job": {
+      "meaning": "일, 역할",
+      "pron": "잡",
+      "word": "job"
+    },
+    "keeps": {
+      "meaning": "유지하다 (keep의 3인칭 단수형)",
+      "pron": "킵스",
+      "word": "keep"
+    },
+    "let": {
+      "meaning": "~하게 두다 (let A B: A가 B하게 두다)",
+      "pron": "렛",
+      "word": "let"
+    },
+    "lets": {
+      "meaning": "~하게 하다 (let의 3인칭 단수형)",
+      "pron": "렛츠",
+      "word": "let"
+    },
+    "limit": {
+      "meaning": "한계, 제한",
+      "pron": "리밋",
+      "word": "limit"
+    },
+    "long": {
+      "meaning": "긴",
+      "pron": "롱",
+      "word": "long"
+    },
+    "longest": {
+      "meaning": "가장 긴 (long의 최상급)",
+      "pron": "롱기스트",
+      "word": "long"
+    },
+    "loses": {
+      "meaning": "잃다, 줄어들다 (lose의 3인칭 단수형)",
+      "pron": "루지즈",
+      "word": "lose"
+    },
+    "makes": {
+      "meaning": "~하게 만들다 (make의 3인칭 단수형)",
+      "pron": "메이크스",
+      "word": "make"
+    },
+    "means": {
+      "meaning": "뜻하다 (mean의 3인칭 단수형)",
+      "pron": "민즈",
+      "word": "mean"
+    },
+    "min": {
+      "meaning": "min-width의 min (minimum의 줄임)",
+      "pron": "민"
+    },
+    "minimum": {
+      "meaning": "최소의",
+      "pron": "미니멈",
+      "word": "minimum"
+    },
+    "missing": {
+      "meaning": "모자란, 빠진",
+      "pron": "미싱",
+      "word": "missing"
+    },
+    "more": {
+      "meaning": "더 많은",
+      "pron": "모어"
+    },
+    "multiplied": {
+      "meaning": "곱해진 (multiply의 과거분사)",
+      "pron": "멀티플라이드",
+      "word": "multiply"
+    },
+    "name": {
+      "meaning": "이름",
+      "pron": "네임",
+      "word": "name"
+    },
+    "narrow": {
+      "meaning": "좁은",
+      "pron": "내로우",
+      "word": "narrow"
+    },
+    "need": {
+      "meaning": "필요로 하다",
+      "pron": "니드",
+      "word": "need"
+    },
+    "not": {
+      "meaning": "~않다",
+      "pron": "낫"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "off": {
+      "meaning": "cut off: 잘라 내다",
+      "pron": "오프"
+    },
+    "often": {
+      "meaning": "자주, 흔히",
+      "pron": "오픈",
+      "word": "often"
+    },
+    "on": {
+      "meaning": "~에 (적용 대상)",
+      "pron": "온"
+    },
+    "one": {
+      "meaning": "것 (앞의 item을 대신함)",
+      "pron": "원"
+    },
+    "or": {
+      "meaning": "또는",
+      "pron": "오어"
+    },
+    "other": {
+      "meaning": "다른",
+      "pron": "아더"
+    },
+    "overflow": {
+      "meaning": "넘치다 / text overflow: 넘친 글자 처리",
+      "pron": "오버플로우",
+      "word": "overflow"
+    },
+    "overrides": {
+      "meaning": "(설정을) 덮어쓰다, 무시하다 (override의 3인칭 단수형)",
+      "pron": "오버라이즈",
+      "word": "override"
+    },
+    "particular": {
+      "meaning": "특정한",
+      "pron": "파티큘러",
+      "word": "particular"
+    },
+    "parts": {
+      "meaning": "몫, 부분들",
+      "pron": "파츠",
+      "word": "part"
+    },
+    "pixels": {
+      "meaning": "픽셀들",
+      "pron": "픽셀즈",
+      "word": "pixel"
+    },
+    "preserve": {
+      "meaning": "그대로 지키다, 보존하다",
+      "pron": "프리저브",
+      "word": "preserve"
+    },
+    "row": {
+      "meaning": "줄, 행",
+      "pron": "로우",
+      "word": "row"
+    },
+    "rules": {
+      "meaning": "규칙들",
+      "pron": "룰즈",
+      "word": "rule"
+    },
+    "same": {
+      "meaning": "같은",
+      "pron": "세임",
+      "word": "same"
+    },
+    "setting": {
+      "meaning": "설정 (set의 -ing형 명사)",
+      "pron": "세팅",
+      "word": "setting"
+    },
+    "share": {
+      "meaning": "몫",
+      "pron": "셰어",
+      "word": "share"
+    },
+    "shrink": {
+      "meaning": "줄어들다 / flex-shrink: 줄어드는 비율을 정하는 속성",
+      "pron": "슈링크",
+      "word": "shrink"
+    },
+    "simply": {
+      "meaning": "그냥, 단순히",
+      "pron": "심플리",
+      "word": "simply"
+    },
+    "size": {
+      "meaning": "크기",
+      "pron": "사이즈",
+      "word": "size"
+    },
+    "so": {
+      "meaning": "그래서",
+      "pron": "소"
+    },
+    "some": {
+      "meaning": "약간의, 일부의",
+      "pron": "섬"
+    },
+    "space": {
+      "meaning": "공간",
+      "pron": "스페이스",
+      "word": "space"
+    },
+    "starts": {
+      "meaning": "시작하다 (start의 3인칭 단수형)",
+      "pron": "스타츠",
+      "word": "start"
+    },
+    "such": {
+      "meaning": "such as: ~ 같은",
+      "pron": "서치"
+    },
+    "takes": {
+      "meaning": "가져가다, 빼 오다 (take의 3인칭 단수형)",
+      "pron": "테이크스",
+      "word": "take"
+    },
+    "text": {
+      "meaning": "글자, 텍스트",
+      "pron": "텍스트",
+      "word": "text"
+    },
+    "than": {
+      "meaning": "~보다",
+      "pron": "댄"
+    },
+    "that": {
+      "meaning": "~라는 것 / 그 (앞에 말한)",
+      "pron": "댓"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "their": {
+      "meaning": "그것들의",
+      "pron": "데어"
+    },
+    "them": {
+      "meaning": "그것들을",
+      "pron": "뎀"
+    },
+    "then": {
+      "meaning": "그러면, 그때",
+      "pron": "덴",
+      "word": "then"
+    },
+    "there": {
+      "meaning": "there is: ~이 있다",
+      "pron": "데어"
+    },
+    "to": {
+      "meaning": "~에게, ~하기",
+      "pron": "투"
+    },
+    "up": {
+      "meaning": "give up: 내주다",
+      "pron": "업"
+    },
+    "value": {
+      "meaning": "값",
+      "pron": "밸류",
+      "word": "value"
+    },
+    "want": {
+      "meaning": "원하다",
+      "pron": "원트",
+      "word": "want"
+    },
+    "when": {
+      "meaning": "~할 때",
+      "pron": "웬"
+    },
+    "which": {
+      "meaning": "그것은 (앞 명사나 내용을 받아 덧붙임)",
+      "pron": "위치"
+    },
+    "whole": {
+      "meaning": "전체의, 모든",
+      "pron": "홀",
+      "word": "whole"
+    },
+    "wide": {
+      "meaning": "넓은",
+      "pron": "와이드",
+      "word": "wide"
+    },
+    "widest": {
+      "meaning": "가장 넓은 (wide의 최상급)",
+      "pron": "와이디스트",
+      "word": "wide"
+    },
+    "width": {
+      "meaning": "너비",
+      "pron": "위드스",
+      "word": "width"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "with": {
+      "meaning": "~을 가진, ~와 함께",
+      "pron": "위드"
+    },
+    "word": {
+      "meaning": "단어",
+      "pron": "워드",
+      "word": "word"
+    },
+    "you": {
+      "meaning": "당신, 여러분",
+      "pron": "유"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 글이 주로 설명하는 것은?",
+      "choices": [
+        "flex 항목에 아이콘을 넣는 방법",
+        "공간이 모자랄 때 flex 항목이 줄어드는 규칙과 그 한계",
+        "flex 컨테이너가 남는 공간을 항목에 나누는 방법"
+      ],
+      "answer": 1,
+      "evidence": "When the items in a flex container need more space than the container has, the browser does not simply let them overflow.",
+      "explain": "첫 문장이 공간이 모자란 상황을 꺼내고, 이어서 줄어드는 몫, min-width: auto의 한계, flex-shrink: 0을 차례로 설명해요. 남는 공간을 나누는 이야기는 나오지 않아요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "flex-shrink 값이 같은 두 항목 중 더 많이 줄어드는 쪽은?",
+      "choices": [
+        "글자가 더 적은 항목",
+        "HTML에서 먼저 나오는 항목",
+        "flex basis가 더 넓은 항목"
+      ],
+      "answer": 2,
+      "evidence": "so a wide item loses more pixels than a narrow one with the same setting",
+      "explain": "줄어드는 몫은 flex-shrink 값에 flex basis를 곱한 크기로 정해져요. 그래서 설정이 같으면 넓은 항목이 더 많은 픽셀을 내줘요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "긴 파일 이름이 든 항목에 말줄임표가 나오지 않고 줄 전체가 컨테이너 밖으로 넘친다면 먼저 해 볼 일은?",
+      "choices": [
+        "그 항목에 min-width: 0을 준다",
+        "그 항목에 flex-shrink: 0을 준다",
+        "다른 항목의 flex-shrink를 0으로 바꾼다"
+      ],
+      "answer": 0,
+      "evidence": "Setting min-width: 0 on the item overrides that limit and lets the text overflow rules do their job.",
+      "explain": "항목이 줄지 않는 원인은 min-width: auto가 만드는 최소 크기예요. flex-shrink: 0은 반대로 항목이 줄지 않게 고정하는 설정이에요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 받는 것은?",
+      "quote": "A flex item starts with min-width: auto, [[which]] means it will not shrink below the width of its longest word or its widest child.",
+      "choices": [
+        "its longest word",
+        "min-width: auto",
+        "A flex item"
+      ],
+      "answer": 1,
+      "evidence": "A flex item starts with min-width: auto, which means it will not shrink below the width of its longest word or its widest child.",
+      "explain": "which는 바로 앞의 min-width: auto를 받아 그 값이 무슨 뜻인지 덧붙여요. 줄지 않는 주체는 뒤에 나오는 it, 곧 항목이에요."
+    }
+  ]
+}

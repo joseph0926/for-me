@@ -1,0 +1,633 @@
+{
+  "id": "day12-park-renovation",
+  "day": 12,
+  "kind": "daily",
+  "topic": "동네 공원 리모델링 소식",
+  "title": "Willow Park gets a new look",
+  "text": "After two years of planning, the renovation of Willow Park will begin on April 6. The city council approved the design last month, following three public meetings at which residents shared what they wanted from the space.\n\nThe biggest change will be at the north end, where the old tennis courts will be replaced by a playground for children and shaded benches for parents. The walking path around the pond will be widened and resurfaced, which should make it easier to use for people with strollers or wheelchairs. A small community garden is also planned near the east gate.\n\nDuring construction, the north half of the park will be temporarily closed, but the pond and the dog run will stay open. The work is expected to take about five months, so the new playground should be ready in early September.\n\nThe parks department is looking for volunteers to help plant trees along the path once the work is finished. Anyone interested can sign up at the community center on Elm Street or call Grace Kim at the center's front desk.",
+  "glossary": {
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "about": {
+      "meaning": "약, 대략",
+      "pron": "어바웃",
+      "word": "about"
+    },
+    "after": {
+      "meaning": "~ 뒤에",
+      "pron": "애프터"
+    },
+    "along": {
+      "meaning": "~을 따라",
+      "pron": "얼롱"
+    },
+    "also": {
+      "meaning": "또한",
+      "pron": "올소",
+      "word": "also"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "anyone": {
+      "meaning": "누구든지",
+      "pron": "애니원"
+    },
+    "approved": {
+      "meaning": "승인했다 (approve의 과거형)",
+      "pron": "어프루브드",
+      "word": "approve"
+    },
+    "april": {
+      "meaning": "4월",
+      "pron": "에이프릴"
+    },
+    "around": {
+      "meaning": "~ 둘레의",
+      "pron": "어라운드"
+    },
+    "at": {
+      "meaning": "~에서 (장소) / at which: 그 회의에서",
+      "pron": "앳"
+    },
+    "be": {
+      "meaning": "~되다 (원형)",
+      "pron": "비"
+    },
+    "begin": {
+      "meaning": "시작하다",
+      "pron": "비긴",
+      "word": "begin"
+    },
+    "benches": {
+      "meaning": "벤치들 (bench의 복수형)",
+      "pron": "벤치즈",
+      "word": "bench"
+    },
+    "biggest": {
+      "meaning": "가장 큰 (big의 최상급)",
+      "pron": "비기스트",
+      "word": "big"
+    },
+    "but": {
+      "meaning": "그러나",
+      "pron": "벗"
+    },
+    "by": {
+      "meaning": "~에 의해",
+      "pron": "바이"
+    },
+    "call": {
+      "meaning": "전화하다",
+      "pron": "콜",
+      "word": "call"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "center": {
+      "meaning": "센터, 회관",
+      "pron": "센터",
+      "word": "center"
+    },
+    "center's": {
+      "meaning": "센터의",
+      "pron": "센터즈"
+    },
+    "change": {
+      "meaning": "변화",
+      "pron": "체인지",
+      "word": "change"
+    },
+    "children": {
+      "meaning": "아이들 (child의 복수형)",
+      "pron": "칠드런",
+      "word": "child"
+    },
+    "city": {
+      "meaning": "시, 도시",
+      "pron": "시티",
+      "word": "city"
+    },
+    "closed": {
+      "meaning": "닫힌 (close의 과거분사)",
+      "pron": "클로즈드",
+      "word": "close"
+    },
+    "community": {
+      "meaning": "지역 사회, 동네 (community center: 주민센터)",
+      "pron": "커뮤니티",
+      "word": "community"
+    },
+    "construction": {
+      "meaning": "공사",
+      "pron": "컨스트럭션",
+      "word": "construction"
+    },
+    "council": {
+      "meaning": "의회 (city council: 시의회)",
+      "pron": "카운슬",
+      "word": "council"
+    },
+    "courts": {
+      "meaning": "코트들 (court의 복수형, 테니스장)",
+      "pron": "코츠",
+      "word": "court"
+    },
+    "department": {
+      "meaning": "부서 (parks department: 공원 관리과)",
+      "pron": "디파트먼트",
+      "word": "department"
+    },
+    "design": {
+      "meaning": "설계안",
+      "pron": "디자인",
+      "word": "design"
+    },
+    "desk": {
+      "meaning": "front desk: 접수처",
+      "pron": "데스크",
+      "word": "desk"
+    },
+    "dog": {
+      "meaning": "개",
+      "pron": "도그",
+      "word": "dog"
+    },
+    "during": {
+      "meaning": "~ 동안",
+      "pron": "듀어링"
+    },
+    "early": {
+      "meaning": "초의, 이른 (early September: 9월 초)",
+      "pron": "얼리",
+      "word": "early"
+    },
+    "easier": {
+      "meaning": "더 쉬운 (easy의 비교급)",
+      "pron": "이지어",
+      "word": "easy"
+    },
+    "east": {
+      "meaning": "동쪽의",
+      "pron": "이스트",
+      "word": "east"
+    },
+    "elm": {
+      "meaning": "Elm Street: 거리 이름의 일부",
+      "pron": "엘름"
+    },
+    "end": {
+      "meaning": "끝 부분",
+      "pron": "엔드",
+      "word": "end"
+    },
+    "expected": {
+      "meaning": "예상되는 (expect의 과거분사)",
+      "pron": "익스펙티드",
+      "word": "expect"
+    },
+    "finished": {
+      "meaning": "끝난 (finish의 과거분사)",
+      "pron": "피니시트",
+      "word": "finish"
+    },
+    "five": {
+      "meaning": "5, 다섯",
+      "pron": "파이브"
+    },
+    "following": {
+      "meaning": "~에 이어, ~ 뒤에 (follow의 -ing형, 전치사처럼 쓰임)",
+      "pron": "팔로잉",
+      "word": "follow"
+    },
+    "for": {
+      "meaning": "~을 위한",
+      "pron": "포"
+    },
+    "from": {
+      "meaning": "~에서, ~에게서",
+      "pron": "프롬"
+    },
+    "front": {
+      "meaning": "front desk: 접수처",
+      "pron": "프런트",
+      "word": "front"
+    },
+    "garden": {
+      "meaning": "정원, 텃밭",
+      "pron": "가든",
+      "word": "garden"
+    },
+    "gate": {
+      "meaning": "문, 출입구",
+      "pron": "게이트",
+      "word": "gate"
+    },
+    "grace": {
+      "meaning": "그레이스 (사람 이름)",
+      "pron": "그레이스"
+    },
+    "half": {
+      "meaning": "절반",
+      "pron": "하프",
+      "word": "half"
+    },
+    "help": {
+      "meaning": "돕다",
+      "pron": "헬프",
+      "word": "help"
+    },
+    "in": {
+      "meaning": "~에 / ~에서",
+      "pron": "인"
+    },
+    "interested": {
+      "meaning": "관심 있는",
+      "pron": "인터레스티드",
+      "word": "interested"
+    },
+    "is": {
+      "meaning": "~이다 / ~되다",
+      "pron": "이즈"
+    },
+    "it": {
+      "meaning": "그것 (여기서는 산책로)",
+      "pron": "잇"
+    },
+    "kim": {
+      "meaning": "김 (사람 성)",
+      "pron": "킴"
+    },
+    "last": {
+      "meaning": "지난",
+      "pron": "래스트",
+      "word": "last"
+    },
+    "looking": {
+      "meaning": "look for: 찾다 (look의 -ing형)",
+      "pron": "루킹",
+      "word": "look"
+    },
+    "make": {
+      "meaning": "~하게 만들다",
+      "pron": "메이크",
+      "word": "make"
+    },
+    "meetings": {
+      "meaning": "회의들 (meeting의 복수형)",
+      "pron": "미팅즈",
+      "word": "meeting"
+    },
+    "month": {
+      "meaning": "달",
+      "pron": "먼스",
+      "word": "month"
+    },
+    "months": {
+      "meaning": "달 (month의 복수형)",
+      "pron": "먼스",
+      "word": "month"
+    },
+    "near": {
+      "meaning": "~ 근처에",
+      "pron": "니어"
+    },
+    "new": {
+      "meaning": "새로운",
+      "pron": "뉴",
+      "word": "new"
+    },
+    "north": {
+      "meaning": "북쪽의",
+      "pron": "노스",
+      "word": "north"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "old": {
+      "meaning": "오래된, 예전의",
+      "pron": "올드",
+      "word": "old"
+    },
+    "on": {
+      "meaning": "~에 (날짜, 거리)",
+      "pron": "온"
+    },
+    "once": {
+      "meaning": "~하면, ~하고 나면",
+      "pron": "원스"
+    },
+    "open": {
+      "meaning": "열린",
+      "pron": "오픈",
+      "word": "open"
+    },
+    "or": {
+      "meaning": "또는",
+      "pron": "오어"
+    },
+    "parents": {
+      "meaning": "부모들 (parent의 복수형)",
+      "pron": "페어런츠",
+      "word": "parent"
+    },
+    "park": {
+      "meaning": "공원",
+      "pron": "파크",
+      "word": "park"
+    },
+    "parks": {
+      "meaning": "공원들 (parks department: 공원 관리과)",
+      "pron": "파크스",
+      "word": "park"
+    },
+    "path": {
+      "meaning": "길, 산책로",
+      "pron": "패스",
+      "word": "path"
+    },
+    "people": {
+      "meaning": "사람들",
+      "pron": "피플",
+      "word": "people"
+    },
+    "planned": {
+      "meaning": "계획된 (plan의 과거분사)",
+      "pron": "플랜드",
+      "word": "plan"
+    },
+    "planning": {
+      "meaning": "계획 (plan의 -ing형)",
+      "pron": "플래닝",
+      "word": "plan"
+    },
+    "plant": {
+      "meaning": "심다",
+      "pron": "플랜트",
+      "word": "plant"
+    },
+    "playground": {
+      "meaning": "놀이터",
+      "pron": "플레이그라운드",
+      "word": "playground"
+    },
+    "pond": {
+      "meaning": "연못",
+      "pron": "폰드",
+      "word": "pond"
+    },
+    "public": {
+      "meaning": "공개의, 주민 대상의",
+      "pron": "퍼블릭",
+      "word": "public"
+    },
+    "ready": {
+      "meaning": "준비된",
+      "pron": "레디",
+      "word": "ready"
+    },
+    "renovation": {
+      "meaning": "리모델링, 보수 공사",
+      "pron": "레너베이션",
+      "word": "renovation"
+    },
+    "replaced": {
+      "meaning": "바뀐, 대체된 (replace의 과거분사)",
+      "pron": "리플레이스트",
+      "word": "replace"
+    },
+    "residents": {
+      "meaning": "주민들 (resident의 복수형)",
+      "pron": "레지던츠",
+      "word": "resident"
+    },
+    "resurfaced": {
+      "meaning": "표면이 새로 포장된 (resurface의 과거분사)",
+      "pron": "리서피스트",
+      "word": "resurface"
+    },
+    "run": {
+      "meaning": "dog run: 개 놀이터",
+      "pron": "런",
+      "word": "run"
+    },
+    "september": {
+      "meaning": "9월",
+      "pron": "셉템버"
+    },
+    "shaded": {
+      "meaning": "그늘진",
+      "pron": "셰이디드",
+      "word": "shaded"
+    },
+    "shared": {
+      "meaning": "나눴다, 말했다 (share의 과거형)",
+      "pron": "셰어드",
+      "word": "share"
+    },
+    "should": {
+      "meaning": "~할 것이다 (예상)",
+      "pron": "슈드"
+    },
+    "sign": {
+      "meaning": "sign up: 신청하다, 등록하다",
+      "pron": "사인",
+      "word": "sign"
+    },
+    "small": {
+      "meaning": "작은",
+      "pron": "스몰",
+      "word": "small"
+    },
+    "so": {
+      "meaning": "그래서",
+      "pron": "소"
+    },
+    "space": {
+      "meaning": "공간",
+      "pron": "스페이스",
+      "word": "space"
+    },
+    "stay": {
+      "meaning": "그대로 ~이다, 머무르다",
+      "pron": "스테이",
+      "word": "stay"
+    },
+    "street": {
+      "meaning": "거리",
+      "pron": "스트리트",
+      "word": "street"
+    },
+    "strollers": {
+      "meaning": "유모차들 (stroller의 복수형)",
+      "pron": "스트롤러즈",
+      "word": "stroller"
+    },
+    "take": {
+      "meaning": "(시간이) 걸리다",
+      "pron": "테이크",
+      "word": "take"
+    },
+    "temporarily": {
+      "meaning": "일시적으로, 잠시",
+      "pron": "템퍼레럴리",
+      "word": "temporarily"
+    },
+    "tennis": {
+      "meaning": "테니스",
+      "pron": "테니스",
+      "word": "tennis"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "they": {
+      "meaning": "그들 (여기서는 주민들)",
+      "pron": "데이"
+    },
+    "three": {
+      "meaning": "3, 셋",
+      "pron": "스리"
+    },
+    "to": {
+      "meaning": "~하기 위해, ~하기에",
+      "pron": "투"
+    },
+    "trees": {
+      "meaning": "나무들 (tree의 복수형)",
+      "pron": "트리즈",
+      "word": "tree"
+    },
+    "two": {
+      "meaning": "2, 둘",
+      "pron": "투"
+    },
+    "up": {
+      "meaning": "sign up: 신청하다",
+      "pron": "업"
+    },
+    "use": {
+      "meaning": "이용하다",
+      "pron": "유즈",
+      "word": "use"
+    },
+    "volunteers": {
+      "meaning": "자원봉사자들 (volunteer의 복수형)",
+      "pron": "발런티어즈",
+      "word": "volunteer"
+    },
+    "walking": {
+      "meaning": "걷기용의, 산책 (walk의 -ing형)",
+      "pron": "워킹",
+      "word": "walk"
+    },
+    "wanted": {
+      "meaning": "원했다 (want의 과거형)",
+      "pron": "원티드",
+      "word": "want"
+    },
+    "what": {
+      "meaning": "~하는 것",
+      "pron": "왓"
+    },
+    "wheelchairs": {
+      "meaning": "휠체어들 (wheelchair의 복수형)",
+      "pron": "휠체어즈",
+      "word": "wheelchair"
+    },
+    "where": {
+      "meaning": "그곳에서 (앞 장소를 받음)",
+      "pron": "웨어"
+    },
+    "which": {
+      "meaning": "at which: 그 회의에서 / 그것은 (앞 절 전체를 받음)",
+      "pron": "위치"
+    },
+    "widened": {
+      "meaning": "넓혀진 (widen의 과거분사)",
+      "pron": "와이든드",
+      "word": "widen"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "willow": {
+      "meaning": "윌로 (공원 이름의 일부)",
+      "pron": "윌로"
+    },
+    "with": {
+      "meaning": "~을 가진, ~을 끄는",
+      "pron": "위드"
+    },
+    "work": {
+      "meaning": "공사, 작업",
+      "pron": "워크",
+      "word": "work"
+    },
+    "years": {
+      "meaning": "해, 년 (year의 복수형)",
+      "pron": "이어즈",
+      "word": "year"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 기사가 주로 전하는 것은?",
+      "choices": [
+        "공원 테니스장의 새 이용 규칙",
+        "Willow Park 리모델링 계획과 공사 기간의 이용 안내",
+        "시의회 공청회에서 나온 주민 불만"
+      ],
+      "answer": 1,
+      "evidence": "the renovation of Willow Park will begin on April 6",
+      "explain": "글은 공사 시작일, 바뀌는 시설, 공사 중 닫는 곳과 여는 곳, 자원봉사 모집을 차례로 알려요. 테니스장은 없어지는 시설이고 주민 불만은 나오지 않아요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "옛 테니스장 자리에 들어설 것은?",
+      "choices": [
+        "공동체 텃밭",
+        "강아지 놀이터",
+        "어린이 놀이터와 그늘진 벤치"
+      ],
+      "answer": 2,
+      "evidence": "where the old tennis courts will be replaced by a playground for children and shaded benches for parents",
+      "explain": "replaced by는 '~로 바뀐다'예요. 텃밭은 동쪽 문 근처에 생기고, 강아지 놀이터는 원래 있던 곳이 계속 열려요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "7월에 아이와 공원 북쪽 놀이터에 가려는 주민은?",
+      "choices": [
+        "아직 공사 중이라 이용할 수 없다",
+        "새 놀이터를 이용할 수 있다",
+        "주민센터에 신청하면 들어갈 수 있다"
+      ],
+      "answer": 0,
+      "evidence": "The work is expected to take about five months, so the new playground should be ready in early September.",
+      "explain": "공사는 4월 6일에 시작해 다섯 달쯤 걸리고 놀이터는 9월 초에 준비돼요. 그동안 공원 북쪽 절반은 닫혀 있어요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 받는 것은?",
+      "quote": "The walking path around the pond will be widened and resurfaced, [[which]] should make it easier to use for people with strollers or wheelchairs.",
+      "choices": [
+        "the pond",
+        "산책로를 넓히고 새로 포장하는 일",
+        "people with strollers"
+      ],
+      "answer": 1,
+      "evidence": "which should make it easier to use for people with strollers or wheelchairs",
+      "explain": "쉼표 뒤의 which는 앞 절 전체를 받을 수 있어요. 유모차와 휠체어로 다니기 쉬워지는 건 연못 때문이 아니라 길을 넓히고 다시 포장하기 때문이에요."
+    }
+  ]
+}

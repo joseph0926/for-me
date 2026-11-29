@@ -1,0 +1,627 @@
+{
+  "id": "day14-office-move",
+  "day": 14,
+  "kind": "daily",
+  "topic": "회사 사무실 이전 공지",
+  "title": "Our office is moving to Marlow Street",
+  "text": "Dear team,\n\nAs many of you have heard, we will relocate to our new office at 48 Marlow Street on Monday, March 9. The current building has served us well, but we have run out of meeting rooms, and the new floor gives us twice the space along with a kitchen that everyone can use.\n\nMoving day itself is Friday, March 6. Please pack your desk into the labeled boxes, which will be delivered on Wednesday, and leave them by your chair before you go home on Thursday. Movers will handle all furniture and monitors, so do not try to carry them yourself. The office will be closed on Friday, and everyone should work from home that day.\n\nThe new building is a five-minute walk from Dunmore Station, so most of you should find your commute a little shorter. Parking, however, is limited, and the twelve spaces in the basement will be shared through a weekly sign-up sheet.\n\nWe apologize for any inconvenience during the move and appreciate your patience. If you have questions, please contact Erin Talbot at the front desk before Wednesday.\n\nBest regards,\nErin Talbot, Office Manager",
+  "glossary": {
+    "dear": {
+      "meaning": "~에게 (편지 첫머리의 인사)",
+      "pron": "디어",
+      "word": "dear"
+    },
+    "team": {
+      "meaning": "팀, 동료들",
+      "pron": "팀",
+      "word": "team"
+    },
+    "as": {
+      "meaning": "~듯이, ~처럼",
+      "pron": "애즈"
+    },
+    "many": {
+      "meaning": "많은 사람",
+      "pron": "메니"
+    },
+    "of": {
+      "meaning": "~ 중의, ~의",
+      "pron": "오브"
+    },
+    "you": {
+      "meaning": "여러분",
+      "pron": "유"
+    },
+    "have": {
+      "meaning": "have + 과거분사: ~했다 (완료) / 가지다",
+      "pron": "해브"
+    },
+    "heard": {
+      "meaning": "들었다 (hear의 과거분사)",
+      "pron": "허드",
+      "word": "hear"
+    },
+    "we": {
+      "meaning": "우리",
+      "pron": "위"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "relocate": {
+      "meaning": "이전하다, 옮기다",
+      "pron": "릴로케이트",
+      "word": "relocate"
+    },
+    "to": {
+      "meaning": "~로, ~하기 위해",
+      "pron": "투"
+    },
+    "our": {
+      "meaning": "우리의",
+      "pron": "아워"
+    },
+    "new": {
+      "meaning": "새로운",
+      "pron": "뉴",
+      "word": "new"
+    },
+    "office": {
+      "meaning": "사무실",
+      "pron": "오피스",
+      "word": "office"
+    },
+    "at": {
+      "meaning": "~에",
+      "pron": "앳"
+    },
+    "marlow": {
+      "meaning": "Marlow (거리 이름)",
+      "pron": "말로"
+    },
+    "street": {
+      "meaning": "거리, ~가",
+      "pron": "스트리트",
+      "word": "street"
+    },
+    "on": {
+      "meaning": "~에 (날짜와 요일 앞)",
+      "pron": "온"
+    },
+    "monday": {
+      "meaning": "월요일",
+      "pron": "먼데이"
+    },
+    "march": {
+      "meaning": "3월",
+      "pron": "마치"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "current": {
+      "meaning": "지금의, 현재의",
+      "pron": "커런트",
+      "word": "current"
+    },
+    "building": {
+      "meaning": "건물",
+      "pron": "빌딩",
+      "word": "building"
+    },
+    "has": {
+      "meaning": "has + 과거분사: ~해 왔다 (완료)",
+      "pron": "해즈"
+    },
+    "served": {
+      "meaning": "도움이 되다, 쓰이다 (serve의 과거분사)",
+      "pron": "서브드",
+      "word": "serve"
+    },
+    "us": {
+      "meaning": "우리를, 우리에게",
+      "pron": "어스"
+    },
+    "well": {
+      "meaning": "잘",
+      "pron": "웰",
+      "word": "well"
+    },
+    "but": {
+      "meaning": "하지만",
+      "pron": "벗"
+    },
+    "run": {
+      "meaning": "run out of: ~이 다 떨어지다 (run의 과거분사)",
+      "pron": "런",
+      "word": "run"
+    },
+    "out": {
+      "meaning": "run out of의 일부 (다 떨어져)",
+      "pron": "아웃"
+    },
+    "meeting": {
+      "meaning": "회의",
+      "pron": "미팅",
+      "word": "meeting"
+    },
+    "rooms": {
+      "meaning": "방들",
+      "pron": "룸즈",
+      "word": "room"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "floor": {
+      "meaning": "층",
+      "pron": "플로어",
+      "word": "floor"
+    },
+    "gives": {
+      "meaning": "주다 (give의 3인칭 단수형)",
+      "pron": "기브즈",
+      "word": "give"
+    },
+    "twice": {
+      "meaning": "두 배",
+      "pron": "트와이스",
+      "word": "twice"
+    },
+    "space": {
+      "meaning": "공간",
+      "pron": "스페이스",
+      "word": "space"
+    },
+    "along": {
+      "meaning": "along with: ~와 함께",
+      "pron": "얼롱"
+    },
+    "with": {
+      "meaning": "~와",
+      "pron": "위드"
+    },
+    "a": {
+      "meaning": "하나의 / a little: 조금",
+      "pron": "어"
+    },
+    "kitchen": {
+      "meaning": "부엌, 탕비실",
+      "pron": "키친",
+      "word": "kitchen"
+    },
+    "that": {
+      "meaning": "~하는 (앞 명사를 꾸미는 말) / 그 (that day)",
+      "pron": "댓"
+    },
+    "everyone": {
+      "meaning": "모든 사람",
+      "pron": "에브리원"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "use": {
+      "meaning": "쓰다",
+      "pron": "유즈",
+      "word": "use"
+    },
+    "moving": {
+      "meaning": "이사하는 (move의 -ing형)",
+      "pron": "무빙",
+      "word": "move"
+    },
+    "day": {
+      "meaning": "날",
+      "pron": "데이",
+      "word": "day"
+    },
+    "itself": {
+      "meaning": "그 자체 (여기서는 이사 당일)",
+      "pron": "잇셀프"
+    },
+    "is": {
+      "meaning": "~이다",
+      "pron": "이즈"
+    },
+    "friday": {
+      "meaning": "금요일",
+      "pron": "프라이데이"
+    },
+    "please": {
+      "meaning": "~해 주세요",
+      "pron": "플리즈"
+    },
+    "pack": {
+      "meaning": "짐을 싸다",
+      "pron": "팩",
+      "word": "pack"
+    },
+    "your": {
+      "meaning": "여러분의",
+      "pron": "유어"
+    },
+    "desk": {
+      "meaning": "책상 / front desk: 안내 데스크",
+      "pron": "데스크",
+      "word": "desk"
+    },
+    "into": {
+      "meaning": "~ 안으로",
+      "pron": "인투"
+    },
+    "labeled": {
+      "meaning": "이름표가 붙은 (label의 과거분사)",
+      "pron": "레이블드",
+      "word": "label"
+    },
+    "boxes": {
+      "meaning": "상자들",
+      "pron": "박시즈",
+      "word": "box"
+    },
+    "which": {
+      "meaning": "그리고 그것은 (앞 명사를 덧붙여 설명)",
+      "pron": "위치"
+    },
+    "be": {
+      "meaning": "~되다",
+      "pron": "비"
+    },
+    "delivered": {
+      "meaning": "배달된 (deliver의 과거분사)",
+      "pron": "딜리버드",
+      "word": "deliver"
+    },
+    "wednesday": {
+      "meaning": "수요일",
+      "pron": "웬즈데이"
+    },
+    "leave": {
+      "meaning": "두고 가다",
+      "pron": "리브",
+      "word": "leave"
+    },
+    "them": {
+      "meaning": "그것들을",
+      "pron": "뎀"
+    },
+    "by": {
+      "meaning": "~ 옆에",
+      "pron": "바이"
+    },
+    "chair": {
+      "meaning": "의자",
+      "pron": "체어",
+      "word": "chair"
+    },
+    "before": {
+      "meaning": "~하기 전에 / ~ 전까지",
+      "pron": "비포"
+    },
+    "go": {
+      "meaning": "가다",
+      "pron": "고",
+      "word": "go"
+    },
+    "home": {
+      "meaning": "집에 / 집",
+      "pron": "홈",
+      "word": "home"
+    },
+    "thursday": {
+      "meaning": "목요일",
+      "pron": "써즈데이"
+    },
+    "movers": {
+      "meaning": "이삿짐 업체 직원들",
+      "pron": "무버즈",
+      "word": "mover"
+    },
+    "handle": {
+      "meaning": "처리하다, 다루다",
+      "pron": "핸들",
+      "word": "handle"
+    },
+    "all": {
+      "meaning": "모든",
+      "pron": "올"
+    },
+    "furniture": {
+      "meaning": "가구",
+      "pron": "퍼니처",
+      "word": "furniture"
+    },
+    "monitors": {
+      "meaning": "모니터들",
+      "pron": "모니터즈",
+      "word": "monitor"
+    },
+    "so": {
+      "meaning": "그러니, 그래서",
+      "pron": "소"
+    },
+    "do": {
+      "meaning": "do not: ~하지 마세요",
+      "pron": "두"
+    },
+    "not": {
+      "meaning": "~않다",
+      "pron": "낫"
+    },
+    "try": {
+      "meaning": "~하려고 하다",
+      "pron": "트라이",
+      "word": "try"
+    },
+    "carry": {
+      "meaning": "나르다, 옮기다",
+      "pron": "캐리",
+      "word": "carry"
+    },
+    "yourself": {
+      "meaning": "직접, 스스로",
+      "pron": "유어셀프"
+    },
+    "closed": {
+      "meaning": "닫힌, 문을 닫은 (close의 과거분사)",
+      "pron": "클로즈드",
+      "word": "close"
+    },
+    "should": {
+      "meaning": "~해야 한다",
+      "pron": "슈드"
+    },
+    "work": {
+      "meaning": "일하다",
+      "pron": "워크",
+      "word": "work"
+    },
+    "from": {
+      "meaning": "~에서",
+      "pron": "프롬"
+    },
+    "five": {
+      "meaning": "다섯",
+      "pron": "파이브"
+    },
+    "minute": {
+      "meaning": "분",
+      "pron": "미닛",
+      "word": "minute"
+    },
+    "walk": {
+      "meaning": "걷기, 걸어가는 거리",
+      "pron": "워크",
+      "word": "walk"
+    },
+    "dunmore": {
+      "meaning": "Dunmore (역 이름)",
+      "pron": "던모어"
+    },
+    "station": {
+      "meaning": "역",
+      "pron": "스테이션",
+      "word": "station"
+    },
+    "most": {
+      "meaning": "대부분",
+      "pron": "모스트"
+    },
+    "find": {
+      "meaning": "~라고 느끼다, 알게 되다",
+      "pron": "파인드",
+      "word": "find"
+    },
+    "commute": {
+      "meaning": "출퇴근, 통근길",
+      "pron": "커뮤트",
+      "word": "commute"
+    },
+    "little": {
+      "meaning": "a little: 조금",
+      "pron": "리틀",
+      "word": "little"
+    },
+    "shorter": {
+      "meaning": "더 짧은 (short의 비교급)",
+      "pron": "쇼터",
+      "word": "short"
+    },
+    "parking": {
+      "meaning": "주차, 주차 공간",
+      "pron": "파킹",
+      "word": "parking"
+    },
+    "however": {
+      "meaning": "하지만, 그러나",
+      "pron": "하우에버",
+      "word": "however"
+    },
+    "limited": {
+      "meaning": "한정된, 부족한",
+      "pron": "리미티드",
+      "word": "limited"
+    },
+    "twelve": {
+      "meaning": "열둘",
+      "pron": "트웰브"
+    },
+    "spaces": {
+      "meaning": "(주차) 자리들",
+      "pron": "스페이시즈",
+      "word": "space"
+    },
+    "in": {
+      "meaning": "~ 안에",
+      "pron": "인"
+    },
+    "basement": {
+      "meaning": "지하층",
+      "pron": "베이스먼트",
+      "word": "basement"
+    },
+    "shared": {
+      "meaning": "함께 쓰이는, 나눠 쓰는 (share의 과거분사)",
+      "pron": "셰어드",
+      "word": "share"
+    },
+    "through": {
+      "meaning": "~을 통해",
+      "pron": "스루"
+    },
+    "weekly": {
+      "meaning": "주마다 하는, 주간의",
+      "pron": "위클리",
+      "word": "weekly"
+    },
+    "sign": {
+      "meaning": "sign up: 신청하다, 이름을 올리다",
+      "pron": "사인",
+      "word": "sign"
+    },
+    "up": {
+      "meaning": "sign up의 일부",
+      "pron": "업"
+    },
+    "sheet": {
+      "meaning": "표, 종이",
+      "pron": "시트",
+      "word": "sheet"
+    },
+    "apologize": {
+      "meaning": "사과하다",
+      "pron": "어팔러자이즈",
+      "word": "apologize"
+    },
+    "for": {
+      "meaning": "~에 대해",
+      "pron": "포"
+    },
+    "any": {
+      "meaning": "어떤 ~이든",
+      "pron": "애니"
+    },
+    "inconvenience": {
+      "meaning": "불편",
+      "pron": "인컨비니언스",
+      "word": "inconvenience"
+    },
+    "during": {
+      "meaning": "~ 동안",
+      "pron": "듀어링"
+    },
+    "move": {
+      "meaning": "이사, 이전",
+      "pron": "무브",
+      "word": "move"
+    },
+    "appreciate": {
+      "meaning": "고맙게 여기다",
+      "pron": "어프리시에이트",
+      "word": "appreciate"
+    },
+    "patience": {
+      "meaning": "인내, 참아 줌",
+      "pron": "페이션스",
+      "word": "patience"
+    },
+    "if": {
+      "meaning": "만약 ~라면",
+      "pron": "이프"
+    },
+    "questions": {
+      "meaning": "질문들",
+      "pron": "퀘스천즈",
+      "word": "question"
+    },
+    "contact": {
+      "meaning": "연락하다",
+      "pron": "칸택트",
+      "word": "contact"
+    },
+    "erin": {
+      "meaning": "Erin (사람 이름)",
+      "pron": "에린"
+    },
+    "talbot": {
+      "meaning": "Talbot (성)",
+      "pron": "탤벗"
+    },
+    "front": {
+      "meaning": "앞쪽의, 입구의",
+      "pron": "프런트",
+      "word": "front"
+    },
+    "best": {
+      "meaning": "가장 좋은 (good의 최상급), Best regards: 메일 끝인사",
+      "pron": "베스트",
+      "word": "good"
+    },
+    "regards": {
+      "meaning": "안부, 인사",
+      "pron": "리가즈",
+      "word": "regards"
+    },
+    "manager": {
+      "meaning": "관리자, 담당자",
+      "pron": "매니저",
+      "word": "manager"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 공지의 주된 목적은?",
+      "choices": [
+        "재택근무 제도를 새로 도입한다고 알리기",
+        "사무실 이전 일정과 직원이 할 일을 알리기",
+        "새 사무실의 임대 계약 조건을 설명하기"
+      ],
+      "answer": 1,
+      "evidence": "we will relocate to our new office at 48 Marlow Street on Monday, March 9",
+      "explain": "첫 문단에서 이전 날짜와 장소를 밝히고, 이어서 짐 싸기, 휴무일, 출퇴근과 주차 안내가 나와요. 재택근무는 이사 당일 하루뿐이에요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "3월 6일 금요일에 직원들은 어떻게 일하나요?",
+      "choices": [
+        "새 사무실로 출근한다",
+        "옛 사무실에서 짐을 싼다",
+        "집에서 일한다"
+      ],
+      "answer": 2,
+      "evidence": "The office will be closed on Friday, and everyone should work from home that day.",
+      "explain": "금요일에는 사무실이 닫혀서 모두 집에서 일해요. 짐은 그 전날인 목요일 퇴근 전까지 싸 두어야 해요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "차로 출근하려는 직원에 대해 짐작할 수 있는 것은?",
+      "choices": [
+        "주마다 신청해야 하고 자리를 얻지 못할 수도 있다",
+        "날마다 지하 주차장을 자유롭게 쓸 수 있다",
+        "회사가 근처 주차장 요금을 대신 내 준다"
+      ],
+      "answer": 0,
+      "evidence": "the twelve spaces in the basement will be shared through a weekly sign-up sheet",
+      "explain": "자리가 열두 개뿐이고 주마다 신청표로 나눠 쓰니, 신청하지 않거나 자리가 차면 주차하지 못할 수 있어요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 가리키는 것은?",
+      "quote": "Please pack your desk into the labeled boxes, [[which]] will be delivered on Wednesday",
+      "choices": [
+        "your desk",
+        "the labeled boxes",
+        "짐을 싸 달라는 부탁 전체"
+      ],
+      "answer": 1,
+      "evidence": "the labeled boxes, which will be delivered on Wednesday",
+      "explain": "which 바로 앞의 the labeled boxes를 덧붙여 설명해요. 수요일에 배달되는 것은 책상이 아니라 상자예요."
+    }
+  ]
+}

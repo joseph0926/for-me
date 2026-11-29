@@ -1,0 +1,660 @@
+{
+  "id": "day08-hotel-check-in",
+  "day": 8,
+  "kind": "daily",
+  "topic": "호텔 체크인 안내 메일",
+  "title": "Before you check in",
+  "text": "Dear Mr. Haldane,\n\nThank you for choosing the Linden Court Hotel. We are looking forward to welcoming you on Friday, March 6, for a three-night stay in a Deluxe Twin room. Your reservation number is LC20417.\n\nCheck-in opens at 15:00, and check-out is at 11:00. If you arrive earlier, our front desk can store your luggage free of charge while you explore the old town. Guests who need the room before noon can ask for an early check-in, which is offered only when a clean room is available.\n\nWhen you arrive, please show the photo ID and the credit card that you used to book. We will place a deposit of 80 euros on the card to cover any extra charges, and the hold will be removed within five working days after you leave.\n\nBreakfast is complimentary and is served in the garden restaurant from 7:00 to 10:30. Parking in our underground garage costs 18 euros per night, so you may prefer the public lot on Mill Street, which is cheaper but about ten minutes away on foot.\n\nIf your plans change, simply reply to this email.\n\nKind regards,\nInes Varga\nGuest Relations",
+  "glossary": {
+    "dear": {
+      "meaning": "~께 (편지 첫머리 인사)",
+      "pron": "디어",
+      "word": "dear"
+    },
+    "mr": {
+      "meaning": "Mr. ~씨 (남성을 높여 부르는 말)",
+      "pron": "미스터"
+    },
+    "haldane": {
+      "meaning": "Haldane (사람 성)",
+      "pron": "홀데인"
+    },
+    "thank": {
+      "meaning": "감사하다",
+      "pron": "땡크",
+      "word": "thank"
+    },
+    "you": {
+      "meaning": "고객님",
+      "pron": "유"
+    },
+    "for": {
+      "meaning": "~에 대해 / ~ 동안의",
+      "pron": "포"
+    },
+    "choosing": {
+      "meaning": "고르기, 선택하기 (choose의 -ing형)",
+      "pron": "추징",
+      "word": "choose"
+    },
+    "the": {
+      "meaning": "그",
+      "pron": "더"
+    },
+    "linden": {
+      "meaning": "Linden (호텔 이름의 일부)",
+      "pron": "린든"
+    },
+    "court": {
+      "meaning": "Court (호텔 이름의 일부)",
+      "pron": "코트"
+    },
+    "hotel": {
+      "meaning": "호텔",
+      "pron": "호텔",
+      "word": "hotel"
+    },
+    "we": {
+      "meaning": "저희",
+      "pron": "위"
+    },
+    "are": {
+      "meaning": "~이다",
+      "pron": "아"
+    },
+    "looking": {
+      "meaning": "looking forward to: ~을 고대하다 (look의 -ing형)",
+      "pron": "루킹",
+      "word": "look"
+    },
+    "forward": {
+      "meaning": "looking forward to: ~을 고대하다",
+      "pron": "포워드"
+    },
+    "to": {
+      "meaning": "~을, ~에게 / ~까지",
+      "pron": "투"
+    },
+    "welcoming": {
+      "meaning": "맞이하기 (welcome의 -ing형)",
+      "pron": "웰커밍",
+      "word": "welcome"
+    },
+    "on": {
+      "meaning": "~에 (날짜) / ~에 (위치) / on foot: 걸어서",
+      "pron": "온"
+    },
+    "friday": {
+      "meaning": "금요일",
+      "pron": "프라이데이"
+    },
+    "march": {
+      "meaning": "3월",
+      "pron": "마치"
+    },
+    "a": {
+      "meaning": "하나의",
+      "pron": "어"
+    },
+    "three": {
+      "meaning": "셋",
+      "pron": "스리"
+    },
+    "night": {
+      "meaning": "밤, 박",
+      "pron": "나이트",
+      "word": "night"
+    },
+    "stay": {
+      "meaning": "숙박",
+      "pron": "스테이",
+      "word": "stay"
+    },
+    "in": {
+      "meaning": "~에, ~에서",
+      "pron": "인"
+    },
+    "deluxe": {
+      "meaning": "디럭스 (객실 등급 이름)",
+      "pron": "디럭스"
+    },
+    "twin": {
+      "meaning": "트윈 (침대 두 개인 객실)",
+      "pron": "트윈"
+    },
+    "room": {
+      "meaning": "객실, 방",
+      "pron": "룸",
+      "word": "room"
+    },
+    "your": {
+      "meaning": "고객님의",
+      "pron": "유어"
+    },
+    "reservation": {
+      "meaning": "예약",
+      "pron": "레저베이션",
+      "word": "reservation"
+    },
+    "number": {
+      "meaning": "번호",
+      "pron": "넘버",
+      "word": "number"
+    },
+    "is": {
+      "meaning": "~이다, ~되다",
+      "pron": "이즈"
+    },
+    "lc": {
+      "meaning": "LC (예약 번호 앞 글자)",
+      "pron": "엘시"
+    },
+    "check": {
+      "meaning": "check-in: 입실 수속 / check-out: 퇴실 수속",
+      "pron": "체크",
+      "word": "check"
+    },
+    "opens": {
+      "meaning": "시작되다, 열리다 (open의 3인칭 단수형)",
+      "pron": "오픈즈",
+      "word": "open"
+    },
+    "at": {
+      "meaning": "~에 (시각)",
+      "pron": "앳"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "out": {
+      "meaning": "check-out: 퇴실",
+      "pron": "아웃"
+    },
+    "if": {
+      "meaning": "만약 ~하면",
+      "pron": "이프"
+    },
+    "arrive": {
+      "meaning": "도착하다",
+      "pron": "어라이브",
+      "word": "arrive"
+    },
+    "earlier": {
+      "meaning": "더 일찍 (early의 비교급)",
+      "pron": "얼리어",
+      "word": "early"
+    },
+    "our": {
+      "meaning": "저희의",
+      "pron": "아워"
+    },
+    "front": {
+      "meaning": "front desk: 안내 데스크",
+      "pron": "프런트",
+      "word": "front"
+    },
+    "desk": {
+      "meaning": "데스크",
+      "pron": "데스크",
+      "word": "desk"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "store": {
+      "meaning": "보관하다",
+      "pron": "스토어",
+      "word": "store"
+    },
+    "luggage": {
+      "meaning": "짐, 수하물",
+      "pron": "러기지",
+      "word": "luggage"
+    },
+    "free": {
+      "meaning": "free of charge: 무료로",
+      "pron": "프리",
+      "word": "free"
+    },
+    "of": {
+      "meaning": "~의 / free of charge: 무료로",
+      "pron": "오브"
+    },
+    "charge": {
+      "meaning": "요금",
+      "pron": "차지",
+      "word": "charge"
+    },
+    "while": {
+      "meaning": "~하는 동안",
+      "pron": "와일"
+    },
+    "explore": {
+      "meaning": "둘러보다",
+      "pron": "익스플로어",
+      "word": "explore"
+    },
+    "old": {
+      "meaning": "오래된 (old town: 구시가지)",
+      "pron": "올드",
+      "word": "old"
+    },
+    "town": {
+      "meaning": "시가지 (old town: 구시가지)",
+      "pron": "타운",
+      "word": "town"
+    },
+    "guests": {
+      "meaning": "투숙객들 (guest의 복수형)",
+      "pron": "게스츠",
+      "word": "guest"
+    },
+    "who": {
+      "meaning": "~하는 (앞 사람을 꾸미는 말)",
+      "pron": "후"
+    },
+    "need": {
+      "meaning": "필요하다",
+      "pron": "니드",
+      "word": "need"
+    },
+    "before": {
+      "meaning": "~ 전에",
+      "pron": "비포"
+    },
+    "noon": {
+      "meaning": "정오",
+      "pron": "눈",
+      "word": "noon"
+    },
+    "ask": {
+      "meaning": "ask for: ~을 요청하다",
+      "pron": "애스크",
+      "word": "ask"
+    },
+    "an": {
+      "meaning": "하나의 (모음 앞의 a)",
+      "pron": "언"
+    },
+    "early": {
+      "meaning": "이른",
+      "pron": "얼리",
+      "word": "early"
+    },
+    "which": {
+      "meaning": "그리고 그것은 (앞 명사를 받는 말)",
+      "pron": "위치"
+    },
+    "offered": {
+      "meaning": "제공되는 (offer의 과거분사)",
+      "pron": "오퍼드",
+      "word": "offer"
+    },
+    "only": {
+      "meaning": "오직, ~만",
+      "pron": "온리",
+      "word": "only"
+    },
+    "when": {
+      "meaning": "~할 때",
+      "pron": "웬"
+    },
+    "clean": {
+      "meaning": "깨끗한, 청소가 끝난",
+      "pron": "클린",
+      "word": "clean"
+    },
+    "available": {
+      "meaning": "이용할 수 있는, 비어 있는",
+      "pron": "어베일러블",
+      "word": "available"
+    },
+    "please": {
+      "meaning": "~해 주세요",
+      "pron": "플리즈"
+    },
+    "show": {
+      "meaning": "보여 주다",
+      "pron": "쇼",
+      "word": "show"
+    },
+    "photo": {
+      "meaning": "사진",
+      "pron": "포토",
+      "word": "photo"
+    },
+    "id": {
+      "meaning": "ID, 신분증",
+      "pron": "아이디"
+    },
+    "credit": {
+      "meaning": "credit card: 신용카드",
+      "pron": "크레딧",
+      "word": "credit"
+    },
+    "card": {
+      "meaning": "카드",
+      "pron": "카드",
+      "word": "card"
+    },
+    "that": {
+      "meaning": "~하는 (앞 명사를 꾸미는 말)",
+      "pron": "댓"
+    },
+    "used": {
+      "meaning": "사용했다 (use의 과거형)",
+      "pron": "유즈드",
+      "word": "use"
+    },
+    "book": {
+      "meaning": "예약하다",
+      "pron": "북",
+      "word": "book"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "place": {
+      "meaning": "(보증금을) 걸다",
+      "pron": "플레이스",
+      "word": "place"
+    },
+    "deposit": {
+      "meaning": "보증금",
+      "pron": "디파짓",
+      "word": "deposit"
+    },
+    "euros": {
+      "meaning": "유로 (euro의 복수형)",
+      "pron": "유로즈",
+      "word": "euro"
+    },
+    "cover": {
+      "meaning": "충당하다",
+      "pron": "커버",
+      "word": "cover"
+    },
+    "any": {
+      "meaning": "어떤 ~이든",
+      "pron": "애니"
+    },
+    "extra": {
+      "meaning": "추가의",
+      "pron": "엑스트라",
+      "word": "extra"
+    },
+    "charges": {
+      "meaning": "요금, 비용 (charge의 복수형)",
+      "pron": "차지즈",
+      "word": "charge"
+    },
+    "hold": {
+      "meaning": "카드에 잡아 둔 금액",
+      "pron": "홀드",
+      "word": "hold"
+    },
+    "be": {
+      "meaning": "~되다 (수동의 be)",
+      "pron": "비"
+    },
+    "removed": {
+      "meaning": "풀린, 없어진 (remove의 과거분사)",
+      "pron": "리무브드",
+      "word": "remove"
+    },
+    "within": {
+      "meaning": "~ 이내에",
+      "pron": "위딘"
+    },
+    "five": {
+      "meaning": "다섯",
+      "pron": "파이브"
+    },
+    "working": {
+      "meaning": "working days: 영업일 (work의 -ing형)",
+      "pron": "워킹",
+      "word": "work"
+    },
+    "days": {
+      "meaning": "날, 일 (day의 복수형)",
+      "pron": "데이즈",
+      "word": "day"
+    },
+    "after": {
+      "meaning": "~ 후에",
+      "pron": "애프터"
+    },
+    "leave": {
+      "meaning": "떠나다",
+      "pron": "리브",
+      "word": "leave"
+    },
+    "breakfast": {
+      "meaning": "아침 식사",
+      "pron": "브렉퍼스트",
+      "word": "breakfast"
+    },
+    "complimentary": {
+      "meaning": "무료로 제공되는",
+      "pron": "컴플리멘터리",
+      "word": "complimentary"
+    },
+    "served": {
+      "meaning": "제공되는 (serve의 과거분사)",
+      "pron": "서브드",
+      "word": "serve"
+    },
+    "garden": {
+      "meaning": "정원",
+      "pron": "가든",
+      "word": "garden"
+    },
+    "restaurant": {
+      "meaning": "식당",
+      "pron": "레스토랑",
+      "word": "restaurant"
+    },
+    "from": {
+      "meaning": "~부터",
+      "pron": "프롬"
+    },
+    "parking": {
+      "meaning": "주차",
+      "pron": "파킹",
+      "word": "parking"
+    },
+    "underground": {
+      "meaning": "지하의",
+      "pron": "언더그라운드",
+      "word": "underground"
+    },
+    "garage": {
+      "meaning": "주차장, 차고",
+      "pron": "거라지",
+      "word": "garage"
+    },
+    "costs": {
+      "meaning": "비용이 들다 (cost의 3인칭 단수형)",
+      "pron": "코스츠",
+      "word": "cost"
+    },
+    "per": {
+      "meaning": "~당",
+      "pron": "퍼"
+    },
+    "so": {
+      "meaning": "그래서",
+      "pron": "소"
+    },
+    "may": {
+      "meaning": "~할지도 모르다",
+      "pron": "메이"
+    },
+    "prefer": {
+      "meaning": "더 좋아하다",
+      "pron": "프리퍼",
+      "word": "prefer"
+    },
+    "public": {
+      "meaning": "공용의",
+      "pron": "퍼블릭",
+      "word": "public"
+    },
+    "lot": {
+      "meaning": "주차장 (parking lot)",
+      "pron": "랏",
+      "word": "lot"
+    },
+    "mill": {
+      "meaning": "Mill (거리 이름)",
+      "pron": "밀"
+    },
+    "street": {
+      "meaning": "Street (거리 이름의 일부)",
+      "pron": "스트리트"
+    },
+    "cheaper": {
+      "meaning": "더 싼 (cheap의 비교급)",
+      "pron": "치퍼",
+      "word": "cheap"
+    },
+    "but": {
+      "meaning": "그러나",
+      "pron": "벗"
+    },
+    "about": {
+      "meaning": "약, 대략",
+      "pron": "어바웃"
+    },
+    "ten": {
+      "meaning": "열",
+      "pron": "텐"
+    },
+    "minutes": {
+      "meaning": "분 (minute의 복수형)",
+      "pron": "미니츠",
+      "word": "minute"
+    },
+    "away": {
+      "meaning": "떨어진 곳에",
+      "pron": "어웨이",
+      "word": "away"
+    },
+    "foot": {
+      "meaning": "on foot: 걸어서",
+      "pron": "풋",
+      "word": "foot"
+    },
+    "plans": {
+      "meaning": "계획 (plan의 복수형)",
+      "pron": "플랜즈",
+      "word": "plan"
+    },
+    "change": {
+      "meaning": "바뀌다",
+      "pron": "체인지",
+      "word": "change"
+    },
+    "simply": {
+      "meaning": "그냥, 간단히",
+      "pron": "심플리",
+      "word": "simply"
+    },
+    "reply": {
+      "meaning": "답장하다",
+      "pron": "리플라이",
+      "word": "reply"
+    },
+    "this": {
+      "meaning": "이",
+      "pron": "디스"
+    },
+    "email": {
+      "meaning": "이메일",
+      "pron": "이메일",
+      "word": "email"
+    },
+    "kind": {
+      "meaning": "Kind regards: 정중한 끝인사",
+      "pron": "카인드",
+      "word": "kind"
+    },
+    "regards": {
+      "meaning": "안부 (Kind regards: 드림)",
+      "pron": "리가즈",
+      "word": "regard"
+    },
+    "ines": {
+      "meaning": "Ines (사람 이름)",
+      "pron": "이네스"
+    },
+    "varga": {
+      "meaning": "Varga (사람 성)",
+      "pron": "바르가"
+    },
+    "guest": {
+      "meaning": "투숙객",
+      "pron": "게스트",
+      "word": "guest"
+    },
+    "relations": {
+      "meaning": "관계 (Guest Relations: 고객 응대 부서)",
+      "pron": "릴레이션즈",
+      "word": "relation"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 메일의 주된 목적은?",
+      "choices": [
+        "예약 취소와 환불 규정을 알리는 것",
+        "도착을 앞두고 입실과 숙박 안내를 전하는 것",
+        "호텔 근처 관광지를 소개하는 것"
+      ],
+      "answer": 1,
+      "evidence": "We are looking forward to welcoming you on Friday, March 6",
+      "explain": "도착을 앞둔 손님에게 입실 시각, 짐 보관, 보증금, 아침 식사와 주차를 차례로 안내하는 메일이에요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "보증금 80유로로 카드에 잡아 둔 금액은 언제 풀리나요?",
+      "choices": [
+        "퇴실 후 영업일 5일 이내",
+        "입실하는 날 바로",
+        "다음 예약을 할 때"
+      ],
+      "answer": 0,
+      "evidence": "the hold will be removed within five working days after you leave",
+      "explain": "within five working days after you leave는 '떠난 뒤 영업일 5일 안에'예요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "Mr. Haldane이 오전 10시에 도착해 바로 방에 들어가고 싶다면?",
+      "choices": [
+        "추가 요금을 내면 반드시 들어갈 수 있다",
+        "15:00까지 기다리는 수밖에 없다",
+        "청소가 끝난 방이 있을 때만 일찍 들어갈 수 있다"
+      ],
+      "answer": 2,
+      "evidence": "which is offered only when a clean room is available",
+      "explain": "정오 전 입실은 요청할 수 있지만 청소가 끝난 방이 있을 때만 제공돼요. 요금 이야기는 없고, 방이 없으면 짐을 맡기고 기다리면 돼요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 가리키는 것은?",
+      "quote": "you may prefer the public lot on Mill Street, [[which]] is cheaper but about ten minutes away on foot",
+      "choices": [
+        "Mill Street",
+        "the public lot",
+        "our underground garage"
+      ],
+      "answer": 1,
+      "evidence": "the public lot on Mill Street, which is cheaper",
+      "explain": "싸고 걸어서 10분 걸리는 것은 거리가 아니라 그 거리에 있는 공용 주차장이에요. on Mill Street는 주차장의 위치를 꾸미는 말이에요."
+    }
+  ]
+}

@@ -1,0 +1,657 @@
+{
+  "id": "day19-flaky-tests",
+  "day": 19,
+  "kind": "tech",
+  "topic": "불안정한(flaky) 테스트",
+  "title": "When a test passes only sometimes",
+  "text": "A flaky test is one that passes and fails on the same code without any change in between. Because the failure is intermittent, developers often respond by clicking the retry button until the build turns green. This habit is harmful: once people stop trusting red builds, they start ignoring real failures.\n\nMost flaky tests share a small number of causes. Some depend on timing, for example a test that waits a fixed 200 milliseconds for an animation and fails when the CI machine is slow. Others depend on order, which happens when one test leaves data in a shared database and a later test relies on it. Tests that read the current date or call a real network service can also fail for reasons that have nothing to do with the code under test.\n\nThe first step is to reproduce the failure. Running the test hundreds of times in a loop, or in a random order, usually reveals the pattern. Then isolate the hidden dependency and make the test deterministic: replace the fixed wait with a check for the actual condition, reset shared state before each test, and give the code a fake clock instead of the system time.",
+  "glossary": {
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "actual": {
+      "meaning": "실제의",
+      "pron": "액추얼",
+      "word": "actual"
+    },
+    "also": {
+      "meaning": "~도, 또한",
+      "pron": "올소",
+      "word": "also"
+    },
+    "an": {
+      "meaning": "하나의 (모음 소리 앞)",
+      "pron": "언"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "animation": {
+      "meaning": "애니메이션",
+      "pron": "애니메이션",
+      "word": "animation"
+    },
+    "any": {
+      "meaning": "어떤 ~도",
+      "pron": "애니"
+    },
+    "because": {
+      "meaning": "~ 때문에",
+      "pron": "비코즈"
+    },
+    "before": {
+      "meaning": "~ 전에",
+      "pron": "비포"
+    },
+    "between": {
+      "meaning": "in between: 그 사이에",
+      "pron": "비트윈"
+    },
+    "build": {
+      "meaning": "빌드 (코드를 묶고 테스트하는 한 번의 실행)",
+      "pron": "빌드",
+      "word": "build"
+    },
+    "builds": {
+      "meaning": "빌드들 (build의 복수형)",
+      "pron": "빌즈",
+      "word": "build"
+    },
+    "button": {
+      "meaning": "버튼",
+      "pron": "버튼",
+      "word": "button"
+    },
+    "by": {
+      "meaning": "~함으로써",
+      "pron": "바이"
+    },
+    "call": {
+      "meaning": "호출하다",
+      "pron": "콜",
+      "word": "call"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "causes": {
+      "meaning": "원인들 (cause의 복수형)",
+      "pron": "코지즈",
+      "word": "cause"
+    },
+    "change": {
+      "meaning": "변경",
+      "pron": "체인지",
+      "word": "change"
+    },
+    "check": {
+      "meaning": "확인",
+      "pron": "체크",
+      "word": "check"
+    },
+    "ci": {
+      "meaning": "CI (코드를 올릴 때마다 자동으로 빌드하고 테스트하는 환경)",
+      "pron": "씨아이"
+    },
+    "clicking": {
+      "meaning": "누르는 것 (click의 -ing형)",
+      "pron": "클리킹",
+      "word": "click"
+    },
+    "clock": {
+      "meaning": "시계",
+      "pron": "클락",
+      "word": "clock"
+    },
+    "code": {
+      "meaning": "코드",
+      "pron": "코드",
+      "word": "code"
+    },
+    "condition": {
+      "meaning": "조건, 상태",
+      "pron": "컨디션",
+      "word": "condition"
+    },
+    "current": {
+      "meaning": "현재의",
+      "pron": "커런트",
+      "word": "current"
+    },
+    "data": {
+      "meaning": "데이터",
+      "pron": "데이터",
+      "word": "data"
+    },
+    "database": {
+      "meaning": "데이터베이스",
+      "pron": "데이터베이스",
+      "word": "database"
+    },
+    "date": {
+      "meaning": "날짜",
+      "pron": "데이트",
+      "word": "date"
+    },
+    "depend": {
+      "meaning": "depend on: ~에 의존하다",
+      "pron": "디펜드",
+      "word": "depend"
+    },
+    "dependency": {
+      "meaning": "의존 대상, 의존성",
+      "pron": "디펜던시",
+      "word": "dependency"
+    },
+    "deterministic": {
+      "meaning": "결정적인 (같은 조건이면 늘 같은 결과를 내는)",
+      "pron": "디터미니스틱",
+      "word": "deterministic"
+    },
+    "developers": {
+      "meaning": "개발자들 (developer의 복수형)",
+      "pron": "디벨러퍼즈",
+      "word": "developer"
+    },
+    "do": {
+      "meaning": "have nothing to do with: ~와 아무 관계가 없다",
+      "pron": "두"
+    },
+    "each": {
+      "meaning": "각각의",
+      "pron": "이치"
+    },
+    "example": {
+      "meaning": "for example: 예를 들어",
+      "pron": "이그잼플",
+      "word": "example"
+    },
+    "fail": {
+      "meaning": "실패하다",
+      "pron": "페일",
+      "word": "fail"
+    },
+    "fails": {
+      "meaning": "실패하다 (fail의 3인칭 단수형)",
+      "pron": "페일즈",
+      "word": "fail"
+    },
+    "failure": {
+      "meaning": "실패",
+      "pron": "페일류어",
+      "word": "failure"
+    },
+    "failures": {
+      "meaning": "실패들 (failure의 복수형)",
+      "pron": "페일류어즈",
+      "word": "failure"
+    },
+    "fake": {
+      "meaning": "가짜의",
+      "pron": "페이크",
+      "word": "fake"
+    },
+    "first": {
+      "meaning": "첫 번째의",
+      "pron": "퍼스트"
+    },
+    "fixed": {
+      "meaning": "고정된, 정해진",
+      "pron": "픽스트",
+      "word": "fixed"
+    },
+    "flaky": {
+      "meaning": "불안정한, 들쭉날쭉한",
+      "pron": "플레이키",
+      "word": "flaky"
+    },
+    "for": {
+      "meaning": "~을 (기다리다의 대상) / ~ 동안 / for example: 예를 들어",
+      "pron": "포"
+    },
+    "give": {
+      "meaning": "주다",
+      "pron": "기브",
+      "word": "give"
+    },
+    "green": {
+      "meaning": "초록색 (빌드 성공 표시)",
+      "pron": "그린",
+      "word": "green"
+    },
+    "habit": {
+      "meaning": "습관",
+      "pron": "해빗",
+      "word": "habit"
+    },
+    "happens": {
+      "meaning": "일어나다 (happen의 3인칭 단수형)",
+      "pron": "해픈즈",
+      "word": "happen"
+    },
+    "harmful": {
+      "meaning": "해로운",
+      "pron": "함풀",
+      "word": "harmful"
+    },
+    "have": {
+      "meaning": "have nothing to do with: ~와 아무 관계가 없다",
+      "pron": "해브"
+    },
+    "hidden": {
+      "meaning": "숨겨진 (hide의 과거분사)",
+      "pron": "히든",
+      "word": "hide"
+    },
+    "hundreds": {
+      "meaning": "수백",
+      "pron": "헌드레즈"
+    },
+    "ignoring": {
+      "meaning": "무시하는 것 (ignore의 -ing형)",
+      "pron": "이그노어링",
+      "word": "ignore"
+    },
+    "in": {
+      "meaning": "~에서 / in between: 그 사이에",
+      "pron": "인"
+    },
+    "instead": {
+      "meaning": "instead of: ~ 대신에",
+      "pron": "인스테드",
+      "word": "instead"
+    },
+    "intermittent": {
+      "meaning": "간헐적인, 가끔씩 일어나는",
+      "pron": "인터미턴트",
+      "word": "intermittent"
+    },
+    "is": {
+      "meaning": "~이다",
+      "pron": "이즈"
+    },
+    "isolate": {
+      "meaning": "따로 떼어 내다, 분리하다",
+      "pron": "아이솔레이트",
+      "word": "isolate"
+    },
+    "it": {
+      "meaning": "그것 (앞 테스트가 남긴 데이터)",
+      "pron": "잇"
+    },
+    "later": {
+      "meaning": "나중의 (late의 비교급)",
+      "pron": "레이터",
+      "word": "late"
+    },
+    "leaves": {
+      "meaning": "남기다 (leave의 3인칭 단수형)",
+      "pron": "리브즈",
+      "word": "leave"
+    },
+    "loop": {
+      "meaning": "반복, 루프",
+      "pron": "루프",
+      "word": "loop"
+    },
+    "machine": {
+      "meaning": "기계, 컴퓨터",
+      "pron": "머신",
+      "word": "machine"
+    },
+    "make": {
+      "meaning": "만들다",
+      "pron": "메이크",
+      "word": "make"
+    },
+    "milliseconds": {
+      "meaning": "밀리초 (1000분의 1초, millisecond의 복수형)",
+      "pron": "밀리세컨즈",
+      "word": "millisecond"
+    },
+    "most": {
+      "meaning": "대부분의",
+      "pron": "모스트"
+    },
+    "network": {
+      "meaning": "네트워크",
+      "pron": "네트워크",
+      "word": "network"
+    },
+    "nothing": {
+      "meaning": "아무것도 ~않다",
+      "pron": "낫띵"
+    },
+    "number": {
+      "meaning": "수; a small number of: 적은 수의",
+      "pron": "넘버",
+      "word": "number"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "often": {
+      "meaning": "자주",
+      "pron": "오픈",
+      "word": "often"
+    },
+    "on": {
+      "meaning": "~에서 (on the same code) / depend on: ~에 의존하다",
+      "pron": "온"
+    },
+    "once": {
+      "meaning": "일단 ~하면",
+      "pron": "원스"
+    },
+    "one": {
+      "meaning": "~인 것 (앞 명사를 대신하는 말) / 하나의",
+      "pron": "원"
+    },
+    "or": {
+      "meaning": "또는",
+      "pron": "오어"
+    },
+    "order": {
+      "meaning": "순서",
+      "pron": "오더",
+      "word": "order"
+    },
+    "others": {
+      "meaning": "다른 것들",
+      "pron": "아더즈"
+    },
+    "passes": {
+      "meaning": "통과하다 (pass의 3인칭 단수형)",
+      "pron": "패시즈",
+      "word": "pass"
+    },
+    "pattern": {
+      "meaning": "패턴, 규칙성",
+      "pron": "패턴",
+      "word": "pattern"
+    },
+    "people": {
+      "meaning": "사람들",
+      "pron": "피플",
+      "word": "people"
+    },
+    "random": {
+      "meaning": "무작위의",
+      "pron": "랜덤",
+      "word": "random"
+    },
+    "read": {
+      "meaning": "읽다",
+      "pron": "리드",
+      "word": "read"
+    },
+    "real": {
+      "meaning": "진짜의, 실제의",
+      "pron": "리얼",
+      "word": "real"
+    },
+    "reasons": {
+      "meaning": "이유들 (reason의 복수형)",
+      "pron": "리즌즈",
+      "word": "reason"
+    },
+    "red": {
+      "meaning": "빨간색 (빌드 실패 표시)",
+      "pron": "레드",
+      "word": "red"
+    },
+    "relies": {
+      "meaning": "rely on: ~에 기대다 (rely의 3인칭 단수형)",
+      "pron": "릴라이즈",
+      "word": "rely"
+    },
+    "replace": {
+      "meaning": "바꾸다, 대체하다",
+      "pron": "리플레이스",
+      "word": "replace"
+    },
+    "reproduce": {
+      "meaning": "재현하다",
+      "pron": "리프러듀스",
+      "word": "reproduce"
+    },
+    "reset": {
+      "meaning": "초기화하다",
+      "pron": "리셋",
+      "word": "reset"
+    },
+    "respond": {
+      "meaning": "대응하다",
+      "pron": "리스판드",
+      "word": "respond"
+    },
+    "retry": {
+      "meaning": "다시 시도",
+      "pron": "리트라이",
+      "word": "retry"
+    },
+    "reveals": {
+      "meaning": "드러내다 (reveal의 3인칭 단수형)",
+      "pron": "리빌즈",
+      "word": "reveal"
+    },
+    "running": {
+      "meaning": "실행하는 것 (run의 -ing형)",
+      "pron": "러닝",
+      "word": "run"
+    },
+    "same": {
+      "meaning": "같은",
+      "pron": "세임",
+      "word": "same"
+    },
+    "service": {
+      "meaning": "서비스",
+      "pron": "서비스",
+      "word": "service"
+    },
+    "share": {
+      "meaning": "공유하다, 함께 가지다",
+      "pron": "셰어",
+      "word": "share"
+    },
+    "shared": {
+      "meaning": "공유된 (share의 과거분사)",
+      "pron": "셰어드",
+      "word": "share"
+    },
+    "slow": {
+      "meaning": "느린",
+      "pron": "슬로",
+      "word": "slow"
+    },
+    "small": {
+      "meaning": "적은, 작은",
+      "pron": "스몰",
+      "word": "small"
+    },
+    "some": {
+      "meaning": "일부",
+      "pron": "섬"
+    },
+    "start": {
+      "meaning": "시작하다",
+      "pron": "스타트",
+      "word": "start"
+    },
+    "state": {
+      "meaning": "상태",
+      "pron": "스테이트",
+      "word": "state"
+    },
+    "step": {
+      "meaning": "단계",
+      "pron": "스텝",
+      "word": "step"
+    },
+    "stop": {
+      "meaning": "그만두다",
+      "pron": "스탑",
+      "word": "stop"
+    },
+    "system": {
+      "meaning": "시스템",
+      "pron": "시스템",
+      "word": "system"
+    },
+    "test": {
+      "meaning": "테스트",
+      "pron": "테스트",
+      "word": "test"
+    },
+    "tests": {
+      "meaning": "테스트들 (test의 복수형)",
+      "pron": "테스츠",
+      "word": "test"
+    },
+    "that": {
+      "meaning": "~하는 (앞 명사를 꾸미는 말)",
+      "pron": "댓"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "then": {
+      "meaning": "그다음",
+      "pron": "덴",
+      "word": "then"
+    },
+    "they": {
+      "meaning": "그들 (사람들)",
+      "pron": "데이"
+    },
+    "this": {
+      "meaning": "이",
+      "pron": "디스"
+    },
+    "time": {
+      "meaning": "시간",
+      "pron": "타임",
+      "word": "time"
+    },
+    "times": {
+      "meaning": "번, 회 (time의 복수형)",
+      "pron": "타임즈",
+      "word": "time"
+    },
+    "timing": {
+      "meaning": "타이밍, 시간 맞추기",
+      "pron": "타이밍",
+      "word": "timing"
+    },
+    "to": {
+      "meaning": "~하는 것, ~로",
+      "pron": "투"
+    },
+    "trusting": {
+      "meaning": "믿는 것 (trust의 -ing형)",
+      "pron": "트러스팅",
+      "word": "trust"
+    },
+    "turns": {
+      "meaning": "~이 되다 (turn의 3인칭 단수형)",
+      "pron": "턴즈",
+      "word": "turn"
+    },
+    "under": {
+      "meaning": "code under test: 테스트 대상인 코드",
+      "pron": "언더"
+    },
+    "until": {
+      "meaning": "~할 때까지",
+      "pron": "언틸"
+    },
+    "usually": {
+      "meaning": "보통",
+      "pron": "유주얼리",
+      "word": "usually"
+    },
+    "wait": {
+      "meaning": "기다림, 대기",
+      "pron": "웨이트",
+      "word": "wait"
+    },
+    "waits": {
+      "meaning": "기다리다 (wait의 3인칭 단수형)",
+      "pron": "웨이츠",
+      "word": "wait"
+    },
+    "when": {
+      "meaning": "~할 때",
+      "pron": "웬"
+    },
+    "which": {
+      "meaning": "앞 내용을 받아 '그것은'",
+      "pron": "위치"
+    },
+    "with": {
+      "meaning": "~로",
+      "pron": "위드"
+    },
+    "without": {
+      "meaning": "~ 없이",
+      "pron": "위드아웃"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 글의 요지로 가장 알맞은 것은?",
+      "choices": [
+        "불안정한 테스트는 몇 번 다시 실행하면 대부분 해결된다",
+        "불안정한 테스트는 흔한 원인을 짚어 재현한 뒤 결정적으로 고쳐야 한다",
+        "CI 기계를 빠른 것으로 바꾸면 테스트가 안정된다"
+      ],
+      "answer": 1,
+      "evidence": "The first step is to reproduce the failure.",
+      "explain": "글은 다시 실행하는 습관이 해롭다고 말한 뒤, 흔한 원인을 들고 재현, 분리, 결정적으로 만들기 순서로 고치는 법을 설명해요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "실행 순서 때문에 실패하는 테스트는 어떤 경우에 생기나요?",
+      "choices": [
+        "한 테스트가 공유 데이터베이스에 데이터를 남기고 다음 테스트가 그것에 기댈 때",
+        "테스트가 너무 여러 번 실행될 때",
+        "CI 기계가 느릴 때"
+      ],
+      "answer": 0,
+      "evidence": "one test leaves data in a shared database and a later test relies on it",
+      "explain": "순서 문제는 앞 테스트가 남긴 데이터에 뒤 테스트가 기댈 때 생겨요. CI 기계가 느린 경우는 타이밍 문제의 예예요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "오늘 날짜를 읽는 테스트가 가끔 실패한다면, 글의 조언에 맞는 해결책은?",
+      "choices": [
+        "여러 번 돌려 한 번이라도 통과하면 성공으로 본다",
+        "대기 시간을 200밀리초보다 길게 늘린다",
+        "코드에 시스템 시간 대신 가짜 시계를 넣는다"
+      ],
+      "answer": 2,
+      "evidence": "give the code a fake clock instead of the system time",
+      "explain": "현재 날짜에 기대는 테스트는 시스템 시간 때문에 결과가 달라져요. 가짜 시계를 주면 매번 같은 날짜로 돌아 결정적인 테스트가 돼요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "[[ ]]로 표시한 fails의 주어는?",
+      "quote": "a test that waits a fixed 200 milliseconds for an animation and [[fails]] when the CI machine is slow",
+      "choices": [
+        "an animation",
+        "a test",
+        "the CI machine"
+      ],
+      "answer": 1,
+      "evidence": "a test that waits a fixed 200 milliseconds for an animation and fails when the CI machine is slow",
+      "explain": "that 절 안에서 waits와 fails가 and로 이어져 있어요. 둘 다 that이 가리키는 a test가 하는 일이에요."
+    }
+  ]
+}

@@ -1,0 +1,598 @@
+{
+  "id": "day23-rate-limit-429",
+  "day": 23,
+  "kind": "tech",
+  "topic": "요청 속도 제한과 429 응답",
+  "title": "When the server says slow down",
+  "text": "Many public APIs limit how many requests a single client can send in a given interval, for example one hundred requests per minute. Once a client goes over that threshold, the server rejects further requests with the status code 429 Too Many Requests until the window resets.\n\nA well-behaved server often includes a Retry-After header in the 429 response. Its value is either a number of seconds or a date, and it tells the client how long to wait before trying again. Some APIs also send headers that show how many requests are left in the current window, which lets a client slow itself down before it hits the limit.\n\nWhen there is no Retry-After header, a common approach is exponential backoff: wait one second, then two, then four, and so on. Adding a small random delay, called jitter, keeps many clients that failed at the same moment from retrying together. A client that ignores 429 and retries immediately only makes the problem worse, and some servers may throttle or block it for even longer.",
+  "glossary": {
+    "many": {
+      "meaning": "많은 / how many: 얼마나 많은",
+      "pron": "메니"
+    },
+    "public": {
+      "meaning": "공개된, 누구나 쓸 수 있는",
+      "pron": "퍼블릭",
+      "word": "public"
+    },
+    "apis": {
+      "meaning": "API들 (프로그램끼리 기능을 주고받는 접점)",
+      "pron": "에이피아이즈"
+    },
+    "limit": {
+      "meaning": "제한하다 / 한도, 제한",
+      "pron": "리밋",
+      "word": "limit"
+    },
+    "how": {
+      "meaning": "얼마나",
+      "pron": "하우"
+    },
+    "requests": {
+      "meaning": "요청들 (request의 복수형)",
+      "pron": "리퀘스츠",
+      "word": "request"
+    },
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "single": {
+      "meaning": "하나의, 단일한",
+      "pron": "싱글",
+      "word": "single"
+    },
+    "client": {
+      "meaning": "클라이언트 (서버에 요청을 보내는 쪽)",
+      "pron": "클라이언트",
+      "word": "client"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "send": {
+      "meaning": "보내다",
+      "pron": "센드",
+      "word": "send"
+    },
+    "in": {
+      "meaning": "~ 안에, ~ 동안",
+      "pron": "인"
+    },
+    "given": {
+      "meaning": "정해진, 주어진",
+      "pron": "기븐",
+      "word": "given"
+    },
+    "interval": {
+      "meaning": "시간 간격, 구간",
+      "pron": "인터벌",
+      "word": "interval"
+    },
+    "for": {
+      "meaning": "for example: 예를 들어 / ~ 동안",
+      "pron": "포"
+    },
+    "example": {
+      "meaning": "예, 보기",
+      "pron": "이그잼플",
+      "word": "example"
+    },
+    "one": {
+      "meaning": "하나, 1",
+      "pron": "원"
+    },
+    "hundred": {
+      "meaning": "백, 100",
+      "pron": "헌드레드"
+    },
+    "per": {
+      "meaning": "~당, ~마다",
+      "pron": "퍼"
+    },
+    "minute": {
+      "meaning": "분",
+      "pron": "미닛",
+      "word": "minute"
+    },
+    "once": {
+      "meaning": "일단 ~하면, ~하자마자",
+      "pron": "원스"
+    },
+    "goes": {
+      "meaning": "go over: 넘다 (go의 3인칭 단수형)",
+      "pron": "고즈",
+      "word": "go"
+    },
+    "over": {
+      "meaning": "~을 넘어",
+      "pron": "오버"
+    },
+    "that": {
+      "meaning": "그 / ~하는 (앞 명사를 꾸미는 말)",
+      "pron": "댓"
+    },
+    "threshold": {
+      "meaning": "기준값, 한계점",
+      "pron": "스레숄드",
+      "word": "threshold"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "server": {
+      "meaning": "서버",
+      "pron": "서버",
+      "word": "server"
+    },
+    "rejects": {
+      "meaning": "거절하다 (reject의 3인칭 단수형)",
+      "pron": "리젝츠",
+      "word": "reject"
+    },
+    "further": {
+      "meaning": "그 이상의, 추가의",
+      "pron": "퍼더",
+      "word": "further"
+    },
+    "with": {
+      "meaning": "~와 함께, ~로",
+      "pron": "위드"
+    },
+    "status": {
+      "meaning": "상태",
+      "pron": "스테이터스",
+      "word": "status"
+    },
+    "code": {
+      "meaning": "코드, 번호",
+      "pron": "코드",
+      "word": "code"
+    },
+    "too": {
+      "meaning": "너무",
+      "pron": "투"
+    },
+    "until": {
+      "meaning": "~할 때까지",
+      "pron": "언틸"
+    },
+    "window": {
+      "meaning": "창, 여기서는 요청 수를 세는 시간 구간",
+      "pron": "윈도",
+      "word": "window"
+    },
+    "resets": {
+      "meaning": "다시 처음으로 돌아가다 (reset의 3인칭 단수형)",
+      "pron": "리세츠",
+      "word": "reset"
+    },
+    "well": {
+      "meaning": "well-behaved: 규칙을 잘 지키는",
+      "pron": "웰"
+    },
+    "behaved": {
+      "meaning": "행동하는 (behave의 과거분사)",
+      "pron": "비헤이브드",
+      "word": "behave"
+    },
+    "often": {
+      "meaning": "자주, 흔히",
+      "pron": "오픈",
+      "word": "often"
+    },
+    "includes": {
+      "meaning": "포함하다 (include의 3인칭 단수형)",
+      "pron": "인클루즈",
+      "word": "include"
+    },
+    "retry": {
+      "meaning": "Retry-After: 다시 시도해도 되는 때를 알려 주는 헤더 이름",
+      "pron": "리트라이",
+      "word": "retry"
+    },
+    "after": {
+      "meaning": "~ 후에",
+      "pron": "애프터"
+    },
+    "header": {
+      "meaning": "헤더 (요청이나 응답에 붙는 부가 정보)",
+      "pron": "헤더",
+      "word": "header"
+    },
+    "response": {
+      "meaning": "응답",
+      "pron": "리스펀스",
+      "word": "response"
+    },
+    "its": {
+      "meaning": "그것의",
+      "pron": "잇츠"
+    },
+    "value": {
+      "meaning": "값",
+      "pron": "밸류",
+      "word": "value"
+    },
+    "is": {
+      "meaning": "~이다",
+      "pron": "이즈"
+    },
+    "either": {
+      "meaning": "either A or B: A이거나 B",
+      "pron": "이더"
+    },
+    "number": {
+      "meaning": "수, 숫자",
+      "pron": "넘버",
+      "word": "number"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "seconds": {
+      "meaning": "초 (second의 복수형)",
+      "pron": "세컨즈",
+      "word": "second"
+    },
+    "or": {
+      "meaning": "또는",
+      "pron": "오어"
+    },
+    "date": {
+      "meaning": "날짜",
+      "pron": "데이트",
+      "word": "date"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "it": {
+      "meaning": "그것 (여기서는 그 값, 클라이언트)",
+      "pron": "잇"
+    },
+    "tells": {
+      "meaning": "알려 주다 (tell의 3인칭 단수형)",
+      "pron": "텔즈",
+      "word": "tell"
+    },
+    "long": {
+      "meaning": "how long: 얼마나 오래",
+      "pron": "롱",
+      "word": "long"
+    },
+    "to": {
+      "meaning": "~할, ~하기 위해",
+      "pron": "투"
+    },
+    "wait": {
+      "meaning": "기다리다",
+      "pron": "웨이트",
+      "word": "wait"
+    },
+    "before": {
+      "meaning": "~하기 전에",
+      "pron": "비포"
+    },
+    "trying": {
+      "meaning": "시도하는 것 (try의 -ing형)",
+      "pron": "트라잉",
+      "word": "try"
+    },
+    "again": {
+      "meaning": "다시",
+      "pron": "어게인",
+      "word": "again"
+    },
+    "some": {
+      "meaning": "일부의, 어떤",
+      "pron": "섬"
+    },
+    "also": {
+      "meaning": "또한",
+      "pron": "올소",
+      "word": "also"
+    },
+    "headers": {
+      "meaning": "헤더들 (header의 복수형)",
+      "pron": "헤더즈",
+      "word": "header"
+    },
+    "show": {
+      "meaning": "보여 주다",
+      "pron": "쇼",
+      "word": "show"
+    },
+    "are": {
+      "meaning": "~이다 (be의 복수형)",
+      "pron": "아"
+    },
+    "left": {
+      "meaning": "남은 (leave의 과거분사)",
+      "pron": "레프트",
+      "word": "leave"
+    },
+    "current": {
+      "meaning": "현재의",
+      "pron": "커런트",
+      "word": "current"
+    },
+    "which": {
+      "meaning": "앞 내용을 받아 '그것은'",
+      "pron": "위치"
+    },
+    "lets": {
+      "meaning": "~하게 해 주다 (let의 3인칭 단수형)",
+      "pron": "레츠",
+      "word": "let"
+    },
+    "slow": {
+      "meaning": "slow down: 속도를 늦추다",
+      "pron": "슬로",
+      "word": "slow"
+    },
+    "itself": {
+      "meaning": "스스로, 자신을",
+      "pron": "잇셀프"
+    },
+    "down": {
+      "meaning": "slow down: 속도를 늦추다",
+      "pron": "다운"
+    },
+    "hits": {
+      "meaning": "(한도에) 닿다 (hit의 3인칭 단수형)",
+      "pron": "히츠",
+      "word": "hit"
+    },
+    "when": {
+      "meaning": "~할 때",
+      "pron": "웬"
+    },
+    "there": {
+      "meaning": "there is: ~이 있다",
+      "pron": "데어"
+    },
+    "no": {
+      "meaning": "어떤 ~도 없는",
+      "pron": "노"
+    },
+    "common": {
+      "meaning": "흔한, 일반적인",
+      "pron": "커먼",
+      "word": "common"
+    },
+    "approach": {
+      "meaning": "방법, 접근법",
+      "pron": "어프로치",
+      "word": "approach"
+    },
+    "exponential": {
+      "meaning": "지수적인, 두 배씩 늘어나는",
+      "pron": "엑스포넨셜",
+      "word": "exponential"
+    },
+    "backoff": {
+      "meaning": "재시도 간격을 늘려 가며 물러서는 방식",
+      "pron": "백오프",
+      "word": "backoff"
+    },
+    "second": {
+      "meaning": "초 (시간 단위)",
+      "pron": "세컨드",
+      "word": "second"
+    },
+    "then": {
+      "meaning": "그다음에",
+      "pron": "덴",
+      "word": "then"
+    },
+    "two": {
+      "meaning": "둘, 2",
+      "pron": "투"
+    },
+    "four": {
+      "meaning": "넷, 4",
+      "pron": "포"
+    },
+    "so": {
+      "meaning": "and so on: 그런 식으로 계속",
+      "pron": "소"
+    },
+    "on": {
+      "meaning": "and so on: 그런 식으로 계속",
+      "pron": "온"
+    },
+    "adding": {
+      "meaning": "더하는 것 (add의 -ing형)",
+      "pron": "애딩",
+      "word": "add"
+    },
+    "small": {
+      "meaning": "작은",
+      "pron": "스몰",
+      "word": "small"
+    },
+    "random": {
+      "meaning": "무작위의",
+      "pron": "랜덤",
+      "word": "random"
+    },
+    "delay": {
+      "meaning": "지연, 기다리는 시간",
+      "pron": "딜레이",
+      "word": "delay"
+    },
+    "called": {
+      "meaning": "불리는 (call의 과거분사)",
+      "pron": "콜드",
+      "word": "call"
+    },
+    "jitter": {
+      "meaning": "지터, 재시도 시각을 흩뜨리는 작은 무작위 지연",
+      "pron": "지터",
+      "word": "jitter"
+    },
+    "keeps": {
+      "meaning": "keep A from B: A가 B하지 않게 막다 (keep의 3인칭 단수형)",
+      "pron": "킵스",
+      "word": "keep"
+    },
+    "clients": {
+      "meaning": "클라이언트들 (client의 복수형)",
+      "pron": "클라이언츠",
+      "word": "client"
+    },
+    "failed": {
+      "meaning": "실패했다 (fail의 과거형)",
+      "pron": "페일드",
+      "word": "fail"
+    },
+    "at": {
+      "meaning": "~에 (시점)",
+      "pron": "앳"
+    },
+    "same": {
+      "meaning": "같은",
+      "pron": "세임",
+      "word": "same"
+    },
+    "moment": {
+      "meaning": "순간",
+      "pron": "모먼트",
+      "word": "moment"
+    },
+    "from": {
+      "meaning": "~로부터 (keep A from B)",
+      "pron": "프롬"
+    },
+    "retrying": {
+      "meaning": "다시 시도하는 것 (retry의 -ing형)",
+      "pron": "리트라잉",
+      "word": "retry"
+    },
+    "together": {
+      "meaning": "함께, 동시에",
+      "pron": "투게더",
+      "word": "together"
+    },
+    "ignores": {
+      "meaning": "무시하다 (ignore의 3인칭 단수형)",
+      "pron": "이그노어즈",
+      "word": "ignore"
+    },
+    "retries": {
+      "meaning": "다시 시도하다 (retry의 3인칭 단수형)",
+      "pron": "리트라이즈",
+      "word": "retry"
+    },
+    "immediately": {
+      "meaning": "즉시, 바로",
+      "pron": "이미디엇리",
+      "word": "immediately"
+    },
+    "only": {
+      "meaning": "오히려 ~할 뿐이다",
+      "pron": "온리",
+      "word": "only"
+    },
+    "makes": {
+      "meaning": "~하게 만들다 (make의 3인칭 단수형)",
+      "pron": "메익스",
+      "word": "make"
+    },
+    "problem": {
+      "meaning": "문제",
+      "pron": "프라블럼",
+      "word": "problem"
+    },
+    "worse": {
+      "meaning": "더 나쁜 (bad의 비교급)",
+      "pron": "워스",
+      "word": "bad"
+    },
+    "servers": {
+      "meaning": "서버들 (server의 복수형)",
+      "pron": "서버즈",
+      "word": "server"
+    },
+    "may": {
+      "meaning": "~할 수도 있다",
+      "pron": "메이"
+    },
+    "throttle": {
+      "meaning": "(속도나 양을) 억제하다, 조절하다",
+      "pron": "스로틀",
+      "word": "throttle"
+    },
+    "block": {
+      "meaning": "막다, 차단하다",
+      "pron": "블록",
+      "word": "block"
+    },
+    "even": {
+      "meaning": "훨씬, 더욱",
+      "pron": "이븐",
+      "word": "even"
+    },
+    "longer": {
+      "meaning": "더 오래 (long의 비교급)",
+      "pron": "롱거",
+      "word": "long"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 글이 주로 설명하는 것은?",
+      "choices": [
+        "API 요청 제한과 429 응답을 받은 클라이언트가 할 일",
+        "인증에 실패한 요청을 서버가 처리하는 방식",
+        "캐시로 API 응답 속도를 높이는 방법"
+      ],
+      "answer": 0,
+      "evidence": "the server rejects further requests with the status code 429 Too Many Requests",
+      "explain": "첫 문단은 요청 제한과 429 응답을, 이어지는 문단은 Retry-After와 지수 백오프처럼 클라이언트가 기다리는 방법을 설명해요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "Retry-After 헤더의 값으로 올 수 있는 것은?",
+      "choices": [
+        "현재 구간에 남은 요청 수",
+        "초 단위 숫자나 날짜",
+        "다음 요청에 붙일 인증 토큰"
+      ],
+      "answer": 1,
+      "evidence": "Its value is either a number of seconds or a date",
+      "explain": "either A or B는 'A이거나 B'예요. 남은 요청 수는 Retry-After가 아니라 다른 헤더가 알려 줘요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "실패한 클라이언트들이 지터 없이 같은 백오프 간격으로만 다시 요청하면 생길 수 있는 일은?",
+      "choices": [
+        "재시도 간격이 점점 짧아진다",
+        "서버가 Retry-After 헤더를 보내지 않게 된다",
+        "여러 클라이언트가 같은 순간에 몰려 다시 한도를 넘을 수 있다"
+      ],
+      "answer": 2,
+      "evidence": "keeps many clients that failed at the same moment from retrying together",
+      "explain": "지터는 동시에 실패한 클라이언트들이 함께 재시도하지 않게 막아요. 지터가 없으면 같은 시각에 다시 몰릴 수 있다고 짐작할 수 있어요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 받는 것은?",
+      "quote": "Some APIs also send headers that show how many requests are left in the current window, [[which]] lets a client slow itself down",
+      "choices": [
+        "the current window",
+        "남은 요청 수를 보여 주는 헤더를 보내는 일",
+        "the limit"
+      ],
+      "answer": 1,
+      "evidence": "which lets a client slow itself down before it hits the limit",
+      "explain": "쉼표 뒤의 which는 앞 절 전체를 받을 수 있어요. 클라이언트가 스스로 속도를 늦출 수 있게 하는 것은 남은 요청 수를 알려 주는 일이에요."
+    }
+  ]
+}

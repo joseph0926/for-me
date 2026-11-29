@@ -1,0 +1,625 @@
+{
+  "id": "day06-flight-delay",
+  "day": 6,
+  "kind": "daily",
+  "topic": "항공편 지연 안내",
+  "title": "Your flight is delayed",
+  "text": "Dear Ms. Arden,\n\nWe are sorry to tell you that Northpine Air flight NP482 from Harlow Bay to Port Elden will not leave at 09:40 as planned. A part on the aircraft has to be replaced, and our engineers expect the work to take about three hours. The new departure time is 12:50, and boarding will begin at Gate 14 at 12:10.\n\nYour seat and checked bags will stay on the same flight, so you do not need to visit the counter again. If you would rather travel tomorrow morning, you can change your booking in our app at no extra cost until 11:00 today.\n\nBecause the delay is longer than two hours, you are eligible for a meal voucher worth 15 dollars, which you can collect at the service desk next to Gate 12. Passengers who miss a connecting flight because of this delay should speak to our staff, who will find a new route for them. If the wait forces you to buy something essential, such as a phone charger, please keep the receipt so that we can reimburse you later.\n\nWe apologize for the disruption and thank you for your patience.\n\nNorthpine Air Customer Service",
+  "glossary": {
+    "dear": {
+      "meaning": "~께 (편지 첫머리 인사)",
+      "pron": "디어",
+      "word": "dear"
+    },
+    "ms": {
+      "meaning": "Ms. ~씨 (여성을 높여 부르는 말)",
+      "pron": "미즈"
+    },
+    "arden": {
+      "meaning": "Arden (사람 성)",
+      "pron": "아든"
+    },
+    "we": {
+      "meaning": "저희",
+      "pron": "위"
+    },
+    "are": {
+      "meaning": "~이다",
+      "pron": "아"
+    },
+    "sorry": {
+      "meaning": "유감스러운, 미안한",
+      "pron": "쏘리",
+      "word": "sorry"
+    },
+    "to": {
+      "meaning": "~하게 되어 / ~로, ~까지",
+      "pron": "투"
+    },
+    "tell": {
+      "meaning": "알리다, 말하다",
+      "pron": "텔",
+      "word": "tell"
+    },
+    "you": {
+      "meaning": "고객님",
+      "pron": "유"
+    },
+    "that": {
+      "meaning": "~라는 것 / so that: ~할 수 있도록",
+      "pron": "댓"
+    },
+    "northpine": {
+      "meaning": "Northpine (항공사 이름)",
+      "pron": "노스파인"
+    },
+    "air": {
+      "meaning": "Air (항공사 이름의 일부)",
+      "pron": "에어"
+    },
+    "flight": {
+      "meaning": "항공편",
+      "pron": "플라이트",
+      "word": "flight"
+    },
+    "np": {
+      "meaning": "NP (항공편 코드)",
+      "pron": "엔피"
+    },
+    "from": {
+      "meaning": "~에서 (출발)",
+      "pron": "프롬"
+    },
+    "harlow": {
+      "meaning": "Harlow (지명)",
+      "pron": "할로"
+    },
+    "bay": {
+      "meaning": "Bay (지명의 일부)",
+      "pron": "베이"
+    },
+    "port": {
+      "meaning": "Port (지명의 일부)",
+      "pron": "포트"
+    },
+    "elden": {
+      "meaning": "Elden (지명)",
+      "pron": "엘든"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "not": {
+      "meaning": "~않다",
+      "pron": "낫"
+    },
+    "leave": {
+      "meaning": "떠나다, 출발하다",
+      "pron": "리브",
+      "word": "leave"
+    },
+    "at": {
+      "meaning": "~에 (시각, 장소)",
+      "pron": "앳"
+    },
+    "as": {
+      "meaning": "as planned: 계획대로",
+      "pron": "애즈"
+    },
+    "planned": {
+      "meaning": "계획된 (plan의 과거분사)",
+      "pron": "플랜드",
+      "word": "plan"
+    },
+    "a": {
+      "meaning": "하나의",
+      "pron": "어"
+    },
+    "part": {
+      "meaning": "부품",
+      "pron": "파트",
+      "word": "part"
+    },
+    "on": {
+      "meaning": "~에 (붙어 있는)",
+      "pron": "온"
+    },
+    "the": {
+      "meaning": "그",
+      "pron": "더"
+    },
+    "aircraft": {
+      "meaning": "항공기",
+      "pron": "에어크래프트",
+      "word": "aircraft"
+    },
+    "has": {
+      "meaning": "has to: ~해야 한다",
+      "pron": "해즈"
+    },
+    "be": {
+      "meaning": "~되다 (수동의 be)",
+      "pron": "비"
+    },
+    "replaced": {
+      "meaning": "교체된 (replace의 과거분사)",
+      "pron": "리플레이스트",
+      "word": "replace"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "our": {
+      "meaning": "저희의",
+      "pron": "아워"
+    },
+    "engineers": {
+      "meaning": "정비사 (engineer의 복수형)",
+      "pron": "엔지니어즈",
+      "word": "engineer"
+    },
+    "expect": {
+      "meaning": "예상하다",
+      "pron": "익스펙트",
+      "word": "expect"
+    },
+    "work": {
+      "meaning": "작업",
+      "pron": "워크",
+      "word": "work"
+    },
+    "take": {
+      "meaning": "(시간이) 걸리다",
+      "pron": "테이크",
+      "word": "take"
+    },
+    "about": {
+      "meaning": "약, 대략",
+      "pron": "어바웃"
+    },
+    "three": {
+      "meaning": "셋",
+      "pron": "스리"
+    },
+    "hours": {
+      "meaning": "시간 (hour의 복수형)",
+      "pron": "아워즈",
+      "word": "hour"
+    },
+    "new": {
+      "meaning": "새로운",
+      "pron": "뉴",
+      "word": "new"
+    },
+    "departure": {
+      "meaning": "출발",
+      "pron": "디파처",
+      "word": "departure"
+    },
+    "time": {
+      "meaning": "시각",
+      "pron": "타임",
+      "word": "time"
+    },
+    "is": {
+      "meaning": "~이다",
+      "pron": "이즈"
+    },
+    "boarding": {
+      "meaning": "탑승",
+      "pron": "보딩",
+      "word": "boarding"
+    },
+    "begin": {
+      "meaning": "시작되다",
+      "pron": "비긴",
+      "word": "begin"
+    },
+    "gate": {
+      "meaning": "탑승구, 게이트",
+      "pron": "게이트",
+      "word": "gate"
+    },
+    "your": {
+      "meaning": "고객님의",
+      "pron": "유어"
+    },
+    "seat": {
+      "meaning": "좌석",
+      "pron": "시트",
+      "word": "seat"
+    },
+    "checked": {
+      "meaning": "부친, 위탁한 (check의 과거분사)",
+      "pron": "체크트",
+      "word": "check"
+    },
+    "bags": {
+      "meaning": "가방, 짐 (bag의 복수형)",
+      "pron": "배그즈",
+      "word": "bag"
+    },
+    "stay": {
+      "meaning": "그대로 있다",
+      "pron": "스테이",
+      "word": "stay"
+    },
+    "same": {
+      "meaning": "같은",
+      "pron": "세임",
+      "word": "same"
+    },
+    "so": {
+      "meaning": "그래서 / so that: ~할 수 있도록",
+      "pron": "소"
+    },
+    "do": {
+      "meaning": "do not: ~하지 않다",
+      "pron": "두"
+    },
+    "need": {
+      "meaning": "~할 필요가 있다",
+      "pron": "니드",
+      "word": "need"
+    },
+    "visit": {
+      "meaning": "가다, 들르다",
+      "pron": "비짓",
+      "word": "visit"
+    },
+    "counter": {
+      "meaning": "카운터, 창구",
+      "pron": "카운터",
+      "word": "counter"
+    },
+    "again": {
+      "meaning": "다시",
+      "pron": "어게인",
+      "word": "again"
+    },
+    "if": {
+      "meaning": "만약 ~하면",
+      "pron": "이프"
+    },
+    "would": {
+      "meaning": "would rather: 차라리 ~하고 싶다",
+      "pron": "우드"
+    },
+    "rather": {
+      "meaning": "would rather: 차라리 ~하고 싶다",
+      "pron": "래더",
+      "word": "rather"
+    },
+    "travel": {
+      "meaning": "이동하다, 여행하다",
+      "pron": "트래블",
+      "word": "travel"
+    },
+    "tomorrow": {
+      "meaning": "내일",
+      "pron": "투모로",
+      "word": "tomorrow"
+    },
+    "morning": {
+      "meaning": "아침",
+      "pron": "모닝",
+      "word": "morning"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "change": {
+      "meaning": "바꾸다",
+      "pron": "체인지",
+      "word": "change"
+    },
+    "booking": {
+      "meaning": "예약",
+      "pron": "부킹",
+      "word": "booking"
+    },
+    "in": {
+      "meaning": "~에서",
+      "pron": "인"
+    },
+    "app": {
+      "meaning": "앱",
+      "pron": "앱",
+      "word": "app"
+    },
+    "no": {
+      "meaning": "없는 (at no extra cost: 추가 비용 없이)",
+      "pron": "노"
+    },
+    "extra": {
+      "meaning": "추가의",
+      "pron": "엑스트라",
+      "word": "extra"
+    },
+    "cost": {
+      "meaning": "비용",
+      "pron": "코스트",
+      "word": "cost"
+    },
+    "until": {
+      "meaning": "~까지",
+      "pron": "언틸"
+    },
+    "today": {
+      "meaning": "오늘",
+      "pron": "투데이",
+      "word": "today"
+    },
+    "because": {
+      "meaning": "~ 때문에 / because of: ~ 때문에",
+      "pron": "비코즈"
+    },
+    "delay": {
+      "meaning": "지연",
+      "pron": "딜레이",
+      "word": "delay"
+    },
+    "longer": {
+      "meaning": "더 긴 (long의 비교급)",
+      "pron": "롱거",
+      "word": "long"
+    },
+    "than": {
+      "meaning": "~보다",
+      "pron": "댄"
+    },
+    "two": {
+      "meaning": "둘",
+      "pron": "투"
+    },
+    "eligible": {
+      "meaning": "자격이 있는, 받을 수 있는",
+      "pron": "엘리저블",
+      "word": "eligible"
+    },
+    "for": {
+      "meaning": "~에 대해, ~을",
+      "pron": "포"
+    },
+    "meal": {
+      "meaning": "식사",
+      "pron": "밀",
+      "word": "meal"
+    },
+    "voucher": {
+      "meaning": "교환권, 쿠폰",
+      "pron": "바우처",
+      "word": "voucher"
+    },
+    "worth": {
+      "meaning": "~의 가치가 있는",
+      "pron": "워스",
+      "word": "worth"
+    },
+    "dollars": {
+      "meaning": "달러 (dollar의 복수형)",
+      "pron": "달러즈",
+      "word": "dollar"
+    },
+    "which": {
+      "meaning": "그리고 그것을 (앞 명사를 받는 말)",
+      "pron": "위치"
+    },
+    "collect": {
+      "meaning": "받아 가다",
+      "pron": "컬렉트",
+      "word": "collect"
+    },
+    "service": {
+      "meaning": "서비스, 안내 / Customer Service: 고객 서비스 팀",
+      "pron": "서비스",
+      "word": "service"
+    },
+    "desk": {
+      "meaning": "데스크, 창구",
+      "pron": "데스크",
+      "word": "desk"
+    },
+    "next": {
+      "meaning": "next to: ~ 바로 옆에",
+      "pron": "넥스트",
+      "word": "next"
+    },
+    "passengers": {
+      "meaning": "승객들 (passenger의 복수형)",
+      "pron": "패신저즈",
+      "word": "passenger"
+    },
+    "who": {
+      "meaning": "~하는 (앞 사람을 꾸미는 말)",
+      "pron": "후"
+    },
+    "miss": {
+      "meaning": "놓치다",
+      "pron": "미스",
+      "word": "miss"
+    },
+    "connecting": {
+      "meaning": "연결되는, 갈아탈 (connect의 -ing형)",
+      "pron": "커넥팅",
+      "word": "connect"
+    },
+    "of": {
+      "meaning": "because of: ~ 때문에",
+      "pron": "오브"
+    },
+    "this": {
+      "meaning": "이",
+      "pron": "디스"
+    },
+    "should": {
+      "meaning": "~해야 한다",
+      "pron": "슈드"
+    },
+    "speak": {
+      "meaning": "이야기하다",
+      "pron": "스피크",
+      "word": "speak"
+    },
+    "staff": {
+      "meaning": "직원",
+      "pron": "스태프",
+      "word": "staff"
+    },
+    "find": {
+      "meaning": "찾다",
+      "pron": "파인드",
+      "word": "find"
+    },
+    "route": {
+      "meaning": "경로, 노선",
+      "pron": "루트",
+      "word": "route"
+    },
+    "them": {
+      "meaning": "그들 (여기서는 승객들)",
+      "pron": "뎀"
+    },
+    "wait": {
+      "meaning": "기다림, 대기",
+      "pron": "웨이트",
+      "word": "wait"
+    },
+    "forces": {
+      "meaning": "억지로 ~하게 만들다 (force의 3인칭 단수형)",
+      "pron": "포시즈",
+      "word": "force"
+    },
+    "buy": {
+      "meaning": "사다",
+      "pron": "바이",
+      "word": "buy"
+    },
+    "something": {
+      "meaning": "무언가",
+      "pron": "섬싱"
+    },
+    "essential": {
+      "meaning": "꼭 필요한",
+      "pron": "이센셜",
+      "word": "essential"
+    },
+    "such": {
+      "meaning": "such as: ~ 같은",
+      "pron": "서치"
+    },
+    "phone": {
+      "meaning": "휴대전화",
+      "pron": "폰",
+      "word": "phone"
+    },
+    "charger": {
+      "meaning": "충전기",
+      "pron": "차저",
+      "word": "charger"
+    },
+    "please": {
+      "meaning": "~해 주세요",
+      "pron": "플리즈"
+    },
+    "keep": {
+      "meaning": "보관하다",
+      "pron": "킵",
+      "word": "keep"
+    },
+    "receipt": {
+      "meaning": "영수증",
+      "pron": "리시트",
+      "word": "receipt"
+    },
+    "reimburse": {
+      "meaning": "비용을 돌려주다, 환급하다",
+      "pron": "림버스",
+      "word": "reimburse"
+    },
+    "later": {
+      "meaning": "나중에",
+      "pron": "레이터",
+      "word": "later"
+    },
+    "apologize": {
+      "meaning": "사과하다",
+      "pron": "어팔러자이즈",
+      "word": "apologize"
+    },
+    "disruption": {
+      "meaning": "차질, 일정이 틀어짐",
+      "pron": "디스럽션",
+      "word": "disruption"
+    },
+    "thank": {
+      "meaning": "감사하다",
+      "pron": "땡크",
+      "word": "thank"
+    },
+    "patience": {
+      "meaning": "인내, 기다려 주심",
+      "pron": "페이션스",
+      "word": "patience"
+    },
+    "customer": {
+      "meaning": "고객",
+      "pron": "커스터머",
+      "word": "customer"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 안내문의 주된 목적은?",
+      "choices": [
+        "항공편 취소와 환불 절차를 알리는 것",
+        "내일 아침 항공편 예약을 권하는 것",
+        "출발 지연과 그에 따른 안내를 전하는 것"
+      ],
+      "answer": 2,
+      "evidence": "will not leave at 09:40 as planned",
+      "explain": "첫 문단에서 출발이 늦어진다고 알리고, 뒤에서 새 탑승 시각, 예약 변경, 식사 교환권처럼 지연에 따른 안내를 이어 가요. 항공편이 취소된 것은 아니에요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "식사 교환권은 어디에서 받나요?",
+      "choices": [
+        "Gate 12 옆 서비스 데스크",
+        "Gate 14 탑승구",
+        "앱의 예약 화면"
+      ],
+      "answer": 0,
+      "evidence": "which you can collect at the service desk next to Gate 12",
+      "explain": "next to Gate 12는 'Gate 12 바로 옆'이에요. Gate 14는 탑승이 시작되는 곳이에요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "출발이 한 시간 반만 늦어졌다면 Ms. Arden은 어떻게 됐을까요?",
+      "choices": [
+        "식사 교환권과 함께 충전기 비용도 받는다",
+        "식사 교환권을 받지 못한다",
+        "내일 항공편으로 반드시 옮겨야 한다"
+      ],
+      "answer": 1,
+      "evidence": "Because the delay is longer than two hours, you are eligible for a meal voucher",
+      "explain": "교환권을 받을 자격은 지연이 두 시간보다 길다는 데서 나와요. 한 시간 반이면 그 조건을 채우지 못해요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "which가 가리키는 것은?",
+      "quote": "you are eligible for a meal voucher worth 15 dollars, [[which]] you can collect at the service desk",
+      "choices": [
+        "a meal voucher",
+        "15 dollars",
+        "the delay"
+      ],
+      "answer": 0,
+      "evidence": "a meal voucher worth 15 dollars, which you can collect at the service desk",
+      "explain": "which는 받아 갈 대상을 가리켜요. worth 15 dollars는 교환권을 꾸미는 말이라, 받는 것은 15달러라는 돈이 아니라 식사 교환권이에요."
+    }
+  ]
+}

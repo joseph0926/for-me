@@ -1,0 +1,557 @@
+{
+  "id": "day21-database-index",
+  "day": 21,
+  "kind": "tech",
+  "topic": "데이터베이스 인덱스",
+  "title": "Why an index makes a query fast",
+  "text": "Imagine a table with ten million rows and a query that looks for one customer by email. Without an index, the database has to read every row and compare each email, which is called a full table scan. The time this takes grows with the size of the table.\n\nAn index is a separate structure, usually a B-tree, that stores the values of one or more columns in sorted order. Each entry points to the row it came from. To find an email, the database traverses the tree from the root to a leaf, so it only touches a few pages instead of millions of rows. It can then retrieve the full row directly.\n\nIndexes are not free, though. Every insert and delete must also change each index on the table, and so must any update to an indexed column. This adds overhead to writes, and indexes take disk space as well. For this reason, index the columns that your queries actually filter or sort by, and check the query plan to ensure the index is really being used.",
+  "glossary": {
+    "imagine": {
+      "meaning": "상상하다, 떠올려 보다",
+      "pron": "이매진",
+      "word": "imagine"
+    },
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "table": {
+      "meaning": "테이블 (데이터베이스의 표)",
+      "pron": "테이블",
+      "word": "table"
+    },
+    "with": {
+      "meaning": "~을 가진, ~에 따라",
+      "pron": "위드"
+    },
+    "ten": {
+      "meaning": "열, 10",
+      "pron": "텐"
+    },
+    "million": {
+      "meaning": "백만",
+      "pron": "밀리언"
+    },
+    "rows": {
+      "meaning": "행들 (row의 복수형)",
+      "pron": "로우즈",
+      "word": "row"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "query": {
+      "meaning": "쿼리, 데이터 조회 요청",
+      "pron": "쿼리",
+      "word": "query"
+    },
+    "that": {
+      "meaning": "~하는 (앞 명사를 꾸미는 말)",
+      "pron": "댓"
+    },
+    "looks": {
+      "meaning": "look for: 찾다 (look의 3인칭 단수형)",
+      "pron": "룩스",
+      "word": "look"
+    },
+    "for": {
+      "meaning": "~을, ~을 위해",
+      "pron": "포"
+    },
+    "one": {
+      "meaning": "하나의, 한 명의",
+      "pron": "원"
+    },
+    "customer": {
+      "meaning": "고객",
+      "pron": "커스터머",
+      "word": "customer"
+    },
+    "by": {
+      "meaning": "~로, ~을 기준으로",
+      "pron": "바이"
+    },
+    "email": {
+      "meaning": "이메일 (주소)",
+      "pron": "이메일",
+      "word": "email"
+    },
+    "without": {
+      "meaning": "~ 없이",
+      "pron": "위드아웃"
+    },
+    "an": {
+      "meaning": "하나의 (모음 앞의 a)",
+      "pron": "언"
+    },
+    "index": {
+      "meaning": "인덱스, 색인 / 인덱스를 만들다",
+      "pron": "인덱스",
+      "word": "index"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "database": {
+      "meaning": "데이터베이스",
+      "pron": "데이터베이스",
+      "word": "database"
+    },
+    "has": {
+      "meaning": "has to: ~해야 한다",
+      "pron": "해즈"
+    },
+    "to": {
+      "meaning": "~하기 위해, ~까지, ~에",
+      "pron": "투"
+    },
+    "read": {
+      "meaning": "읽다",
+      "pron": "리드",
+      "word": "read"
+    },
+    "every": {
+      "meaning": "모든",
+      "pron": "에브리"
+    },
+    "row": {
+      "meaning": "행, 한 줄의 데이터",
+      "pron": "로우",
+      "word": "row"
+    },
+    "compare": {
+      "meaning": "비교하다",
+      "pron": "컴페어",
+      "word": "compare"
+    },
+    "each": {
+      "meaning": "각각의",
+      "pron": "이치"
+    },
+    "which": {
+      "meaning": "앞 내용을 받아 '그것은'",
+      "pron": "위치"
+    },
+    "is": {
+      "meaning": "~이다, ~되다",
+      "pron": "이즈"
+    },
+    "called": {
+      "meaning": "불리는 (call의 과거분사)",
+      "pron": "콜드",
+      "word": "call"
+    },
+    "full": {
+      "meaning": "전체의, 온전한",
+      "pron": "풀",
+      "word": "full"
+    },
+    "scan": {
+      "meaning": "훑어보기, 스캔",
+      "pron": "스캔",
+      "word": "scan"
+    },
+    "time": {
+      "meaning": "시간",
+      "pron": "타임",
+      "word": "time"
+    },
+    "this": {
+      "meaning": "이것 / 이 (앞 내용을 가리킴)",
+      "pron": "디스"
+    },
+    "takes": {
+      "meaning": "(시간이) 걸리다 (take의 3인칭 단수형)",
+      "pron": "테익스",
+      "word": "take"
+    },
+    "grows": {
+      "meaning": "늘어나다 (grow의 3인칭 단수형)",
+      "pron": "그로우즈",
+      "word": "grow"
+    },
+    "size": {
+      "meaning": "크기",
+      "pron": "사이즈",
+      "word": "size"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "separate": {
+      "meaning": "별도의, 따로 떨어진",
+      "pron": "세퍼럿",
+      "word": "separate"
+    },
+    "structure": {
+      "meaning": "구조, 자료 구조",
+      "pron": "스트럭처",
+      "word": "structure"
+    },
+    "usually": {
+      "meaning": "보통, 대개",
+      "pron": "유주얼리",
+      "word": "usually"
+    },
+    "b": {
+      "meaning": "B-tree의 B (균형 잡힌 트리 구조의 이름)",
+      "pron": "비"
+    },
+    "tree": {
+      "meaning": "트리, 나무 모양 자료 구조",
+      "pron": "트리",
+      "word": "tree"
+    },
+    "stores": {
+      "meaning": "저장하다 (store의 3인칭 단수형)",
+      "pron": "스토어즈",
+      "word": "store"
+    },
+    "values": {
+      "meaning": "값들 (value의 복수형)",
+      "pron": "밸류즈",
+      "word": "value"
+    },
+    "or": {
+      "meaning": "또는",
+      "pron": "오어"
+    },
+    "more": {
+      "meaning": "one or more: 하나 이상의",
+      "pron": "모어"
+    },
+    "columns": {
+      "meaning": "열들, 칼럼들 (column의 복수형)",
+      "pron": "칼럼즈",
+      "word": "column"
+    },
+    "in": {
+      "meaning": "~ 안에, ~으로",
+      "pron": "인"
+    },
+    "sorted": {
+      "meaning": "정렬된 (sort의 과거분사)",
+      "pron": "소티드",
+      "word": "sort"
+    },
+    "order": {
+      "meaning": "순서",
+      "pron": "오더",
+      "word": "order"
+    },
+    "entry": {
+      "meaning": "항목",
+      "pron": "엔트리",
+      "word": "entry"
+    },
+    "points": {
+      "meaning": "point to: 가리키다 (point의 3인칭 단수형)",
+      "pron": "포인츠",
+      "word": "point"
+    },
+    "it": {
+      "meaning": "그것 (여기서는 항목, 데이터베이스, 또는 앞 내용)",
+      "pron": "잇"
+    },
+    "came": {
+      "meaning": "come from: ~에서 오다 (come의 과거형)",
+      "pron": "케임",
+      "word": "come"
+    },
+    "from": {
+      "meaning": "~에서, ~로부터",
+      "pron": "프롬"
+    },
+    "find": {
+      "meaning": "찾다",
+      "pron": "파인드",
+      "word": "find"
+    },
+    "traverses": {
+      "meaning": "차례로 따라 내려가다, 순회하다 (traverse의 3인칭 단수형)",
+      "pron": "트래버시즈",
+      "word": "traverse"
+    },
+    "root": {
+      "meaning": "루트, 트리의 맨 위 노드",
+      "pron": "루트",
+      "word": "root"
+    },
+    "leaf": {
+      "meaning": "리프, 트리의 맨 끝 노드",
+      "pron": "리프",
+      "word": "leaf"
+    },
+    "so": {
+      "meaning": "그래서 / and so must A: A도 그래야 한다",
+      "pron": "소"
+    },
+    "only": {
+      "meaning": "~만, 겨우",
+      "pron": "온리",
+      "word": "only"
+    },
+    "touches": {
+      "meaning": "건드리다, 읽다 (touch의 3인칭 단수형)",
+      "pron": "터치즈",
+      "word": "touch"
+    },
+    "few": {
+      "meaning": "a few: 몇몇의",
+      "pron": "퓨"
+    },
+    "pages": {
+      "meaning": "페이지들 (디스크에서 데이터를 읽는 단위)",
+      "pron": "페이지즈",
+      "word": "page"
+    },
+    "instead": {
+      "meaning": "instead of: ~ 대신에",
+      "pron": "인스테드",
+      "word": "instead"
+    },
+    "millions": {
+      "meaning": "수백만",
+      "pron": "밀리언즈"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "then": {
+      "meaning": "그다음에",
+      "pron": "덴",
+      "word": "then"
+    },
+    "retrieve": {
+      "meaning": "가져오다, 조회하다",
+      "pron": "리트리브",
+      "word": "retrieve"
+    },
+    "directly": {
+      "meaning": "바로, 직접",
+      "pron": "디렉틀리",
+      "word": "directly"
+    },
+    "indexes": {
+      "meaning": "인덱스들 (index의 복수형)",
+      "pron": "인덱시즈",
+      "word": "index"
+    },
+    "are": {
+      "meaning": "~이다 (be의 복수형)",
+      "pron": "아"
+    },
+    "not": {
+      "meaning": "~이 아니다",
+      "pron": "낫"
+    },
+    "free": {
+      "meaning": "공짜인, 대가가 없는",
+      "pron": "프리",
+      "word": "free"
+    },
+    "though": {
+      "meaning": "(문장 끝에서) 하지만, 그래도",
+      "pron": "도",
+      "word": "though"
+    },
+    "insert": {
+      "meaning": "삽입, 데이터 넣기",
+      "pron": "인서트",
+      "word": "insert"
+    },
+    "delete": {
+      "meaning": "삭제, 데이터 지우기",
+      "pron": "딜리트",
+      "word": "delete"
+    },
+    "must": {
+      "meaning": "~해야 한다",
+      "pron": "머스트"
+    },
+    "also": {
+      "meaning": "또한, ~도",
+      "pron": "올소",
+      "word": "also"
+    },
+    "change": {
+      "meaning": "바꾸다, 고치다",
+      "pron": "체인지",
+      "word": "change"
+    },
+    "on": {
+      "meaning": "~에 있는, ~ 위의",
+      "pron": "온"
+    },
+    "any": {
+      "meaning": "어떤 ~이든",
+      "pron": "애니"
+    },
+    "update": {
+      "meaning": "갱신, 수정",
+      "pron": "업데이트",
+      "word": "update"
+    },
+    "indexed": {
+      "meaning": "인덱스가 걸린 (index의 과거분사)",
+      "pron": "인덱스트",
+      "word": "index"
+    },
+    "column": {
+      "meaning": "열, 칼럼",
+      "pron": "칼럼",
+      "word": "column"
+    },
+    "adds": {
+      "meaning": "더하다 (add의 3인칭 단수형)",
+      "pron": "애즈",
+      "word": "add"
+    },
+    "overhead": {
+      "meaning": "추가 부담, 부가 비용",
+      "pron": "오버헤드",
+      "word": "overhead"
+    },
+    "writes": {
+      "meaning": "쓰기 작업들 (write의 복수 명사)",
+      "pron": "라이츠",
+      "word": "write"
+    },
+    "take": {
+      "meaning": "(공간을) 차지하다",
+      "pron": "테이크",
+      "word": "take"
+    },
+    "disk": {
+      "meaning": "디스크",
+      "pron": "디스크",
+      "word": "disk"
+    },
+    "space": {
+      "meaning": "공간",
+      "pron": "스페이스",
+      "word": "space"
+    },
+    "as": {
+      "meaning": "as well: 또한, ~도",
+      "pron": "애즈"
+    },
+    "well": {
+      "meaning": "as well: 또한, ~도",
+      "pron": "웰"
+    },
+    "reason": {
+      "meaning": "이유",
+      "pron": "리즌",
+      "word": "reason"
+    },
+    "your": {
+      "meaning": "당신의",
+      "pron": "유어"
+    },
+    "queries": {
+      "meaning": "쿼리들 (query의 복수형)",
+      "pron": "쿼리즈",
+      "word": "query"
+    },
+    "actually": {
+      "meaning": "실제로",
+      "pron": "액추얼리",
+      "word": "actually"
+    },
+    "filter": {
+      "meaning": "filter by: ~을 기준으로 걸러 내다",
+      "pron": "필터",
+      "word": "filter"
+    },
+    "sort": {
+      "meaning": "sort by: ~을 기준으로 정렬하다",
+      "pron": "소트",
+      "word": "sort"
+    },
+    "check": {
+      "meaning": "확인하다",
+      "pron": "체크",
+      "word": "check"
+    },
+    "plan": {
+      "meaning": "계획 (query plan: 쿼리를 어떻게 실행할지 정한 실행 계획)",
+      "pron": "플랜",
+      "word": "plan"
+    },
+    "ensure": {
+      "meaning": "반드시 ~하게 하다, 확인하다",
+      "pron": "인슈어",
+      "word": "ensure"
+    },
+    "really": {
+      "meaning": "정말로, 실제로",
+      "pron": "리얼리",
+      "word": "really"
+    },
+    "being": {
+      "meaning": "~되고 있는 (수동 진행의 -ing)",
+      "pron": "비잉"
+    },
+    "used": {
+      "meaning": "쓰이는 (use의 과거분사)",
+      "pron": "유즈드",
+      "word": "use"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 글이 주로 설명하는 것은?",
+      "choices": [
+        "데이터베이스를 여러 서버로 나누는 방법",
+        "인덱스가 조회를 빠르게 하는 원리와 그 비용",
+        "B-tree를 직접 구현하는 코드"
+      ],
+      "answer": 1,
+      "evidence": "Indexes are not free, though.",
+      "explain": "앞 두 문단은 인덱스가 전체 스캔 없이 행을 찾는 원리를, 마지막 문단은 쓰기 부담과 디스크 공간이라는 비용을 설명해요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "인덱스로 이메일을 찾을 때 데이터베이스가 하는 일은?",
+      "choices": [
+        "트리를 루트에서 리프까지 따라 내려간다",
+        "모든 행을 읽고 이메일을 하나씩 비교한다",
+        "테이블을 이메일 순서로 다시 정렬한다"
+      ],
+      "answer": 0,
+      "evidence": "the database traverses the tree from the root to a leaf",
+      "explain": "인덱스가 있으면 트리를 루트에서 리프까지 따라가요. 모든 행을 비교하는 것은 인덱스가 없을 때의 전체 스캔이에요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "글쓴이의 조언에 따르면 어떤 열에 인덱스를 거는 것이 가장 덜 유용할까요?",
+      "choices": [
+        "WHERE 조건으로 자주 거르는 열",
+        "ORDER BY로 자주 정렬하는 열",
+        "쓰기는 잦지만 조회 조건에는 쓰이지 않는 열"
+      ],
+      "answer": 2,
+      "evidence": "index the columns that your queries actually filter or sort by",
+      "explain": "인덱스는 쓰기마다 부담을 더하므로, 거르거나 정렬하는 데 쓰이지 않는 열에 걸면 비용만 생겨요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 받는 것은?",
+      "quote": "the database has to read every row and compare each email, [[which]] is called a full table scan",
+      "choices": [
+        "each email",
+        "모든 행을 읽고 이메일을 하나씩 비교하는 일",
+        "the database"
+      ],
+      "answer": 1,
+      "evidence": "which is called a full table scan",
+      "explain": "쉼표 뒤의 which는 앞 절 전체를 받을 수 있어요. 전체 테이블 스캔이라 불리는 것은 이메일이 아니라 모든 행을 읽고 비교하는 일이에요."
+    }
+  ]
+}

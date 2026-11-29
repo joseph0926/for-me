@@ -1,0 +1,604 @@
+{
+  "id": "day13-typescript-narrowing",
+  "day": 13,
+  "kind": "tech",
+  "topic": "TypeScript 타입 좁히기",
+  "title": "How TypeScript narrows a type",
+  "text": "Suppose a function receives a value whose type is string | number. TypeScript will not let you call toUpperCase on it, because it might be a number. Before you use a method that belongs to only one member of the union, you need an explicit check that narrows the type.\n\nThe simplest check uses typeof. Inside a block guarded by typeof value === \"string\", the compiler treats the value as a string, and in the else branch it knows that only number remains. The check runs as ordinary JavaScript, but the narrowing exists only at compile time: the compiler follows your control flow and infers a more specific type at each point.\n\nFor objects, a common pattern is a discriminated union, in which every member has a shared property such as kind with a different literal value. Checking that property tells the compiler exactly which shape you are holding. The in and instanceof operators work similarly.\n\nYou can also write your own type guard, a function whose return type is value is Cat. Be careful: the compiler will assume the guard is correct without checking its body, which means a wrong guard hides bugs instead of catching them.",
+  "glossary": {
+    "suppose": {
+      "meaning": "~라고 가정하다, 예를 들어 ~라고 하자",
+      "pron": "서포즈",
+      "word": "suppose"
+    },
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "function": {
+      "meaning": "함수",
+      "pron": "펑션",
+      "word": "function"
+    },
+    "receives": {
+      "meaning": "받다 (receive의 3인칭 단수형)",
+      "pron": "리시브즈",
+      "word": "receive"
+    },
+    "value": {
+      "meaning": "값",
+      "pron": "밸류",
+      "word": "value"
+    },
+    "whose": {
+      "meaning": "그것의 ~가 (앞 명사를 꾸미는 말)",
+      "pron": "후즈"
+    },
+    "type": {
+      "meaning": "타입, 자료형",
+      "pron": "타입",
+      "word": "type"
+    },
+    "is": {
+      "meaning": "~이다",
+      "pron": "이즈"
+    },
+    "string": {
+      "meaning": "문자열 (TypeScript의 string 타입)",
+      "pron": "스트링",
+      "word": "string"
+    },
+    "number": {
+      "meaning": "숫자 (TypeScript의 number 타입) / 수",
+      "pron": "넘버",
+      "word": "number"
+    },
+    "typescript": {
+      "meaning": "TypeScript (타입을 더한 JavaScript)",
+      "pron": "타입스크립트"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "not": {
+      "meaning": "~않다",
+      "pron": "낫"
+    },
+    "let": {
+      "meaning": "~하게 두다, 허락하다",
+      "pron": "렛",
+      "word": "let"
+    },
+    "you": {
+      "meaning": "너, 당신 (여기서는 코드를 쓰는 사람)",
+      "pron": "유"
+    },
+    "call": {
+      "meaning": "호출하다",
+      "pron": "콜",
+      "word": "call"
+    },
+    "touppercase": {
+      "meaning": "toUpperCase (문자열을 대문자로 바꾸는 메서드)",
+      "pron": "투어퍼케이스"
+    },
+    "on": {
+      "meaning": "~에 대해, ~ 위에서",
+      "pron": "온"
+    },
+    "it": {
+      "meaning": "그것 (여기서는 그 값)",
+      "pron": "잇"
+    },
+    "because": {
+      "meaning": "~ 때문에",
+      "pron": "비코즈"
+    },
+    "might": {
+      "meaning": "~일지도 모른다",
+      "pron": "마이트"
+    },
+    "be": {
+      "meaning": "~이다",
+      "pron": "비"
+    },
+    "before": {
+      "meaning": "~하기 전에",
+      "pron": "비포"
+    },
+    "use": {
+      "meaning": "쓰다, 사용하다",
+      "pron": "유즈",
+      "word": "use"
+    },
+    "method": {
+      "meaning": "메서드 (객체에 딸린 함수)",
+      "pron": "메서드",
+      "word": "method"
+    },
+    "that": {
+      "meaning": "~하는 (앞 명사를 꾸미는 말) / ~라는 것",
+      "pron": "댓"
+    },
+    "belongs": {
+      "meaning": "속하다 (belong의 3인칭 단수형)",
+      "pron": "빌롱즈",
+      "word": "belong"
+    },
+    "to": {
+      "meaning": "~에, ~로",
+      "pron": "투"
+    },
+    "only": {
+      "meaning": "오직, ~만",
+      "pron": "온리",
+      "word": "only"
+    },
+    "one": {
+      "meaning": "하나의",
+      "pron": "원"
+    },
+    "member": {
+      "meaning": "구성원, (유니언을 이루는) 한 타입",
+      "pron": "멤버",
+      "word": "member"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "union": {
+      "meaning": "유니언 타입 (여러 타입 중 하나인 타입)",
+      "pron": "유니언",
+      "word": "union"
+    },
+    "need": {
+      "meaning": "필요하다",
+      "pron": "니드",
+      "word": "need"
+    },
+    "an": {
+      "meaning": "하나의 (모음 소리 앞의 a)",
+      "pron": "언"
+    },
+    "explicit": {
+      "meaning": "명시적인, 분명히 드러낸",
+      "pron": "익스플리싯",
+      "word": "explicit"
+    },
+    "check": {
+      "meaning": "검사, 확인",
+      "pron": "체크",
+      "word": "check"
+    },
+    "narrows": {
+      "meaning": "좁히다 (narrow의 3인칭 단수형)",
+      "pron": "내로즈",
+      "word": "narrow"
+    },
+    "simplest": {
+      "meaning": "가장 간단한 (simple의 최상급)",
+      "pron": "심플리스트",
+      "word": "simple"
+    },
+    "uses": {
+      "meaning": "쓰다, 사용하다 (use의 3인칭 단수형)",
+      "pron": "유지즈",
+      "word": "use"
+    },
+    "typeof": {
+      "meaning": "typeof (값의 타입을 문자열로 알려 주는 연산자)",
+      "pron": "타입오브"
+    },
+    "inside": {
+      "meaning": "~ 안에서",
+      "pron": "인사이드"
+    },
+    "block": {
+      "meaning": "블록 (중괄호로 묶은 코드 범위)",
+      "pron": "블록",
+      "word": "block"
+    },
+    "guarded": {
+      "meaning": "보호된, (조건으로) 지켜진 (guard의 과거분사)",
+      "pron": "가디드",
+      "word": "guard"
+    },
+    "by": {
+      "meaning": "~에 의해",
+      "pron": "바이"
+    },
+    "compiler": {
+      "meaning": "컴파일러 (코드를 검사하고 변환하는 프로그램)",
+      "pron": "컴파일러",
+      "word": "compiler"
+    },
+    "treats": {
+      "meaning": "다루다, 여기다 (treat의 3인칭 단수형)",
+      "pron": "트리츠",
+      "word": "treat"
+    },
+    "as": {
+      "meaning": "~로서",
+      "pron": "애즈"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "in": {
+      "meaning": "~ 안에서 / in 연산자 (객체에 그 속성이 있는지 확인)",
+      "pron": "인"
+    },
+    "else": {
+      "meaning": "else (조건이 거짓일 때 실행되는 쪽)",
+      "pron": "엘스"
+    },
+    "branch": {
+      "meaning": "분기, 갈래",
+      "pron": "브랜치",
+      "word": "branch"
+    },
+    "knows": {
+      "meaning": "알다 (know의 3인칭 단수형)",
+      "pron": "노우즈",
+      "word": "know"
+    },
+    "remains": {
+      "meaning": "남다 (remain의 3인칭 단수형)",
+      "pron": "리메인즈",
+      "word": "remain"
+    },
+    "runs": {
+      "meaning": "실행되다 (run의 3인칭 단수형)",
+      "pron": "런즈",
+      "word": "run"
+    },
+    "ordinary": {
+      "meaning": "평범한, 보통의",
+      "pron": "오디너리",
+      "word": "ordinary"
+    },
+    "javascript": {
+      "meaning": "JavaScript (웹에서 실행되는 프로그래밍 언어)",
+      "pron": "자바스크립트"
+    },
+    "but": {
+      "meaning": "하지만",
+      "pron": "벗"
+    },
+    "narrowing": {
+      "meaning": "좁히기 (narrow의 -ing형)",
+      "pron": "내로잉",
+      "word": "narrow"
+    },
+    "exists": {
+      "meaning": "존재하다 (exist의 3인칭 단수형)",
+      "pron": "이그지스츠",
+      "word": "exist"
+    },
+    "at": {
+      "meaning": "~에",
+      "pron": "앳"
+    },
+    "compile": {
+      "meaning": "컴파일 (코드를 변환하는 일)",
+      "pron": "컴파일",
+      "word": "compile"
+    },
+    "time": {
+      "meaning": "시점, 때",
+      "pron": "타임",
+      "word": "time"
+    },
+    "follows": {
+      "meaning": "따라가다 (follow의 3인칭 단수형)",
+      "pron": "팔로우즈",
+      "word": "follow"
+    },
+    "your": {
+      "meaning": "너의, 당신의",
+      "pron": "유어"
+    },
+    "control": {
+      "meaning": "제어",
+      "pron": "컨트롤",
+      "word": "control"
+    },
+    "flow": {
+      "meaning": "흐름",
+      "pron": "플로우",
+      "word": "flow"
+    },
+    "infers": {
+      "meaning": "추론하다 (infer의 3인칭 단수형)",
+      "pron": "인퍼즈",
+      "word": "infer"
+    },
+    "more": {
+      "meaning": "더",
+      "pron": "모어"
+    },
+    "specific": {
+      "meaning": "구체적인, 특정한",
+      "pron": "스퍼시픽",
+      "word": "specific"
+    },
+    "each": {
+      "meaning": "각각의",
+      "pron": "이치"
+    },
+    "point": {
+      "meaning": "지점",
+      "pron": "포인트",
+      "word": "point"
+    },
+    "for": {
+      "meaning": "~의 경우, ~에 대해",
+      "pron": "포"
+    },
+    "objects": {
+      "meaning": "객체들",
+      "pron": "오브젝츠",
+      "word": "object"
+    },
+    "common": {
+      "meaning": "흔한",
+      "pron": "커먼",
+      "word": "common"
+    },
+    "pattern": {
+      "meaning": "방식, 패턴",
+      "pron": "패턴",
+      "word": "pattern"
+    },
+    "discriminated": {
+      "meaning": "구별되는 (discriminate의 과거분사)",
+      "pron": "디스크리미네이티드",
+      "word": "discriminate"
+    },
+    "which": {
+      "meaning": "그 안에서 (in which) / 어느 / 앞 내용을 받아 '그것은'",
+      "pron": "위치"
+    },
+    "every": {
+      "meaning": "모든",
+      "pron": "에브리"
+    },
+    "has": {
+      "meaning": "가지다",
+      "pron": "해즈"
+    },
+    "shared": {
+      "meaning": "공유된, 공통의 (share의 과거분사)",
+      "pron": "셰어드",
+      "word": "share"
+    },
+    "property": {
+      "meaning": "속성",
+      "pron": "프라퍼티",
+      "word": "property"
+    },
+    "such": {
+      "meaning": "such as: ~ 같은",
+      "pron": "서치"
+    },
+    "kind": {
+      "meaning": "kind (예로 든 속성 이름, '종류'라는 뜻)",
+      "pron": "카인드"
+    },
+    "with": {
+      "meaning": "~을 가진",
+      "pron": "위드"
+    },
+    "different": {
+      "meaning": "다른",
+      "pron": "디퍼런트",
+      "word": "different"
+    },
+    "literal": {
+      "meaning": "리터럴의, 값 그대로 적은",
+      "pron": "리터럴",
+      "word": "literal"
+    },
+    "checking": {
+      "meaning": "확인하는 것 / 확인하기 (check의 -ing형)",
+      "pron": "체킹",
+      "word": "check"
+    },
+    "tells": {
+      "meaning": "알려 주다 (tell의 3인칭 단수형)",
+      "pron": "텔즈",
+      "word": "tell"
+    },
+    "exactly": {
+      "meaning": "정확히",
+      "pron": "이그잭틀리",
+      "word": "exactly"
+    },
+    "shape": {
+      "meaning": "모양, 구조",
+      "pron": "셰이프",
+      "word": "shape"
+    },
+    "are": {
+      "meaning": "~이다 (be의 현재형)",
+      "pron": "아"
+    },
+    "holding": {
+      "meaning": "들고 있는 (hold의 -ing형)",
+      "pron": "홀딩",
+      "word": "hold"
+    },
+    "instanceof": {
+      "meaning": "instanceof (값이 어떤 클래스로 만든 것인지 확인하는 연산자)",
+      "pron": "인스턴스오브"
+    },
+    "operators": {
+      "meaning": "연산자들",
+      "pron": "아퍼레이터즈",
+      "word": "operator"
+    },
+    "work": {
+      "meaning": "작동하다",
+      "pron": "워크",
+      "word": "work"
+    },
+    "similarly": {
+      "meaning": "비슷하게",
+      "pron": "시밀러리",
+      "word": "similarly"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "also": {
+      "meaning": "또한",
+      "pron": "올소",
+      "word": "also"
+    },
+    "write": {
+      "meaning": "쓰다, 작성하다",
+      "pron": "라이트",
+      "word": "write"
+    },
+    "own": {
+      "meaning": "자기 자신의",
+      "pron": "오운",
+      "word": "own"
+    },
+    "guard": {
+      "meaning": "가드 (타입을 좁혀 주는 검사 함수)",
+      "pron": "가드",
+      "word": "guard"
+    },
+    "return": {
+      "meaning": "반환",
+      "pron": "리턴",
+      "word": "return"
+    },
+    "cat": {
+      "meaning": "Cat (예로 든 타입 이름)",
+      "pron": "캣"
+    },
+    "careful": {
+      "meaning": "조심하는, 주의하는",
+      "pron": "케어풀",
+      "word": "careful"
+    },
+    "assume": {
+      "meaning": "~라고 여기다, 가정하다",
+      "pron": "어숨",
+      "word": "assume"
+    },
+    "correct": {
+      "meaning": "올바른",
+      "pron": "커렉트",
+      "word": "correct"
+    },
+    "without": {
+      "meaning": "~ 없이",
+      "pron": "위드아웃"
+    },
+    "its": {
+      "meaning": "그것의",
+      "pron": "이츠"
+    },
+    "body": {
+      "meaning": "본문 (함수 안의 코드)",
+      "pron": "바디",
+      "word": "body"
+    },
+    "means": {
+      "meaning": "뜻하다 (mean의 3인칭 단수형)",
+      "pron": "민즈",
+      "word": "mean"
+    },
+    "wrong": {
+      "meaning": "틀린, 잘못된",
+      "pron": "롱",
+      "word": "wrong"
+    },
+    "hides": {
+      "meaning": "숨기다 (hide의 3인칭 단수형)",
+      "pron": "하이즈",
+      "word": "hide"
+    },
+    "bugs": {
+      "meaning": "버그들, 프로그램 오류",
+      "pron": "버그즈",
+      "word": "bug"
+    },
+    "instead": {
+      "meaning": "instead of: ~하는 대신에",
+      "pron": "인스테드",
+      "word": "instead"
+    },
+    "catching": {
+      "meaning": "잡아내기 (catch의 -ing형)",
+      "pron": "캐칭",
+      "word": "catch"
+    },
+    "them": {
+      "meaning": "그것들을",
+      "pron": "뎀"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 글이 주로 설명하는 것은?",
+      "choices": [
+        "TypeScript가 조건 검사를 따라 값의 타입을 좁히는 방법",
+        "string 값을 number로 바꾸는 변환 함수 작성법",
+        "TypeScript 코드를 JavaScript로 컴파일하는 설정"
+      ],
+      "answer": 0,
+      "evidence": "you need an explicit check that narrows the type",
+      "explain": "첫 문단이 타입을 좁혀야 하는 이유를 밝히고, 이어서 typeof, 구별 가능한 유니언, 타입 가드 순서로 좁히는 방법을 설명해요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "typeof value === \"string\" 검사의 else 쪽에서 컴파일러는 값을 어떤 타입으로 보나요?",
+      "choices": [
+        "string",
+        "string | number",
+        "number"
+      ],
+      "answer": 2,
+      "evidence": "in the else branch it knows that only number remains",
+      "explain": "only number remains는 'number만 남는다'예요. string 쪽은 이미 if 블록에서 걸러졌어요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "타입 가드 함수가 잘못된 조건을 검사하도록 작성되었다면 가장 그럴듯한 결과는?",
+      "choices": [
+        "컴파일러가 가드 본문을 살펴보고 오류를 알려 준다",
+        "컴파일은 통과하지만 실행 중에 잘못된 타입의 값을 다루는 버그가 생길 수 있다",
+        "TypeScript가 가드를 무시하고 원래 유니언 타입으로 되돌린다"
+      ],
+      "answer": 1,
+      "evidence": "the compiler will assume the guard is correct without checking its body",
+      "explain": "컴파일러는 가드 본문을 확인하지 않고 그대로 믿어요. 그래서 틀린 가드는 컴파일 단계에서 걸리지 않고 실행할 때 문제가 드러나요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 받는 것은?",
+      "quote": "the compiler will assume the guard is correct without checking its body, [[which]] means a wrong guard hides bugs",
+      "choices": [
+        "컴파일러가 본문을 확인하지 않고 가드를 맞다고 여기는 것",
+        "its body",
+        "the guard"
+      ],
+      "answer": 0,
+      "evidence": "which means a wrong guard hides bugs instead of catching them",
+      "explain": "쉼표 뒤의 which는 바로 앞 명사가 아니라 앞 절 전체를 받을 수 있어요. 버그가 숨는 까닭은 본문이 아니라 '확인 없이 믿는 일'이에요."
+    }
+  ]
+}

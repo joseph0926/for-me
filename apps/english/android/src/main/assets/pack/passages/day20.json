@@ -1,0 +1,712 @@
+{
+  "id": "day20-heavy-snow-warning",
+  "day": 20,
+  "kind": "daily",
+  "topic": "폭설 대비 날씨 뉴스",
+  "title": "Heavy snow on the way",
+  "text": "Residents of Valmere and the surrounding hill towns should prepare for the heaviest snowfall of the winter, according to the latest forecast from the regional weather office. Snow is expected to begin late Thursday evening and continue through Saturday morning, with totals of 30 to 45 centimeters in most areas and possibly more at higher elevations.\n\nStrong winds will make conditions worse on Friday, when visibility on the coastal highway could drop to less than 100 meters. Officials are urging drivers to postpone any trip that is not essential. Several bus routes will run on a reduced schedule, and the city plans to clear main roads first, which means side streets may stay covered until Sunday.\n\nSchools in the district have already announced that they will close on Friday. Residents are advised to take simple precautions: keep a flashlight and extra batteries at home, bring outdoor furniture inside, and check on elderly neighbors who live alone. The city will also open two heated community halls for anyone who loses power.\n\nTemperatures are expected to rise again by Monday, although the melting snow may cause flooding in low-lying areas.",
+  "glossary": {
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "according": {
+      "meaning": "according to: ~에 따르면",
+      "pron": "어코딩"
+    },
+    "advised": {
+      "meaning": "권고받은 (advise의 과거분사)",
+      "pron": "어드바이즈드",
+      "word": "advise"
+    },
+    "again": {
+      "meaning": "다시",
+      "pron": "어게인",
+      "word": "again"
+    },
+    "alone": {
+      "meaning": "혼자",
+      "pron": "얼론",
+      "word": "alone"
+    },
+    "already": {
+      "meaning": "이미",
+      "pron": "올레디",
+      "word": "already"
+    },
+    "also": {
+      "meaning": "또한",
+      "pron": "올소",
+      "word": "also"
+    },
+    "although": {
+      "meaning": "~이긴 하지만",
+      "pron": "올도"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "announced": {
+      "meaning": "발표했다 (announce의 과거분사)",
+      "pron": "어나운스트",
+      "word": "announce"
+    },
+    "any": {
+      "meaning": "어떤 ~이든",
+      "pron": "애니"
+    },
+    "anyone": {
+      "meaning": "누구든",
+      "pron": "애니원"
+    },
+    "are": {
+      "meaning": "~이다",
+      "pron": "아"
+    },
+    "areas": {
+      "meaning": "지역들 (area의 복수형)",
+      "pron": "에어리어즈",
+      "word": "area"
+    },
+    "at": {
+      "meaning": "~에",
+      "pron": "앳"
+    },
+    "batteries": {
+      "meaning": "건전지들 (battery의 복수형)",
+      "pron": "배터리즈",
+      "word": "battery"
+    },
+    "begin": {
+      "meaning": "시작되다",
+      "pron": "비긴",
+      "word": "begin"
+    },
+    "bring": {
+      "meaning": "들여놓다, 가져오다",
+      "pron": "브링",
+      "word": "bring"
+    },
+    "bus": {
+      "meaning": "버스",
+      "pron": "버스",
+      "word": "bus"
+    },
+    "by": {
+      "meaning": "~까지",
+      "pron": "바이"
+    },
+    "cause": {
+      "meaning": "일으키다",
+      "pron": "코즈",
+      "word": "cause"
+    },
+    "centimeters": {
+      "meaning": "센티미터 (centimeter의 복수형)",
+      "pron": "센티미터즈",
+      "word": "centimeter"
+    },
+    "check": {
+      "meaning": "check on: 괜찮은지 살피다",
+      "pron": "체크",
+      "word": "check"
+    },
+    "city": {
+      "meaning": "시, 시 당국",
+      "pron": "시티",
+      "word": "city"
+    },
+    "clear": {
+      "meaning": "치우다",
+      "pron": "클리어",
+      "word": "clear"
+    },
+    "close": {
+      "meaning": "문을 닫다, 쉬다",
+      "pron": "클로즈",
+      "word": "close"
+    },
+    "coastal": {
+      "meaning": "해안의",
+      "pron": "코스털",
+      "word": "coastal"
+    },
+    "community": {
+      "meaning": "community hall: 주민 회관",
+      "pron": "커뮤니티",
+      "word": "community"
+    },
+    "conditions": {
+      "meaning": "상황, 날씨 상태 (condition의 복수형)",
+      "pron": "컨디션즈",
+      "word": "condition"
+    },
+    "continue": {
+      "meaning": "계속되다",
+      "pron": "컨티뉴",
+      "word": "continue"
+    },
+    "could": {
+      "meaning": "~할 수도 있다",
+      "pron": "쿠드"
+    },
+    "covered": {
+      "meaning": "덮인 (cover의 과거분사)",
+      "pron": "커버드",
+      "word": "cover"
+    },
+    "district": {
+      "meaning": "지역, 구역",
+      "pron": "디스트릭트",
+      "word": "district"
+    },
+    "drivers": {
+      "meaning": "운전자들 (driver의 복수형)",
+      "pron": "드라이버즈",
+      "word": "driver"
+    },
+    "drop": {
+      "meaning": "떨어지다",
+      "pron": "드랍",
+      "word": "drop"
+    },
+    "elderly": {
+      "meaning": "나이 든",
+      "pron": "엘덜리",
+      "word": "elderly"
+    },
+    "elevations": {
+      "meaning": "고지대 (elevation의 복수형)",
+      "pron": "엘리베이션즈",
+      "word": "elevation"
+    },
+    "essential": {
+      "meaning": "꼭 필요한",
+      "pron": "이센셜",
+      "word": "essential"
+    },
+    "evening": {
+      "meaning": "저녁",
+      "pron": "이브닝",
+      "word": "evening"
+    },
+    "expected": {
+      "meaning": "예상되는 (expect의 과거분사)",
+      "pron": "익스펙티드",
+      "word": "expect"
+    },
+    "extra": {
+      "meaning": "여분의",
+      "pron": "엑스트라",
+      "word": "extra"
+    },
+    "first": {
+      "meaning": "먼저",
+      "pron": "퍼스트"
+    },
+    "flashlight": {
+      "meaning": "손전등",
+      "pron": "플래시라이트",
+      "word": "flashlight"
+    },
+    "flooding": {
+      "meaning": "침수, 홍수",
+      "pron": "플러딩",
+      "word": "flooding"
+    },
+    "for": {
+      "meaning": "~를 위한 / ~에 대비해",
+      "pron": "포"
+    },
+    "forecast": {
+      "meaning": "예보",
+      "pron": "포캐스트",
+      "word": "forecast"
+    },
+    "friday": {
+      "meaning": "금요일",
+      "pron": "프라이데이"
+    },
+    "from": {
+      "meaning": "~에서",
+      "pron": "프롬"
+    },
+    "furniture": {
+      "meaning": "가구",
+      "pron": "퍼니처",
+      "word": "furniture"
+    },
+    "halls": {
+      "meaning": "회관들 (hall의 복수형)",
+      "pron": "홀즈",
+      "word": "hall"
+    },
+    "have": {
+      "meaning": "have announced: 발표했다 (완료를 만드는 말)",
+      "pron": "해브"
+    },
+    "heated": {
+      "meaning": "난방이 되는 (heat의 과거분사)",
+      "pron": "히티드",
+      "word": "heat"
+    },
+    "heaviest": {
+      "meaning": "가장 많은 (heavy의 최상급)",
+      "pron": "헤비이스트",
+      "word": "heavy"
+    },
+    "higher": {
+      "meaning": "더 높은 (high의 비교급)",
+      "pron": "하이어",
+      "word": "high"
+    },
+    "highway": {
+      "meaning": "고속도로",
+      "pron": "하이웨이",
+      "word": "highway"
+    },
+    "hill": {
+      "meaning": "언덕",
+      "pron": "힐",
+      "word": "hill"
+    },
+    "home": {
+      "meaning": "집",
+      "pron": "홈",
+      "word": "home"
+    },
+    "in": {
+      "meaning": "~에, ~에서",
+      "pron": "인"
+    },
+    "inside": {
+      "meaning": "안으로",
+      "pron": "인사이드",
+      "word": "inside"
+    },
+    "is": {
+      "meaning": "~이다",
+      "pron": "이즈"
+    },
+    "keep": {
+      "meaning": "갖춰 두다",
+      "pron": "킵",
+      "word": "keep"
+    },
+    "late": {
+      "meaning": "늦은",
+      "pron": "레이트",
+      "word": "late"
+    },
+    "latest": {
+      "meaning": "최신의 (late의 최상급)",
+      "pron": "레이티스트",
+      "word": "late"
+    },
+    "less": {
+      "meaning": "less than: ~보다 적은",
+      "pron": "레스"
+    },
+    "live": {
+      "meaning": "살다",
+      "pron": "리브",
+      "word": "live"
+    },
+    "loses": {
+      "meaning": "잃다 (lose의 3인칭 단수형); lose power: 전기가 끊기다",
+      "pron": "루지즈",
+      "word": "lose"
+    },
+    "low": {
+      "meaning": "낮은",
+      "pron": "로",
+      "word": "low"
+    },
+    "lying": {
+      "meaning": "low-lying: 낮은 곳에 있는 (lie의 -ing형)",
+      "pron": "라잉",
+      "word": "lie"
+    },
+    "main": {
+      "meaning": "주요한, 큰",
+      "pron": "메인",
+      "word": "main"
+    },
+    "make": {
+      "meaning": "만들다",
+      "pron": "메이크",
+      "word": "make"
+    },
+    "may": {
+      "meaning": "~할 수도 있다",
+      "pron": "메이"
+    },
+    "means": {
+      "meaning": "뜻하다 (mean의 3인칭 단수형)",
+      "pron": "민즈",
+      "word": "mean"
+    },
+    "melting": {
+      "meaning": "녹는 (melt의 -ing형)",
+      "pron": "멜팅",
+      "word": "melt"
+    },
+    "meters": {
+      "meaning": "미터 (meter의 복수형)",
+      "pron": "미터즈",
+      "word": "meter"
+    },
+    "monday": {
+      "meaning": "월요일",
+      "pron": "먼데이"
+    },
+    "more": {
+      "meaning": "더 많이",
+      "pron": "모어"
+    },
+    "morning": {
+      "meaning": "아침",
+      "pron": "모닝",
+      "word": "morning"
+    },
+    "most": {
+      "meaning": "대부분의",
+      "pron": "모스트"
+    },
+    "neighbors": {
+      "meaning": "이웃들 (neighbor의 복수형)",
+      "pron": "네이버즈",
+      "word": "neighbor"
+    },
+    "not": {
+      "meaning": "~않다",
+      "pron": "낫"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "office": {
+      "meaning": "사무소, 기관",
+      "pron": "오피스",
+      "word": "office"
+    },
+    "officials": {
+      "meaning": "공무원들, 당국자들 (official의 복수형)",
+      "pron": "어피셜즈",
+      "word": "official"
+    },
+    "on": {
+      "meaning": "~에 (요일 앞) / ~에서 / check on: 살피다",
+      "pron": "온"
+    },
+    "open": {
+      "meaning": "열다",
+      "pron": "오픈",
+      "word": "open"
+    },
+    "outdoor": {
+      "meaning": "야외의",
+      "pron": "아웃도어",
+      "word": "outdoor"
+    },
+    "plans": {
+      "meaning": "계획하다 (plan의 3인칭 단수형)",
+      "pron": "플랜즈",
+      "word": "plan"
+    },
+    "possibly": {
+      "meaning": "어쩌면",
+      "pron": "파서블리",
+      "word": "possibly"
+    },
+    "postpone": {
+      "meaning": "미루다, 연기하다",
+      "pron": "포스트폰",
+      "word": "postpone"
+    },
+    "power": {
+      "meaning": "전기",
+      "pron": "파워",
+      "word": "power"
+    },
+    "precautions": {
+      "meaning": "예방 조치들 (precaution의 복수형)",
+      "pron": "프리코션즈",
+      "word": "precaution"
+    },
+    "prepare": {
+      "meaning": "대비하다, 준비하다",
+      "pron": "프리페어",
+      "word": "prepare"
+    },
+    "reduced": {
+      "meaning": "줄어든 (reduce의 과거분사)",
+      "pron": "리듀스트",
+      "word": "reduce"
+    },
+    "regional": {
+      "meaning": "지역의",
+      "pron": "리저널",
+      "word": "regional"
+    },
+    "residents": {
+      "meaning": "주민들 (resident의 복수형)",
+      "pron": "레지던츠",
+      "word": "resident"
+    },
+    "rise": {
+      "meaning": "오르다",
+      "pron": "라이즈",
+      "word": "rise"
+    },
+    "roads": {
+      "meaning": "도로들 (road의 복수형)",
+      "pron": "로즈",
+      "word": "road"
+    },
+    "routes": {
+      "meaning": "노선들 (route의 복수형)",
+      "pron": "루츠",
+      "word": "route"
+    },
+    "run": {
+      "meaning": "운행하다",
+      "pron": "런",
+      "word": "run"
+    },
+    "saturday": {
+      "meaning": "토요일",
+      "pron": "새터데이"
+    },
+    "schedule": {
+      "meaning": "일정, 운행 시간표",
+      "pron": "스케줄",
+      "word": "schedule"
+    },
+    "schools": {
+      "meaning": "학교들 (school의 복수형)",
+      "pron": "스쿨즈",
+      "word": "school"
+    },
+    "several": {
+      "meaning": "몇몇의, 여러",
+      "pron": "세버럴"
+    },
+    "should": {
+      "meaning": "~해야 한다",
+      "pron": "슈드"
+    },
+    "side": {
+      "meaning": "side street: 골목길, 옆길",
+      "pron": "사이드",
+      "word": "side"
+    },
+    "simple": {
+      "meaning": "간단한",
+      "pron": "심플",
+      "word": "simple"
+    },
+    "snow": {
+      "meaning": "눈",
+      "pron": "스노",
+      "word": "snow"
+    },
+    "snowfall": {
+      "meaning": "강설, 내리는 눈",
+      "pron": "스노폴",
+      "word": "snowfall"
+    },
+    "stay": {
+      "meaning": "계속 ~인 채로 있다",
+      "pron": "스테이",
+      "word": "stay"
+    },
+    "streets": {
+      "meaning": "거리들 (street의 복수형)",
+      "pron": "스트리츠",
+      "word": "street"
+    },
+    "strong": {
+      "meaning": "강한",
+      "pron": "스트롱",
+      "word": "strong"
+    },
+    "sunday": {
+      "meaning": "일요일",
+      "pron": "선데이"
+    },
+    "surrounding": {
+      "meaning": "주변의",
+      "pron": "서라운딩",
+      "word": "surrounding"
+    },
+    "take": {
+      "meaning": "취하다",
+      "pron": "테이크",
+      "word": "take"
+    },
+    "temperatures": {
+      "meaning": "기온 (temperature의 복수형)",
+      "pron": "템퍼러처즈",
+      "word": "temperature"
+    },
+    "than": {
+      "meaning": "~보다",
+      "pron": "댄"
+    },
+    "that": {
+      "meaning": "~라는 것 / ~하는 (앞 명사를 꾸미는 말)",
+      "pron": "댓"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "they": {
+      "meaning": "그들 (학교들)",
+      "pron": "데이"
+    },
+    "through": {
+      "meaning": "~까지 내내",
+      "pron": "쓰루"
+    },
+    "thursday": {
+      "meaning": "목요일",
+      "pron": "서즈데이"
+    },
+    "to": {
+      "meaning": "~로, ~하는 것",
+      "pron": "투"
+    },
+    "totals": {
+      "meaning": "총량 (total의 복수형)",
+      "pron": "토털즈",
+      "word": "total"
+    },
+    "towns": {
+      "meaning": "마을들 (town의 복수형)",
+      "pron": "타운즈",
+      "word": "town"
+    },
+    "trip": {
+      "meaning": "이동, 외출",
+      "pron": "트립",
+      "word": "trip"
+    },
+    "two": {
+      "meaning": "둘",
+      "pron": "투"
+    },
+    "until": {
+      "meaning": "~까지",
+      "pron": "언틸"
+    },
+    "urging": {
+      "meaning": "촉구하다 (urge의 -ing형)",
+      "pron": "어징",
+      "word": "urge"
+    },
+    "valmere": {
+      "meaning": "발미어 (지명)",
+      "pron": "발미어"
+    },
+    "visibility": {
+      "meaning": "시야, 가시거리",
+      "pron": "비저빌리티",
+      "word": "visibility"
+    },
+    "weather": {
+      "meaning": "날씨",
+      "pron": "웨더",
+      "word": "weather"
+    },
+    "when": {
+      "meaning": "그때 (앞의 때를 꾸미는 말)",
+      "pron": "웬"
+    },
+    "which": {
+      "meaning": "앞 내용을 받아 '그것은'",
+      "pron": "위치"
+    },
+    "who": {
+      "meaning": "~하는 (앞의 사람을 꾸미는 말)",
+      "pron": "후"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "winds": {
+      "meaning": "바람 (wind의 복수형)",
+      "pron": "윈즈",
+      "word": "wind"
+    },
+    "winter": {
+      "meaning": "겨울",
+      "pron": "윈터",
+      "word": "winter"
+    },
+    "with": {
+      "meaning": "~와 함께, ~인 채로",
+      "pron": "위드"
+    },
+    "worse": {
+      "meaning": "더 나쁜 (bad의 비교급)",
+      "pron": "워스",
+      "word": "bad"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 뉴스의 중심 내용은?",
+      "choices": [
+        "겨울 동안 버스 요금이 오른다는 소식",
+        "새 해안 고속도로가 개통된다는 소식",
+        "큰 눈이 예상되어 주민에게 대비를 당부하는 소식"
+      ],
+      "answer": 2,
+      "evidence": "should prepare for the heaviest snowfall of the winter",
+      "explain": "첫 문장이 올겨울 가장 많은 눈에 대비하라고 알리고, 뒤 문단들은 교통, 휴교, 준비할 일을 안내해요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "눈은 언제까지 이어질 것으로 예보되었나요?",
+      "choices": [
+        "토요일 아침",
+        "금요일 저녁",
+        "일요일 밤"
+      ],
+      "answer": 0,
+      "evidence": "continue through Saturday morning",
+      "explain": "through Saturday morning은 '토요일 아침까지 내내'라는 뜻이에요. 일요일은 골목길에 눈이 남을 수 있는 때예요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "토요일 오후에 골목길로 차를 몰려는 사람에 대해 알 수 있는 것은?",
+      "choices": [
+        "골목길이 가장 먼저 치워져 있을 것이다",
+        "골목길이 아직 눈에 덮여 있을 수 있다",
+        "골목길은 통행이 금지된다"
+      ],
+      "answer": 1,
+      "evidence": "side streets may stay covered until Sunday",
+      "explain": "시는 큰 도로부터 치우므로 골목길은 일요일까지 눈에 덮여 있을 수 있어요. 통행 금지는 지문에 없어요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 받는 것은?",
+      "quote": "the city plans to clear main roads first, [[which]] means side streets may stay covered until Sunday",
+      "choices": [
+        "시가 큰 도로부터 먼저 치운다는 앞 절 전체",
+        "main roads",
+        "a reduced schedule"
+      ],
+      "answer": 0,
+      "evidence": "the city plans to clear main roads first, which means side streets may stay covered until Sunday",
+      "explain": "쉼표 뒤의 which는 앞 절 전체를 받을 수 있어요. 골목길이 늦게 치워지는 까닭은 큰 도로 자체가 아니라 큰 도로를 먼저 치우는 계획이에요."
+    }
+  ]
+}

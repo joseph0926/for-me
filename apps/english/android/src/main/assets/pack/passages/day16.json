@@ -1,0 +1,589 @@
+{
+  "id": "day16-order-delay",
+  "day": 16,
+  "kind": "daily",
+  "topic": "온라인 주문 배송 지연 사과 메일",
+  "title": "Your order is running late",
+  "text": "Hi Jonah,\n\nThank you for your order of the walnut desk lamp and two linen cushions. We promised delivery by November 26, and we are sorry to tell you that your package has not left our warehouse yet.\n\nThe lamp is made by a small workshop in Porto, and its latest batch failed our quality inspection because several shades arrived with cracks. Rather than send you one that might break, we decided to wait for the replacement batch, which the workshop expects to finish by December 2. Your cushions are ready, but we would rather ship everything together so that you only receive one box.\n\nWe now anticipate delivery between December 5 and December 8. As a small thank-you for your patience, we have refunded your shipping fee of $6.50 to your original card. The refund may take three to five business days to appear on your statement.\n\nIf you would prefer not to wait, just reply to this email. We can send the cushions right away and cancel the lamp, or cancel the whole order for a full refund.\n\nSincerely,\nDana Whitlock\nCustomer Care, Fernwood Home",
+  "glossary": {
+    "hi": {
+      "meaning": "안녕하세요 (가벼운 인사)",
+      "pron": "하이"
+    },
+    "jonah": {
+      "meaning": "Jonah (사람 이름)",
+      "pron": "조나"
+    },
+    "thank": {
+      "meaning": "고마워하다 / thank-you: 감사의 표시",
+      "pron": "땡크",
+      "word": "thank"
+    },
+    "you": {
+      "meaning": "당신, 고객님",
+      "pron": "유"
+    },
+    "for": {
+      "meaning": "~에 대해, ~을 위해",
+      "pron": "포"
+    },
+    "your": {
+      "meaning": "당신의",
+      "pron": "유어"
+    },
+    "order": {
+      "meaning": "주문",
+      "pron": "오더",
+      "word": "order"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "walnut": {
+      "meaning": "호두나무 (가구 재료)",
+      "pron": "월넛",
+      "word": "walnut"
+    },
+    "desk": {
+      "meaning": "책상",
+      "pron": "데스크",
+      "word": "desk"
+    },
+    "lamp": {
+      "meaning": "등, 조명",
+      "pron": "램프",
+      "word": "lamp"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "two": {
+      "meaning": "둘의",
+      "pron": "투"
+    },
+    "linen": {
+      "meaning": "리넨 (마로 짠 천)",
+      "pron": "리넨",
+      "word": "linen"
+    },
+    "cushions": {
+      "meaning": "쿠션들",
+      "pron": "쿠션즈",
+      "word": "cushion"
+    },
+    "we": {
+      "meaning": "우리, 저희",
+      "pron": "위"
+    },
+    "promised": {
+      "meaning": "약속했다 (promise의 과거형)",
+      "pron": "프라미스트",
+      "word": "promise"
+    },
+    "delivery": {
+      "meaning": "배송",
+      "pron": "딜리버리",
+      "word": "delivery"
+    },
+    "by": {
+      "meaning": "~까지 / ~에 의해",
+      "pron": "바이"
+    },
+    "november": {
+      "meaning": "11월",
+      "pron": "노벰버"
+    },
+    "are": {
+      "meaning": "~이다 (be의 현재형)",
+      "pron": "아"
+    },
+    "sorry": {
+      "meaning": "미안한, 죄송한",
+      "pron": "쏘리",
+      "word": "sorry"
+    },
+    "to": {
+      "meaning": "~하게 되어, ~로",
+      "pron": "투"
+    },
+    "tell": {
+      "meaning": "말하다, 알리다",
+      "pron": "텔",
+      "word": "tell"
+    },
+    "that": {
+      "meaning": "~라는 것 / so that: ~하도록 / ~하는 (앞 말을 꾸미는 말)",
+      "pron": "댓"
+    },
+    "package": {
+      "meaning": "소포, 택배 상자",
+      "pron": "패키지",
+      "word": "package"
+    },
+    "has": {
+      "meaning": "has + 과거분사: ~했다 (완료)",
+      "pron": "해즈"
+    },
+    "not": {
+      "meaning": "~않다",
+      "pron": "낫"
+    },
+    "left": {
+      "meaning": "떠났다, 나갔다 (leave의 과거분사)",
+      "pron": "레프트",
+      "word": "leave"
+    },
+    "our": {
+      "meaning": "우리의, 저희의",
+      "pron": "아워"
+    },
+    "warehouse": {
+      "meaning": "창고",
+      "pron": "웨어하우스",
+      "word": "warehouse"
+    },
+    "yet": {
+      "meaning": "아직",
+      "pron": "옛",
+      "word": "yet"
+    },
+    "is": {
+      "meaning": "~이다, ~되다",
+      "pron": "이즈"
+    },
+    "made": {
+      "meaning": "만들어진 (make의 과거분사)",
+      "pron": "메이드",
+      "word": "make"
+    },
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "small": {
+      "meaning": "작은",
+      "pron": "스몰",
+      "word": "small"
+    },
+    "workshop": {
+      "meaning": "공방, 작업장",
+      "pron": "워크숍",
+      "word": "workshop"
+    },
+    "in": {
+      "meaning": "~에 있는",
+      "pron": "인"
+    },
+    "porto": {
+      "meaning": "Porto (포르투갈의 도시)",
+      "pron": "포르투"
+    },
+    "its": {
+      "meaning": "그것의",
+      "pron": "이츠"
+    },
+    "latest": {
+      "meaning": "가장 최근의",
+      "pron": "레이티스트",
+      "word": "latest"
+    },
+    "batch": {
+      "meaning": "한 번에 만든 물량, 생산분",
+      "pron": "배치",
+      "word": "batch"
+    },
+    "failed": {
+      "meaning": "통과하지 못했다 (fail의 과거형)",
+      "pron": "페일드",
+      "word": "fail"
+    },
+    "quality": {
+      "meaning": "품질",
+      "pron": "퀄리티",
+      "word": "quality"
+    },
+    "inspection": {
+      "meaning": "검사, 점검",
+      "pron": "인스펙션",
+      "word": "inspection"
+    },
+    "because": {
+      "meaning": "~ 때문에",
+      "pron": "비코즈"
+    },
+    "several": {
+      "meaning": "몇몇의",
+      "pron": "세버럴"
+    },
+    "shades": {
+      "meaning": "전등갓들",
+      "pron": "셰이즈",
+      "word": "shade"
+    },
+    "arrived": {
+      "meaning": "도착했다 (arrive의 과거형)",
+      "pron": "어라이브드",
+      "word": "arrive"
+    },
+    "with": {
+      "meaning": "~을 가진, ~이 있는 채로",
+      "pron": "위드"
+    },
+    "cracks": {
+      "meaning": "금, 갈라진 틈들",
+      "pron": "크랙스",
+      "word": "crack"
+    },
+    "rather": {
+      "meaning": "rather than: ~하기보다 / would rather: 차라리 ~하겠다",
+      "pron": "래더",
+      "word": "rather"
+    },
+    "than": {
+      "meaning": "~보다",
+      "pron": "댄"
+    },
+    "send": {
+      "meaning": "보내다",
+      "pron": "센드",
+      "word": "send"
+    },
+    "one": {
+      "meaning": "하나 (여기서는 램프 하나)",
+      "pron": "원"
+    },
+    "might": {
+      "meaning": "~할지도 모른다",
+      "pron": "마이트"
+    },
+    "break": {
+      "meaning": "깨지다, 부서지다",
+      "pron": "브레이크",
+      "word": "break"
+    },
+    "decided": {
+      "meaning": "결정했다 (decide의 과거형)",
+      "pron": "디사이디드",
+      "word": "decide"
+    },
+    "wait": {
+      "meaning": "기다리다",
+      "pron": "웨이트",
+      "word": "wait"
+    },
+    "replacement": {
+      "meaning": "교체품, 대신할 것",
+      "pron": "리플레이스먼트",
+      "word": "replacement"
+    },
+    "which": {
+      "meaning": "그리고 그것을 (앞 명사를 덧붙여 설명)",
+      "pron": "위치"
+    },
+    "expects": {
+      "meaning": "예상하다 (expect의 3인칭 단수형)",
+      "pron": "익스펙츠",
+      "word": "expect"
+    },
+    "finish": {
+      "meaning": "끝내다, 완성하다",
+      "pron": "피니시",
+      "word": "finish"
+    },
+    "december": {
+      "meaning": "12월",
+      "pron": "디셈버"
+    },
+    "ready": {
+      "meaning": "준비된",
+      "pron": "레디",
+      "word": "ready"
+    },
+    "but": {
+      "meaning": "하지만",
+      "pron": "벗"
+    },
+    "would": {
+      "meaning": "would rather: 차라리 ~하겠다 / ~하고 싶다",
+      "pron": "우드"
+    },
+    "ship": {
+      "meaning": "발송하다",
+      "pron": "쉽",
+      "word": "ship"
+    },
+    "everything": {
+      "meaning": "모든 것",
+      "pron": "에브리씽"
+    },
+    "together": {
+      "meaning": "함께",
+      "pron": "투게더",
+      "word": "together"
+    },
+    "so": {
+      "meaning": "so that: ~하도록",
+      "pron": "소"
+    },
+    "only": {
+      "meaning": "오직, ~만",
+      "pron": "온리",
+      "word": "only"
+    },
+    "receive": {
+      "meaning": "받다",
+      "pron": "리시브",
+      "word": "receive"
+    },
+    "box": {
+      "meaning": "상자",
+      "pron": "박스",
+      "word": "box"
+    },
+    "now": {
+      "meaning": "이제, 지금",
+      "pron": "나우",
+      "word": "now"
+    },
+    "anticipate": {
+      "meaning": "예상하다",
+      "pron": "앤티서페이트",
+      "word": "anticipate"
+    },
+    "between": {
+      "meaning": "~ 사이에",
+      "pron": "비트윈"
+    },
+    "as": {
+      "meaning": "~로서",
+      "pron": "애즈"
+    },
+    "patience": {
+      "meaning": "인내, 기다려 줌",
+      "pron": "페이션스",
+      "word": "patience"
+    },
+    "have": {
+      "meaning": "have + 과거분사: ~했다 (완료)",
+      "pron": "해브"
+    },
+    "refunded": {
+      "meaning": "환불했다 (refund의 과거분사)",
+      "pron": "리펀디드",
+      "word": "refund"
+    },
+    "shipping": {
+      "meaning": "배송",
+      "pron": "쉬핑",
+      "word": "shipping"
+    },
+    "fee": {
+      "meaning": "요금, 수수료",
+      "pron": "피",
+      "word": "fee"
+    },
+    "original": {
+      "meaning": "원래의, 처음의",
+      "pron": "오리지널",
+      "word": "original"
+    },
+    "card": {
+      "meaning": "카드",
+      "pron": "카드",
+      "word": "card"
+    },
+    "refund": {
+      "meaning": "환불, 환불금",
+      "pron": "리펀드",
+      "word": "refund"
+    },
+    "may": {
+      "meaning": "~할 수도 있다",
+      "pron": "메이"
+    },
+    "take": {
+      "meaning": "(시간이) 걸리다",
+      "pron": "테이크",
+      "word": "take"
+    },
+    "three": {
+      "meaning": "셋",
+      "pron": "쓰리"
+    },
+    "five": {
+      "meaning": "다섯",
+      "pron": "파이브"
+    },
+    "business": {
+      "meaning": "영업의, 업무의 (business day: 영업일)",
+      "pron": "비즈니스",
+      "word": "business"
+    },
+    "days": {
+      "meaning": "날들",
+      "pron": "데이즈",
+      "word": "day"
+    },
+    "appear": {
+      "meaning": "나타나다",
+      "pron": "어피어",
+      "word": "appear"
+    },
+    "on": {
+      "meaning": "~에",
+      "pron": "온"
+    },
+    "statement": {
+      "meaning": "(카드) 명세서",
+      "pron": "스테이트먼트",
+      "word": "statement"
+    },
+    "if": {
+      "meaning": "만약 ~라면",
+      "pron": "이프"
+    },
+    "prefer": {
+      "meaning": "더 좋아하다, 원하다 (prefer not to: ~하지 않는 쪽을 택하다)",
+      "pron": "프리퍼",
+      "word": "prefer"
+    },
+    "just": {
+      "meaning": "그냥, ~하기만 하면",
+      "pron": "저스트",
+      "word": "just"
+    },
+    "reply": {
+      "meaning": "답장하다",
+      "pron": "리플라이",
+      "word": "reply"
+    },
+    "this": {
+      "meaning": "이",
+      "pron": "디스"
+    },
+    "email": {
+      "meaning": "이메일",
+      "pron": "이메일",
+      "word": "email"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "right": {
+      "meaning": "right away: 바로, 즉시",
+      "pron": "라이트"
+    },
+    "away": {
+      "meaning": "right away의 일부",
+      "pron": "어웨이"
+    },
+    "cancel": {
+      "meaning": "취소하다",
+      "pron": "캔슬",
+      "word": "cancel"
+    },
+    "or": {
+      "meaning": "또는",
+      "pron": "오어"
+    },
+    "whole": {
+      "meaning": "전체의",
+      "pron": "홀",
+      "word": "whole"
+    },
+    "full": {
+      "meaning": "전액의, 완전한",
+      "pron": "풀",
+      "word": "full"
+    },
+    "sincerely": {
+      "meaning": "진심으로 (편지 끝인사)",
+      "pron": "신시어리",
+      "word": "sincerely"
+    },
+    "dana": {
+      "meaning": "Dana (사람 이름)",
+      "pron": "데이나"
+    },
+    "whitlock": {
+      "meaning": "Whitlock (성)",
+      "pron": "윗록"
+    },
+    "customer": {
+      "meaning": "고객",
+      "pron": "커스터머",
+      "word": "customer"
+    },
+    "care": {
+      "meaning": "관리, 응대 (customer care: 고객 지원)",
+      "pron": "케어",
+      "word": "care"
+    },
+    "fernwood": {
+      "meaning": "Fernwood (가게 이름의 일부)",
+      "pron": "펀우드"
+    },
+    "home": {
+      "meaning": "Home (가게 이름의 일부)",
+      "pron": "홈"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 메일의 주된 내용은?",
+      "choices": [
+        "새로 나온 조명 상품을 홍보하기",
+        "환불 요청을 거절하는 이유를 설명하기",
+        "배송이 늦어진 까닭과 새 예상 날짜, 고를 수 있는 방법을 알리기"
+      ],
+      "answer": 2,
+      "evidence": "we are sorry to tell you that your package has not left our warehouse yet",
+      "explain": "첫 문단에서 배송 지연을 사과하고, 이어서 늦어진 이유, 새 예상 날짜와 배송비 환불, 기다리지 않을 때의 선택지를 차례로 알려요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "준비가 끝난 쿠션을 아직 보내지 않은 이유는?",
+      "choices": [
+        "상자 하나로 함께 보내려고",
+        "품질 검사에서 불합격해서",
+        "창고에 재고가 없어서"
+      ],
+      "answer": 0,
+      "evidence": "we would rather ship everything together so that you only receive one box",
+      "explain": "쿠션은 준비됐지만 상자 하나로 받게 하려고 함께 보내려는 거예요. 검사에서 떨어진 것은 램프의 전등갓이에요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "Jonah가 이 메일에 답장하지 않으면 어떻게 될 가능성이 가장 큰가?",
+      "choices": [
+        "주문 전체가 자동으로 취소된다",
+        "12월 5일에서 8일 사이에 램프와 쿠션을 한 상자로 받는다",
+        "쿠션을 먼저 받고 램프는 나중에 따로 받는다"
+      ],
+      "answer": 1,
+      "evidence": "We now anticipate delivery between December 5 and December 8.",
+      "explain": "따로 받거나 취소하려면 답장해야 한다고 했으니, 답장이 없으면 원래 계획대로 함께 묶어 그 기간에 보낼 거예요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 가리키는 것은?",
+      "quote": "we decided to wait for the replacement batch, [[which]] the workshop expects to finish by December 2",
+      "choices": [
+        "a small workshop",
+        "the replacement batch",
+        "our quality inspection"
+      ],
+      "answer": 1,
+      "evidence": "the replacement batch, which the workshop expects to finish by December 2",
+      "explain": "which는 finish의 목적어 자리에서 바로 앞의 the replacement batch를 받아요. 공방이 12월 2일까지 끝내려는 것은 새 생산분이에요."
+    }
+  ]
+}

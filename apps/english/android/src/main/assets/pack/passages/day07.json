@@ -1,0 +1,572 @@
+{
+  "id": "day07-effect-cleanup",
+  "day": 7,
+  "kind": "tech",
+  "topic": "useEffect 정리 함수",
+  "title": "Cleaning up after an Effect",
+  "text": "An Effect lets a component stay in sync with something outside React, such as a network connection, a timer or a browser event. The function you pass to useEffect can return another function, which is called the cleanup function. Its job is to undo whatever the setup code did: close the connection, clear the interval or remove the listener.\n\nReact calls the cleanup at two moments. The first is when the component is removed from the screen. The second is before the Effect runs again because one of its dependencies has changed. In that case, React cleans up with the old values first and then runs the setup with the new ones, so two connections never stay open at the same time.\n\nDuring development, Strict Mode runs one extra cleanup and setup right after the component first mounts, so the order becomes setup, cleanup, setup. Developers who see a connection open twice often assume that this is a bug, but it is a deliberate check. If the extra cycle triggers a visible problem, the cleanup probably fails to release something that the setup acquired.",
+  "glossary": {
+    "an": {
+      "meaning": "하나의 (모음 앞의 a)",
+      "pron": "언"
+    },
+    "effect": {
+      "meaning": "Effect (React에서 바깥 시스템과 맞추는 코드)",
+      "pron": "이펙트",
+      "word": "effect"
+    },
+    "lets": {
+      "meaning": "~하게 해 주다 (let의 3인칭 단수형)",
+      "pron": "레츠",
+      "word": "let"
+    },
+    "a": {
+      "meaning": "하나의",
+      "pron": "어"
+    },
+    "component": {
+      "meaning": "컴포넌트",
+      "pron": "컴포넌트",
+      "word": "component"
+    },
+    "stay": {
+      "meaning": "계속 ~한 상태로 있다",
+      "pron": "스테이",
+      "word": "stay"
+    },
+    "in": {
+      "meaning": "in sync: 맞춰진 / ~에, ~ 안에",
+      "pron": "인"
+    },
+    "sync": {
+      "meaning": "동기화, 서로 맞춰진 상태",
+      "pron": "싱크",
+      "word": "sync"
+    },
+    "with": {
+      "meaning": "~와, ~을 가지고",
+      "pron": "위드"
+    },
+    "something": {
+      "meaning": "무언가",
+      "pron": "섬싱"
+    },
+    "outside": {
+      "meaning": "~ 밖의",
+      "pron": "아웃사이드"
+    },
+    "react": {
+      "meaning": "React (UI 라이브러리 이름)",
+      "pron": "리액트"
+    },
+    "such": {
+      "meaning": "such as: ~ 같은",
+      "pron": "서치"
+    },
+    "as": {
+      "meaning": "such as: ~ 같은",
+      "pron": "애즈"
+    },
+    "network": {
+      "meaning": "네트워크",
+      "pron": "네트워크",
+      "word": "network"
+    },
+    "connection": {
+      "meaning": "연결",
+      "pron": "커넥션",
+      "word": "connection"
+    },
+    "timer": {
+      "meaning": "타이머",
+      "pron": "타이머",
+      "word": "timer"
+    },
+    "or": {
+      "meaning": "또는",
+      "pron": "오어"
+    },
+    "browser": {
+      "meaning": "브라우저",
+      "pron": "브라우저",
+      "word": "browser"
+    },
+    "event": {
+      "meaning": "이벤트",
+      "pron": "이벤트",
+      "word": "event"
+    },
+    "the": {
+      "meaning": "그",
+      "pron": "더"
+    },
+    "function": {
+      "meaning": "함수",
+      "pron": "펑션",
+      "word": "function"
+    },
+    "you": {
+      "meaning": "여러분 (일반 사람을 가리킴)",
+      "pron": "유"
+    },
+    "pass": {
+      "meaning": "넘기다, 전달하다",
+      "pron": "패스",
+      "word": "pass"
+    },
+    "to": {
+      "meaning": "~에, ~로",
+      "pron": "투"
+    },
+    "useeffect": {
+      "meaning": "useEffect (Effect를 등록하는 React 훅)",
+      "pron": "유즈이펙트"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "return": {
+      "meaning": "돌려주다, 반환하다",
+      "pron": "리턴",
+      "word": "return"
+    },
+    "another": {
+      "meaning": "또 하나의",
+      "pron": "어나더"
+    },
+    "which": {
+      "meaning": "그리고 그것은 (앞 명사를 받는 말)",
+      "pron": "위치"
+    },
+    "is": {
+      "meaning": "~이다, ~되다",
+      "pron": "이즈"
+    },
+    "called": {
+      "meaning": "~라고 불리는 (call의 과거분사)",
+      "pron": "콜드",
+      "word": "call"
+    },
+    "cleanup": {
+      "meaning": "정리 (Effect가 한 일을 되돌리는 것)",
+      "pron": "클린업",
+      "word": "cleanup"
+    },
+    "its": {
+      "meaning": "그것의",
+      "pron": "이츠"
+    },
+    "job": {
+      "meaning": "할 일, 역할",
+      "pron": "잡",
+      "word": "job"
+    },
+    "undo": {
+      "meaning": "되돌리다",
+      "pron": "언두",
+      "word": "undo"
+    },
+    "whatever": {
+      "meaning": "~하는 것은 무엇이든",
+      "pron": "왓에버"
+    },
+    "setup": {
+      "meaning": "설정 (Effect가 처음에 하는 일)",
+      "pron": "셋업",
+      "word": "setup"
+    },
+    "code": {
+      "meaning": "코드",
+      "pron": "코드",
+      "word": "code"
+    },
+    "did": {
+      "meaning": "했다 (do의 과거형)",
+      "pron": "디드"
+    },
+    "close": {
+      "meaning": "닫다",
+      "pron": "클로즈",
+      "word": "close"
+    },
+    "clear": {
+      "meaning": "지우다, 해제하다",
+      "pron": "클리어",
+      "word": "clear"
+    },
+    "interval": {
+      "meaning": "인터벌 (일정한 간격으로 반복 실행하는 타이머)",
+      "pron": "인터벌",
+      "word": "interval"
+    },
+    "remove": {
+      "meaning": "없애다, 제거하다",
+      "pron": "리무브",
+      "word": "remove"
+    },
+    "listener": {
+      "meaning": "리스너 (이벤트를 기다리는 함수)",
+      "pron": "리스너",
+      "word": "listener"
+    },
+    "calls": {
+      "meaning": "부르다, 호출하다 (call의 3인칭 단수형)",
+      "pron": "콜즈",
+      "word": "call"
+    },
+    "at": {
+      "meaning": "~에",
+      "pron": "앳"
+    },
+    "two": {
+      "meaning": "둘, 두 개의",
+      "pron": "투"
+    },
+    "moments": {
+      "meaning": "때, 순간 (moment의 복수형)",
+      "pron": "모먼츠",
+      "word": "moment"
+    },
+    "first": {
+      "meaning": "첫째 / 처음으로",
+      "pron": "퍼스트",
+      "word": "first"
+    },
+    "when": {
+      "meaning": "~할 때",
+      "pron": "웬"
+    },
+    "removed": {
+      "meaning": "제거된 (remove의 과거분사)",
+      "pron": "리무브드",
+      "word": "remove"
+    },
+    "from": {
+      "meaning": "~에서",
+      "pron": "프롬"
+    },
+    "screen": {
+      "meaning": "화면",
+      "pron": "스크린",
+      "word": "screen"
+    },
+    "second": {
+      "meaning": "둘째",
+      "pron": "세컨드",
+      "word": "second"
+    },
+    "before": {
+      "meaning": "~ 전에",
+      "pron": "비포"
+    },
+    "runs": {
+      "meaning": "실행되다, 실행하다 (run의 3인칭 단수형)",
+      "pron": "런즈",
+      "word": "run"
+    },
+    "again": {
+      "meaning": "다시",
+      "pron": "어게인",
+      "word": "again"
+    },
+    "because": {
+      "meaning": "~ 때문에",
+      "pron": "비코즈"
+    },
+    "one": {
+      "meaning": "하나",
+      "pron": "원"
+    },
+    "of": {
+      "meaning": "~ 중의, ~의",
+      "pron": "오브"
+    },
+    "dependencies": {
+      "meaning": "의존성 값들 (dependency의 복수형)",
+      "pron": "디펜던시즈",
+      "word": "dependency"
+    },
+    "has": {
+      "meaning": "has changed: 바뀌었다 (현재완료)",
+      "pron": "해즈"
+    },
+    "changed": {
+      "meaning": "바뀐 (change의 과거분사)",
+      "pron": "체인지드",
+      "word": "change"
+    },
+    "that": {
+      "meaning": "그 / ~라는 것 / ~하는 (앞 명사를 꾸미는 말)",
+      "pron": "댓"
+    },
+    "case": {
+      "meaning": "경우",
+      "pron": "케이스",
+      "word": "case"
+    },
+    "cleans": {
+      "meaning": "cleans up: 정리하다 (clean의 3인칭 단수형)",
+      "pron": "클린즈",
+      "word": "clean"
+    },
+    "up": {
+      "meaning": "cleans up: 정리하다",
+      "pron": "업"
+    },
+    "old": {
+      "meaning": "이전의",
+      "pron": "올드",
+      "word": "old"
+    },
+    "values": {
+      "meaning": "값들 (value의 복수형)",
+      "pron": "밸류즈",
+      "word": "value"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "then": {
+      "meaning": "그다음에",
+      "pron": "덴",
+      "word": "then"
+    },
+    "new": {
+      "meaning": "새로운",
+      "pron": "뉴",
+      "word": "new"
+    },
+    "ones": {
+      "meaning": "것들 (앞의 values를 대신함)",
+      "pron": "원즈"
+    },
+    "so": {
+      "meaning": "그래서",
+      "pron": "소"
+    },
+    "connections": {
+      "meaning": "연결들 (connection의 복수형)",
+      "pron": "커넥션즈",
+      "word": "connection"
+    },
+    "never": {
+      "meaning": "절대 ~않다",
+      "pron": "네버",
+      "word": "never"
+    },
+    "open": {
+      "meaning": "열린",
+      "pron": "오픈",
+      "word": "open"
+    },
+    "same": {
+      "meaning": "같은",
+      "pron": "세임",
+      "word": "same"
+    },
+    "time": {
+      "meaning": "때, 시간",
+      "pron": "타임",
+      "word": "time"
+    },
+    "during": {
+      "meaning": "~ 동안",
+      "pron": "듀어링"
+    },
+    "development": {
+      "meaning": "개발 (개발 모드)",
+      "pron": "디벨롭먼트",
+      "word": "development"
+    },
+    "strict": {
+      "meaning": "Strict Mode: React의 엄격 모드",
+      "pron": "스트릭트"
+    },
+    "mode": {
+      "meaning": "Strict Mode: React의 엄격 모드",
+      "pron": "모드"
+    },
+    "extra": {
+      "meaning": "추가의, 여분의",
+      "pron": "엑스트라",
+      "word": "extra"
+    },
+    "right": {
+      "meaning": "right after: ~ 직후에",
+      "pron": "라이트",
+      "word": "right"
+    },
+    "after": {
+      "meaning": "~ 후에",
+      "pron": "애프터"
+    },
+    "mounts": {
+      "meaning": "마운트되다, 화면에 처음 붙다 (mount의 3인칭 단수형)",
+      "pron": "마운츠",
+      "word": "mount"
+    },
+    "order": {
+      "meaning": "순서",
+      "pron": "오더",
+      "word": "order"
+    },
+    "becomes": {
+      "meaning": "~이 되다 (become의 3인칭 단수형)",
+      "pron": "비컴즈",
+      "word": "become"
+    },
+    "developers": {
+      "meaning": "개발자들 (developer의 복수형)",
+      "pron": "디벨로퍼즈",
+      "word": "developer"
+    },
+    "who": {
+      "meaning": "~하는 (앞 사람을 꾸미는 말)",
+      "pron": "후"
+    },
+    "see": {
+      "meaning": "보다",
+      "pron": "씨",
+      "word": "see"
+    },
+    "twice": {
+      "meaning": "두 번",
+      "pron": "트와이스",
+      "word": "twice"
+    },
+    "often": {
+      "meaning": "자주",
+      "pron": "오픈",
+      "word": "often"
+    },
+    "assume": {
+      "meaning": "(확인 없이) 여기다, 가정하다",
+      "pron": "어숨",
+      "word": "assume"
+    },
+    "this": {
+      "meaning": "이것",
+      "pron": "디스"
+    },
+    "bug": {
+      "meaning": "버그",
+      "pron": "버그",
+      "word": "bug"
+    },
+    "but": {
+      "meaning": "그러나",
+      "pron": "벗"
+    },
+    "it": {
+      "meaning": "그것",
+      "pron": "잇"
+    },
+    "deliberate": {
+      "meaning": "일부러 한, 의도된",
+      "pron": "딜리버럿",
+      "word": "deliberate"
+    },
+    "check": {
+      "meaning": "점검",
+      "pron": "체크",
+      "word": "check"
+    },
+    "if": {
+      "meaning": "만약 ~하면",
+      "pron": "이프"
+    },
+    "cycle": {
+      "meaning": "한 차례, 주기 (정리와 설정 한 번씩)",
+      "pron": "사이클",
+      "word": "cycle"
+    },
+    "triggers": {
+      "meaning": "일으키다 (trigger의 3인칭 단수형)",
+      "pron": "트리거즈",
+      "word": "trigger"
+    },
+    "visible": {
+      "meaning": "눈에 보이는",
+      "pron": "비저블",
+      "word": "visible"
+    },
+    "problem": {
+      "meaning": "문제",
+      "pron": "프라블럼",
+      "word": "problem"
+    },
+    "probably": {
+      "meaning": "아마",
+      "pron": "프라버블리",
+      "word": "probably"
+    },
+    "fails": {
+      "meaning": "~하지 못하다 (fail의 3인칭 단수형)",
+      "pron": "페일즈",
+      "word": "fail"
+    },
+    "release": {
+      "meaning": "놓아주다, 해제하다",
+      "pron": "릴리스",
+      "word": "release"
+    },
+    "acquired": {
+      "meaning": "확보했다 (acquire의 과거형)",
+      "pron": "어콰이어드",
+      "word": "acquire"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 글이 주로 설명하는 것은?",
+      "choices": [
+        "Effect 정리 함수의 역할과 React가 그것을 부르는 때",
+        "useEffect 대신 쓸 수 있는 다른 훅",
+        "Strict Mode를 끄는 방법"
+      ],
+      "answer": 0,
+      "evidence": "Its job is to undo whatever the setup code did",
+      "explain": "정리 함수가 설정 코드가 한 일을 되돌린다고 소개한 뒤, React가 그 함수를 부르는 두 때와 개발 모드의 추가 점검을 설명해요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "의존성 값이 바뀌었을 때 React가 하는 일의 순서는?",
+      "choices": [
+        "새 값으로 설정을 실행한 뒤 이전 값으로 정리한다",
+        "정리 없이 새 값으로 설정만 다시 실행한다",
+        "이전 값으로 정리한 뒤 새 값으로 설정을 실행한다"
+      ],
+      "answer": 2,
+      "evidence": "React cleans up with the old values first and then runs the setup with the new ones",
+      "explain": "first and then은 '먼저 ~하고 그다음에'예요. 정리가 먼저라서 두 연결이 동시에 열려 있지 않아요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "개발 중에 연결이 열렸다 닫히고 다시 열리는 것을 봤다면 어떻게 판단하는 게 맞을까요?",
+      "choices": [
+        "연결 코드에 버그가 있으니 Effect를 지워야 한다",
+        "Strict Mode의 의도된 점검이니 정리가 제대로 되면 문제없다",
+        "의존성 값이 잘못되어 무한 반복이 일어난 것이다"
+      ],
+      "answer": 1,
+      "evidence": "Developers who see a connection open twice often assume that this is a bug, but it is a deliberate check.",
+      "explain": "두 번 열리는 것은 Strict Mode가 일부러 하는 점검이에요. 눈에 보이는 문제가 생길 때만 정리 함수를 의심하면 돼요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "which가 가리키는 것은?",
+      "quote": "The function you pass to useEffect can return another function, [[which]] is called the cleanup function.",
+      "choices": [
+        "useEffect",
+        "The function you pass to useEffect",
+        "another function"
+      ],
+      "answer": 2,
+      "evidence": "another function, which is called the cleanup function",
+      "explain": "which는 바로 앞 명사 another function을 받아요. 정리 함수는 useEffect에 넘긴 함수가 돌려주는 또 하나의 함수예요."
+    }
+  ]
+}

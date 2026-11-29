@@ -1,0 +1,618 @@
+{
+  "id": "day05-react-batching",
+  "day": 5,
+  "kind": "tech",
+  "topic": "React 상태 업데이트 묶기",
+  "title": "Why React renders once for many updates",
+  "text": "When you call a state setter in React, the component does not render again right away. Instead, React puts the update in a queue and defers the render until the event handler has finished. If the handler calls three setters, React processes them together and renders only once, which saves the overhead of drawing the screen several times. This behavior is called batching.\n\nSince React 18, apps that start with createRoot batch updates in more places. Updates inside promises, timeouts and native event listeners are grouped in the same way as updates inside a click handler. In the rare case where the screen must change immediately, you can wrap an update in flushSync, although this is seldom necessary.\n\nBatching also explains a common surprise. Suppose a handler calls setCount(count + 1) three times. The value of count stays the same during the whole handler, because every call reads it from the current render. As a result, the counter goes up by one, not three. To ensure that each update builds on the previous one, pass a function such as c => c + 1, which React applies to the pending state in sequential order.",
+  "glossary": {
+    "when": {
+      "meaning": "~할 때",
+      "pron": "웬"
+    },
+    "you": {
+      "meaning": "여러분 (일반 사람을 가리킴)",
+      "pron": "유"
+    },
+    "call": {
+      "meaning": "부르다, 호출하다 / 호출 (한 번 부르는 일)",
+      "pron": "콜",
+      "word": "call"
+    },
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "state": {
+      "meaning": "상태, state (컴포넌트가 기억하는 값)",
+      "pron": "스테이트",
+      "word": "state"
+    },
+    "setter": {
+      "meaning": "setter, 설정 함수 (state 값을 바꾸는 함수)",
+      "pron": "세터",
+      "word": "setter"
+    },
+    "in": {
+      "meaning": "~ 안에서, ~에",
+      "pron": "인"
+    },
+    "react": {
+      "meaning": "React (UI 라이브러리 이름)",
+      "pron": "리액트"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "component": {
+      "meaning": "컴포넌트 (화면의 한 부분을 맡는 단위)",
+      "pron": "컴포넌트",
+      "word": "component"
+    },
+    "does": {
+      "meaning": "does not: ~하지 않다 (do의 3인칭 단수형)",
+      "pron": "더즈"
+    },
+    "not": {
+      "meaning": "~ 아니다, ~않다",
+      "pron": "낫"
+    },
+    "render": {
+      "meaning": "렌더링하다, 화면을 그리다 / 렌더 (한 번 그리는 일)",
+      "pron": "렌더",
+      "word": "render"
+    },
+    "again": {
+      "meaning": "다시",
+      "pron": "어게인",
+      "word": "again"
+    },
+    "right": {
+      "meaning": "right away: 곧바로",
+      "pron": "라이트",
+      "word": "right"
+    },
+    "away": {
+      "meaning": "right away: 곧바로",
+      "pron": "어웨이",
+      "word": "away"
+    },
+    "instead": {
+      "meaning": "그 대신",
+      "pron": "인스테드",
+      "word": "instead"
+    },
+    "puts": {
+      "meaning": "넣다, 두다 (put의 3인칭 단수형)",
+      "pron": "푸츠",
+      "word": "put"
+    },
+    "update": {
+      "meaning": "업데이트, 갱신 (상태를 바꾸라는 요청)",
+      "pron": "업데이트",
+      "word": "update"
+    },
+    "queue": {
+      "meaning": "대기열, 큐",
+      "pron": "큐",
+      "word": "queue"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "defers": {
+      "meaning": "미루다 (defer의 3인칭 단수형)",
+      "pron": "디퍼즈",
+      "word": "defer"
+    },
+    "until": {
+      "meaning": "~할 때까지",
+      "pron": "언틸"
+    },
+    "event": {
+      "meaning": "이벤트 (클릭 같은 사용자 동작)",
+      "pron": "이벤트",
+      "word": "event"
+    },
+    "handler": {
+      "meaning": "핸들러 (이벤트를 처리하는 함수)",
+      "pron": "핸들러",
+      "word": "handler"
+    },
+    "has": {
+      "meaning": "has finished: 끝났다 (현재완료)",
+      "pron": "해즈"
+    },
+    "finished": {
+      "meaning": "끝난 (finish의 과거분사)",
+      "pron": "피니시트",
+      "word": "finish"
+    },
+    "if": {
+      "meaning": "만약 ~하면",
+      "pron": "이프"
+    },
+    "calls": {
+      "meaning": "부르다, 호출하다 (call의 3인칭 단수형)",
+      "pron": "콜즈",
+      "word": "call"
+    },
+    "three": {
+      "meaning": "셋, 세 번",
+      "pron": "스리"
+    },
+    "setters": {
+      "meaning": "설정 함수들 (setter의 복수형)",
+      "pron": "세터즈",
+      "word": "setter"
+    },
+    "processes": {
+      "meaning": "처리하다 (process의 3인칭 단수형)",
+      "pron": "프로세시즈",
+      "word": "process"
+    },
+    "them": {
+      "meaning": "그것들을 (여기서는 업데이트들)",
+      "pron": "뎀"
+    },
+    "together": {
+      "meaning": "함께, 한꺼번에",
+      "pron": "투게더",
+      "word": "together"
+    },
+    "renders": {
+      "meaning": "렌더링하다 (render의 3인칭 단수형)",
+      "pron": "렌더즈",
+      "word": "render"
+    },
+    "only": {
+      "meaning": "오직, ~만",
+      "pron": "온리",
+      "word": "only"
+    },
+    "once": {
+      "meaning": "한 번",
+      "pron": "원스",
+      "word": "once"
+    },
+    "which": {
+      "meaning": "앞 내용을 받아 '그리고 그것은' / 앞 명사를 받아 '그것을'",
+      "pron": "위치"
+    },
+    "saves": {
+      "meaning": "아끼다, 덜어 주다 (save의 3인칭 단수형)",
+      "pron": "세이브즈",
+      "word": "save"
+    },
+    "overhead": {
+      "meaning": "추가 부담 (본래 일 외에 드는 처리 비용)",
+      "pron": "오버헤드",
+      "word": "overhead"
+    },
+    "of": {
+      "meaning": "~의",
+      "pron": "오브"
+    },
+    "drawing": {
+      "meaning": "그리기 (draw의 -ing형)",
+      "pron": "드로잉",
+      "word": "draw"
+    },
+    "screen": {
+      "meaning": "화면",
+      "pron": "스크린",
+      "word": "screen"
+    },
+    "several": {
+      "meaning": "여러",
+      "pron": "세버럴"
+    },
+    "times": {
+      "meaning": "번, 회 (time의 복수형)",
+      "pron": "타임즈",
+      "word": "time"
+    },
+    "this": {
+      "meaning": "이, 이것",
+      "pron": "디스"
+    },
+    "behavior": {
+      "meaning": "동작 방식",
+      "pron": "비헤이비어",
+      "word": "behavior"
+    },
+    "is": {
+      "meaning": "~이다, ~되다",
+      "pron": "이즈"
+    },
+    "called": {
+      "meaning": "~라고 불리는 (call의 과거분사)",
+      "pron": "콜드",
+      "word": "call"
+    },
+    "batching": {
+      "meaning": "배칭, 묶어 처리하기 (batch의 -ing형)",
+      "pron": "배칭",
+      "word": "batch"
+    },
+    "since": {
+      "meaning": "~ 이후로",
+      "pron": "신스"
+    },
+    "apps": {
+      "meaning": "앱들 (app의 복수형)",
+      "pron": "앱스",
+      "word": "app"
+    },
+    "that": {
+      "meaning": "~하는 (앞 명사를 꾸미는 말) / ~라는 것",
+      "pron": "댓"
+    },
+    "start": {
+      "meaning": "시작하다",
+      "pron": "스타트",
+      "word": "start"
+    },
+    "with": {
+      "meaning": "~로, ~을 가지고",
+      "pron": "위드"
+    },
+    "createroot": {
+      "meaning": "createRoot (React 18의 루트를 만드는 함수)",
+      "pron": "크리에이트루트"
+    },
+    "batch": {
+      "meaning": "묶어 처리하다",
+      "pron": "배치",
+      "word": "batch"
+    },
+    "updates": {
+      "meaning": "업데이트들 (update의 복수형)",
+      "pron": "업데이츠",
+      "word": "update"
+    },
+    "more": {
+      "meaning": "더 많은",
+      "pron": "모어"
+    },
+    "places": {
+      "meaning": "곳, 경우 (place의 복수형)",
+      "pron": "플레이시즈",
+      "word": "place"
+    },
+    "inside": {
+      "meaning": "~ 안의",
+      "pron": "인사이드"
+    },
+    "promises": {
+      "meaning": "프로미스 (비동기 결과를 나타내는 객체, promise의 복수형)",
+      "pron": "프라미시즈",
+      "word": "promise"
+    },
+    "timeouts": {
+      "meaning": "타임아웃 (나중에 실행하도록 예약한 코드, timeout의 복수형)",
+      "pron": "타임아웃츠",
+      "word": "timeout"
+    },
+    "native": {
+      "meaning": "네이티브, 브라우저 고유의",
+      "pron": "네이티브",
+      "word": "native"
+    },
+    "listeners": {
+      "meaning": "리스너 (이벤트를 기다리는 함수, listener의 복수형)",
+      "pron": "리스너즈",
+      "word": "listener"
+    },
+    "are": {
+      "meaning": "~이다, ~되다",
+      "pron": "아"
+    },
+    "grouped": {
+      "meaning": "묶인 (group의 과거분사)",
+      "pron": "그룹트",
+      "word": "group"
+    },
+    "same": {
+      "meaning": "같은",
+      "pron": "세임",
+      "word": "same"
+    },
+    "way": {
+      "meaning": "방식",
+      "pron": "웨이",
+      "word": "way"
+    },
+    "as": {
+      "meaning": "~와 (같이) / such as: ~ 같은 / as a result: 그 결과",
+      "pron": "애즈"
+    },
+    "click": {
+      "meaning": "클릭",
+      "pron": "클릭",
+      "word": "click"
+    },
+    "rare": {
+      "meaning": "드문",
+      "pron": "레어",
+      "word": "rare"
+    },
+    "case": {
+      "meaning": "경우",
+      "pron": "케이스",
+      "word": "case"
+    },
+    "where": {
+      "meaning": "~하는 (앞의 경우를 꾸미는 말)",
+      "pron": "웨어"
+    },
+    "must": {
+      "meaning": "~해야 한다",
+      "pron": "머스트"
+    },
+    "change": {
+      "meaning": "바뀌다",
+      "pron": "체인지",
+      "word": "change"
+    },
+    "immediately": {
+      "meaning": "즉시",
+      "pron": "이미디어틀리",
+      "word": "immediately"
+    },
+    "can": {
+      "meaning": "~할 수 있다",
+      "pron": "캔"
+    },
+    "wrap": {
+      "meaning": "감싸다",
+      "pron": "랩",
+      "word": "wrap"
+    },
+    "an": {
+      "meaning": "하나의 (모음 앞의 a)",
+      "pron": "언"
+    },
+    "flushsync": {
+      "meaning": "flushSync (업데이트를 즉시 화면에 반영하는 React 함수)",
+      "pron": "플러시싱크"
+    },
+    "although": {
+      "meaning": "~이긴 하지만",
+      "pron": "올도"
+    },
+    "seldom": {
+      "meaning": "좀처럼 ~않는",
+      "pron": "셀덤",
+      "word": "seldom"
+    },
+    "necessary": {
+      "meaning": "필요한",
+      "pron": "네서세리",
+      "word": "necessary"
+    },
+    "also": {
+      "meaning": "또한",
+      "pron": "올소",
+      "word": "also"
+    },
+    "explains": {
+      "meaning": "설명하다 (explain의 3인칭 단수형)",
+      "pron": "익스플레인즈",
+      "word": "explain"
+    },
+    "common": {
+      "meaning": "흔한",
+      "pron": "커먼",
+      "word": "common"
+    },
+    "surprise": {
+      "meaning": "뜻밖의 결과",
+      "pron": "서프라이즈",
+      "word": "surprise"
+    },
+    "suppose": {
+      "meaning": "~라고 가정하다",
+      "pron": "서포즈",
+      "word": "suppose"
+    },
+    "setcount": {
+      "meaning": "setCount (count를 바꾸는 setter 이름)",
+      "pron": "셋카운트"
+    },
+    "count": {
+      "meaning": "count (예제의 state 이름)",
+      "pron": "카운트"
+    },
+    "value": {
+      "meaning": "값",
+      "pron": "밸류",
+      "word": "value"
+    },
+    "stays": {
+      "meaning": "그대로 있다 (stay의 3인칭 단수형)",
+      "pron": "스테이즈",
+      "word": "stay"
+    },
+    "during": {
+      "meaning": "~ 동안",
+      "pron": "듀어링"
+    },
+    "whole": {
+      "meaning": "전체의",
+      "pron": "홀",
+      "word": "whole"
+    },
+    "because": {
+      "meaning": "~ 때문에",
+      "pron": "비코즈"
+    },
+    "every": {
+      "meaning": "모든, 각각의",
+      "pron": "에브리"
+    },
+    "reads": {
+      "meaning": "읽다 (read의 3인칭 단수형)",
+      "pron": "리즈",
+      "word": "read"
+    },
+    "it": {
+      "meaning": "그것 (여기서는 count 값)",
+      "pron": "잇"
+    },
+    "from": {
+      "meaning": "~에서",
+      "pron": "프롬"
+    },
+    "current": {
+      "meaning": "현재의",
+      "pron": "커런트",
+      "word": "current"
+    },
+    "result": {
+      "meaning": "as a result: 그 결과",
+      "pron": "리절트",
+      "word": "result"
+    },
+    "counter": {
+      "meaning": "카운터 (세는 값)",
+      "pron": "카운터",
+      "word": "counter"
+    },
+    "goes": {
+      "meaning": "goes up: 오르다 (go의 3인칭 단수형)",
+      "pron": "고즈",
+      "word": "go"
+    },
+    "up": {
+      "meaning": "goes up: 오르다",
+      "pron": "업"
+    },
+    "by": {
+      "meaning": "~만큼",
+      "pron": "바이"
+    },
+    "one": {
+      "meaning": "하나 / ~것 (앞에 나온 명사를 대신함)",
+      "pron": "원"
+    },
+    "to": {
+      "meaning": "~하기 위해, ~에",
+      "pron": "투"
+    },
+    "ensure": {
+      "meaning": "반드시 ~하게 하다, 보장하다",
+      "pron": "인슈어",
+      "word": "ensure"
+    },
+    "each": {
+      "meaning": "각각의",
+      "pron": "이치"
+    },
+    "builds": {
+      "meaning": "builds on: ~을 바탕으로 하다 (build의 3인칭 단수형)",
+      "pron": "빌즈",
+      "word": "build"
+    },
+    "on": {
+      "meaning": "builds on: ~을 바탕으로",
+      "pron": "온"
+    },
+    "previous": {
+      "meaning": "이전의",
+      "pron": "프리비어스",
+      "word": "previous"
+    },
+    "pass": {
+      "meaning": "넘기다, 전달하다",
+      "pron": "패스",
+      "word": "pass"
+    },
+    "function": {
+      "meaning": "함수",
+      "pron": "펑션",
+      "word": "function"
+    },
+    "such": {
+      "meaning": "such as: ~ 같은",
+      "pron": "서치"
+    },
+    "c": {
+      "meaning": "c (이전 state 값을 받는 매개변수 이름)",
+      "pron": "씨"
+    },
+    "applies": {
+      "meaning": "적용하다 (apply의 3인칭 단수형)",
+      "pron": "어플라이즈",
+      "word": "apply"
+    },
+    "pending": {
+      "meaning": "대기 중인",
+      "pron": "펜딩",
+      "word": "pending"
+    },
+    "sequential": {
+      "meaning": "순차적인",
+      "pron": "시퀀셜",
+      "word": "sequential"
+    },
+    "order": {
+      "meaning": "순서",
+      "pron": "오더",
+      "word": "order"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 글이 주로 설명하는 것은?",
+      "choices": [
+        "flushSync로 화면을 더 빨리 그리는 방법",
+        "React가 여러 상태 업데이트를 모아 한 번에 렌더링하는 방식",
+        "React 18에서 이벤트 핸들러를 쓰는 새 문법"
+      ],
+      "answer": 1,
+      "evidence": "This behavior is called batching.",
+      "explain": "첫 문단이 업데이트를 대기열에 모아 한 번만 렌더링하는 동작을 설명하고, 뒤 문단들이 그 범위와 주의점을 다뤄요. flushSync는 드물게 쓰는 예외로만 나와요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "한 핸들러에서 setCount(count + 1)을 세 번 부르면 카운터는 어떻게 되나요?",
+      "choices": [
+        "3 오른다",
+        "변하지 않는다",
+        "1 오른다"
+      ],
+      "answer": 2,
+      "evidence": "the counter goes up by one, not three",
+      "explain": "세 번 모두 같은 렌더의 count 값을 읽으므로 결과는 count + 1 하나예요. 그래서 one, not three라고 했어요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "같은 핸들러에서 setCount(c => c + 1)을 세 번 부르면 어떻게 될까요?",
+      "choices": [
+        "카운터가 3 오르고 렌더링은 한 번 일어난다",
+        "카운터가 1 오르고 렌더링은 세 번 일어난다",
+        "카운터가 3 오르고 렌더링도 세 번 일어난다"
+      ],
+      "answer": 0,
+      "evidence": "pass a function such as c => c + 1, which React applies to the pending state in sequential order",
+      "explain": "함수는 대기 중인 값에 차례로 적용되니 1씩 세 번 더해져요. 업데이트는 여전히 묶여 처리되므로 렌더링은 한 번이에요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 받는 것은?",
+      "quote": "React processes them together and renders only once, [[which]] saves the overhead",
+      "choices": [
+        "the handler",
+        "업데이트를 함께 처리해 한 번만 렌더링하는 것",
+        "three setters"
+      ],
+      "answer": 1,
+      "evidence": "which saves the overhead of drawing the screen several times",
+      "explain": "쉼표 뒤의 which는 앞 절 전체를 받을 수 있어요. 화면을 여러 번 그리는 부담을 덜어 주는 것은 핸들러가 아니라 한 번만 렌더링하는 일이에요."
+    }
+  ]
+}

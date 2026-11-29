@@ -1,0 +1,646 @@
+{
+  "id": "day17-semantic-versioning",
+  "day": 17,
+  "kind": "tech",
+  "topic": "시맨틱 버전",
+  "title": "What a version number promises",
+  "text": "A version number such as 2.4.1 looks like an arbitrary label, but under semantic versioning each part carries a specific promise. The first number is the major version, the second is the minor version, and the third is the patch version. A patch release fixes bugs without changing the public API. A minor release adds new features in a way that stays compatible with existing code. A major release is reserved for breaking changes, which means code written for the preceding major version may stop working.\n\nThese rules let a package manager make safe choices on your behalf. In npm, a range written as ^2.4.1 accepts any later 2.x release, because nothing in the 2.x line should break your code. It will never install 3.0.0 on its own.\n\nVersions below 1.0.0 come with a caveat worth remembering. The specification treats them as initial development, so anything may change at any time. For that reason, npm handles ^0.4.1 more strictly and allows only patch updates within 0.4.x.\n\nThe system works only if maintainers are honest. A library that ships a breaking change in a minor release forces every user to pin exact versions, which defeats the whole purpose.",
+  "glossary": {
+    "a": {
+      "meaning": "하나의 (가리키는 대상이 정해지지 않은)",
+      "pron": "어"
+    },
+    "accepts": {
+      "meaning": "받아들이다 (accept의 3인칭 단수형)",
+      "pron": "억셉츠",
+      "word": "accept"
+    },
+    "adds": {
+      "meaning": "더하다, 추가하다 (add의 3인칭 단수형)",
+      "pron": "애즈",
+      "word": "add"
+    },
+    "allows": {
+      "meaning": "허용하다 (allow의 3인칭 단수형)",
+      "pron": "얼라우즈",
+      "word": "allow"
+    },
+    "an": {
+      "meaning": "하나의 (모음 소리 앞)",
+      "pron": "언"
+    },
+    "and": {
+      "meaning": "그리고",
+      "pron": "앤드"
+    },
+    "any": {
+      "meaning": "어떤 ~이든",
+      "pron": "애니"
+    },
+    "anything": {
+      "meaning": "무엇이든",
+      "pron": "애니띵"
+    },
+    "api": {
+      "meaning": "API (다른 코드가 쓰도록 공개한 함수와 규칙)",
+      "pron": "에이피아이"
+    },
+    "arbitrary": {
+      "meaning": "임의의, 별 뜻 없이 정한",
+      "pron": "아비트러리",
+      "word": "arbitrary"
+    },
+    "are": {
+      "meaning": "~이다",
+      "pron": "아"
+    },
+    "as": {
+      "meaning": "~ 같은 (such as) / ~로 (written as, treat A as B)",
+      "pron": "애즈"
+    },
+    "at": {
+      "meaning": "~에; at any time: 언제든",
+      "pron": "앳"
+    },
+    "because": {
+      "meaning": "~ 때문에",
+      "pron": "비코즈"
+    },
+    "behalf": {
+      "meaning": "on one's behalf: ~를 대신해",
+      "pron": "비해프",
+      "word": "behalf"
+    },
+    "below": {
+      "meaning": "~보다 아래의",
+      "pron": "빌로"
+    },
+    "break": {
+      "meaning": "깨뜨리다, 망가뜨리다",
+      "pron": "브레이크",
+      "word": "break"
+    },
+    "breaking": {
+      "meaning": "breaking change: 기존 코드를 깨뜨리는 변경 (break의 -ing형)",
+      "pron": "브레이킹",
+      "word": "break"
+    },
+    "bugs": {
+      "meaning": "버그들 (bug의 복수형)",
+      "pron": "버그즈",
+      "word": "bug"
+    },
+    "but": {
+      "meaning": "하지만",
+      "pron": "벗"
+    },
+    "carries": {
+      "meaning": "지니다, 담고 있다 (carry의 3인칭 단수형)",
+      "pron": "캐리즈",
+      "word": "carry"
+    },
+    "caveat": {
+      "meaning": "주의할 점, 단서",
+      "pron": "캐비앳",
+      "word": "caveat"
+    },
+    "change": {
+      "meaning": "변경 / 바뀌다",
+      "pron": "체인지",
+      "word": "change"
+    },
+    "changes": {
+      "meaning": "변경들 (change의 복수형)",
+      "pron": "체인지즈",
+      "word": "change"
+    },
+    "changing": {
+      "meaning": "바꾸는 것 (change의 -ing형)",
+      "pron": "체인징",
+      "word": "change"
+    },
+    "choices": {
+      "meaning": "선택들 (choice의 복수형)",
+      "pron": "초이시즈",
+      "word": "choice"
+    },
+    "code": {
+      "meaning": "코드",
+      "pron": "코드",
+      "word": "code"
+    },
+    "come": {
+      "meaning": "come with: ~이 따르다",
+      "pron": "컴",
+      "word": "come"
+    },
+    "compatible": {
+      "meaning": "호환되는",
+      "pron": "컴패터블",
+      "word": "compatible"
+    },
+    "defeats": {
+      "meaning": "무너뜨리다, 소용없게 만들다 (defeat의 3인칭 단수형)",
+      "pron": "디피츠",
+      "word": "defeat"
+    },
+    "development": {
+      "meaning": "개발",
+      "pron": "디벨럽먼트",
+      "word": "development"
+    },
+    "each": {
+      "meaning": "각각의",
+      "pron": "이치"
+    },
+    "every": {
+      "meaning": "모든",
+      "pron": "에브리"
+    },
+    "exact": {
+      "meaning": "정확한, 딱 그",
+      "pron": "이그잭트",
+      "word": "exact"
+    },
+    "existing": {
+      "meaning": "기존의, 이미 있는",
+      "pron": "이그지스팅",
+      "word": "existing"
+    },
+    "features": {
+      "meaning": "기능들 (feature의 복수형)",
+      "pron": "피처즈",
+      "word": "feature"
+    },
+    "first": {
+      "meaning": "첫 번째의",
+      "pron": "퍼스트"
+    },
+    "fixes": {
+      "meaning": "고치다 (fix의 3인칭 단수형)",
+      "pron": "픽시즈",
+      "word": "fix"
+    },
+    "for": {
+      "meaning": "~를 위해 / ~ 때문에 (for that reason)",
+      "pron": "포"
+    },
+    "forces": {
+      "meaning": "억지로 ~하게 하다 (force의 3인칭 단수형)",
+      "pron": "포시즈",
+      "word": "force"
+    },
+    "handles": {
+      "meaning": "다루다, 처리하다 (handle의 3인칭 단수형)",
+      "pron": "핸들즈",
+      "word": "handle"
+    },
+    "honest": {
+      "meaning": "정직한",
+      "pron": "아니스트",
+      "word": "honest"
+    },
+    "if": {
+      "meaning": "~일 때만, 만약 ~라면",
+      "pron": "이프"
+    },
+    "in": {
+      "meaning": "~에서, ~ 안에",
+      "pron": "인"
+    },
+    "initial": {
+      "meaning": "초기의",
+      "pron": "이니셜",
+      "word": "initial"
+    },
+    "install": {
+      "meaning": "설치하다",
+      "pron": "인스톨",
+      "word": "install"
+    },
+    "is": {
+      "meaning": "~이다",
+      "pron": "이즈"
+    },
+    "it": {
+      "meaning": "그것 (여기서는 npm)",
+      "pron": "잇"
+    },
+    "its": {
+      "meaning": "그것의; on its own: 스스로, 저절로",
+      "pron": "잇츠"
+    },
+    "label": {
+      "meaning": "이름표, 라벨",
+      "pron": "레이블",
+      "word": "label"
+    },
+    "later": {
+      "meaning": "더 나중의 (late의 비교급)",
+      "pron": "레이터",
+      "word": "late"
+    },
+    "let": {
+      "meaning": "~하게 하다",
+      "pron": "렛",
+      "word": "let"
+    },
+    "library": {
+      "meaning": "라이브러리",
+      "pron": "라이브러리",
+      "word": "library"
+    },
+    "like": {
+      "meaning": "~처럼",
+      "pron": "라이크"
+    },
+    "line": {
+      "meaning": "계열 (같은 앞자리 번호로 이어지는 버전들)",
+      "pron": "라인",
+      "word": "line"
+    },
+    "looks": {
+      "meaning": "~처럼 보이다 (look의 3인칭 단수형)",
+      "pron": "룩스",
+      "word": "look"
+    },
+    "maintainers": {
+      "meaning": "유지보수 담당자들 (maintainer의 복수형)",
+      "pron": "메인테이너즈",
+      "word": "maintainer"
+    },
+    "major": {
+      "meaning": "메이저 (버전 번호의 첫째 자리) / 큰",
+      "pron": "메이저",
+      "word": "major"
+    },
+    "make": {
+      "meaning": "하다, 내리다 (make a choice: 고르다)",
+      "pron": "메이크",
+      "word": "make"
+    },
+    "manager": {
+      "meaning": "관리자; package manager: 패키지 관리 도구",
+      "pron": "매니저",
+      "word": "manager"
+    },
+    "may": {
+      "meaning": "~할지도 모른다 / ~해도 된다",
+      "pron": "메이"
+    },
+    "means": {
+      "meaning": "뜻하다 (mean의 3인칭 단수형)",
+      "pron": "민즈",
+      "word": "mean"
+    },
+    "minor": {
+      "meaning": "마이너 (버전 번호의 둘째 자리) / 작은",
+      "pron": "마이너",
+      "word": "minor"
+    },
+    "more": {
+      "meaning": "더",
+      "pron": "모어"
+    },
+    "never": {
+      "meaning": "절대 ~않다",
+      "pron": "네버",
+      "word": "never"
+    },
+    "new": {
+      "meaning": "새로운",
+      "pron": "뉴",
+      "word": "new"
+    },
+    "nothing": {
+      "meaning": "아무것도 ~않다",
+      "pron": "낫띵"
+    },
+    "npm": {
+      "meaning": "npm (자바스크립트 패키지 관리 도구)",
+      "pron": "엔피엠"
+    },
+    "number": {
+      "meaning": "숫자, 번호",
+      "pron": "넘버",
+      "word": "number"
+    },
+    "on": {
+      "meaning": "on one's behalf: ~를 대신해 / on its own: 저절로",
+      "pron": "온"
+    },
+    "only": {
+      "meaning": "오직, ~만",
+      "pron": "온리",
+      "word": "only"
+    },
+    "own": {
+      "meaning": "on its own: 스스로, 저절로",
+      "pron": "오운",
+      "word": "own"
+    },
+    "package": {
+      "meaning": "패키지",
+      "pron": "패키지",
+      "word": "package"
+    },
+    "part": {
+      "meaning": "부분, 자리",
+      "pron": "파트",
+      "word": "part"
+    },
+    "patch": {
+      "meaning": "패치 (버전 번호의 셋째 자리, 버그만 고친 작은 수정)",
+      "pron": "패치",
+      "word": "patch"
+    },
+    "pin": {
+      "meaning": "고정하다",
+      "pron": "핀",
+      "word": "pin"
+    },
+    "preceding": {
+      "meaning": "바로 앞의, 이전의",
+      "pron": "프리시딩",
+      "word": "preceding"
+    },
+    "promise": {
+      "meaning": "약속",
+      "pron": "프라미스",
+      "word": "promise"
+    },
+    "public": {
+      "meaning": "공개된",
+      "pron": "퍼블릭",
+      "word": "public"
+    },
+    "purpose": {
+      "meaning": "목적",
+      "pron": "퍼퍼스",
+      "word": "purpose"
+    },
+    "range": {
+      "meaning": "범위",
+      "pron": "레인지",
+      "word": "range"
+    },
+    "reason": {
+      "meaning": "이유",
+      "pron": "리즌",
+      "word": "reason"
+    },
+    "release": {
+      "meaning": "릴리스, 출시 버전",
+      "pron": "릴리스",
+      "word": "release"
+    },
+    "remembering": {
+      "meaning": "기억하는 것 (remember의 -ing형); worth remembering: 기억해 둘 만한",
+      "pron": "리멤버링",
+      "word": "remember"
+    },
+    "reserved": {
+      "meaning": "따로 남겨 둔 (reserve의 과거분사)",
+      "pron": "리저브드",
+      "word": "reserve"
+    },
+    "rules": {
+      "meaning": "규칙들 (rule의 복수형)",
+      "pron": "룰즈",
+      "word": "rule"
+    },
+    "safe": {
+      "meaning": "안전한",
+      "pron": "세이프",
+      "word": "safe"
+    },
+    "second": {
+      "meaning": "두 번째의",
+      "pron": "세컨드"
+    },
+    "semantic": {
+      "meaning": "의미의; semantic versioning: 유의적 버전 (번호에 변경의 뜻을 담는 방식)",
+      "pron": "시맨틱",
+      "word": "semantic"
+    },
+    "ships": {
+      "meaning": "내놓다, 출시하다 (ship의 3인칭 단수형)",
+      "pron": "십스",
+      "word": "ship"
+    },
+    "should": {
+      "meaning": "~할 리 없다 (규칙상 그래야 하는 것을 나타냄)",
+      "pron": "슈드"
+    },
+    "so": {
+      "meaning": "그래서",
+      "pron": "소"
+    },
+    "specific": {
+      "meaning": "구체적인, 정해진",
+      "pron": "스피시픽",
+      "word": "specific"
+    },
+    "specification": {
+      "meaning": "명세, 사양 문서",
+      "pron": "스페시피케이션",
+      "word": "specification"
+    },
+    "stays": {
+      "meaning": "계속 ~한 상태이다 (stay의 3인칭 단수형)",
+      "pron": "스테이즈",
+      "word": "stay"
+    },
+    "stop": {
+      "meaning": "멈추다; stop working: 작동을 멈추다",
+      "pron": "스탑",
+      "word": "stop"
+    },
+    "strictly": {
+      "meaning": "엄격하게",
+      "pron": "스트릭틀리",
+      "word": "strictly"
+    },
+    "such": {
+      "meaning": "such as: ~ 같은",
+      "pron": "서치"
+    },
+    "system": {
+      "meaning": "체계, 방식",
+      "pron": "시스템",
+      "word": "system"
+    },
+    "that": {
+      "meaning": "~하는 (앞 명사를 꾸미는 말) / 그",
+      "pron": "댓"
+    },
+    "the": {
+      "meaning": "그 (가리키는 대상이 정해진)",
+      "pron": "더"
+    },
+    "them": {
+      "meaning": "그것들 (1.0.0 아래 버전들)",
+      "pron": "뎀"
+    },
+    "these": {
+      "meaning": "이",
+      "pron": "디즈"
+    },
+    "third": {
+      "meaning": "세 번째의",
+      "pron": "써드"
+    },
+    "time": {
+      "meaning": "때, 시간; at any time: 언제든",
+      "pron": "타임",
+      "word": "time"
+    },
+    "to": {
+      "meaning": "~하도록, ~하는 것",
+      "pron": "투"
+    },
+    "treats": {
+      "meaning": "다루다, 여기다 (treat의 3인칭 단수형)",
+      "pron": "트리츠",
+      "word": "treat"
+    },
+    "under": {
+      "meaning": "~ 아래에서, ~에 따라",
+      "pron": "언더"
+    },
+    "updates": {
+      "meaning": "업데이트들 (update의 복수형)",
+      "pron": "업데이츠",
+      "word": "update"
+    },
+    "user": {
+      "meaning": "사용자",
+      "pron": "유저",
+      "word": "user"
+    },
+    "version": {
+      "meaning": "버전",
+      "pron": "버전",
+      "word": "version"
+    },
+    "versioning": {
+      "meaning": "버전 매기기",
+      "pron": "버저닝",
+      "word": "versioning"
+    },
+    "versions": {
+      "meaning": "버전들 (version의 복수형)",
+      "pron": "버전즈",
+      "word": "version"
+    },
+    "way": {
+      "meaning": "방식",
+      "pron": "웨이",
+      "word": "way"
+    },
+    "which": {
+      "meaning": "앞 내용을 받아 '그것은'",
+      "pron": "위치"
+    },
+    "whole": {
+      "meaning": "전체의",
+      "pron": "홀",
+      "word": "whole"
+    },
+    "will": {
+      "meaning": "~할 것이다",
+      "pron": "윌"
+    },
+    "with": {
+      "meaning": "~와 / come with: ~이 따르다",
+      "pron": "위드"
+    },
+    "within": {
+      "meaning": "~ 안에서",
+      "pron": "위딘"
+    },
+    "without": {
+      "meaning": "~ 없이",
+      "pron": "위드아웃"
+    },
+    "working": {
+      "meaning": "작동하는 것 (work의 -ing형)",
+      "pron": "워킹",
+      "word": "work"
+    },
+    "works": {
+      "meaning": "작동하다 (work의 3인칭 단수형)",
+      "pron": "웍스",
+      "word": "work"
+    },
+    "worth": {
+      "meaning": "~할 가치가 있는",
+      "pron": "워스",
+      "word": "worth"
+    },
+    "written": {
+      "meaning": "쓰인, 작성된 (write의 과거분사)",
+      "pron": "리튼",
+      "word": "write"
+    },
+    "x": {
+      "meaning": "x (아무 숫자나 올 수 있는 자리)",
+      "pron": "엑스"
+    },
+    "your": {
+      "meaning": "당신의",
+      "pron": "유어"
+    }
+  },
+  "questions": [
+    {
+      "kind": "요지",
+      "prompt": "이 글이 주로 설명하는 것은?",
+      "choices": [
+        "npm으로 패키지를 설치하는 명령어 사용법",
+        "버전 번호의 세 자리가 각각 약속하는 변경의 범위",
+        "라이브러리를 1.0.0 전에 출시하면 안 되는 이유"
+      ],
+      "answer": 1,
+      "evidence": "under semantic versioning each part carries a specific promise",
+      "explain": "첫 문장이 세 자리마다 약속이 있다고 밝히고, 이어서 patch, minor, major가 각각 어떤 변경을 담는지 설명해요. 설치 명령어나 1.0.0 전 출시 금지는 글의 내용이 아니에요."
+    },
+    {
+      "kind": "세부",
+      "prompt": "^2.4.1 범위로 지정한 패키지에서 npm이 스스로 설치하지 않는 버전은?",
+      "choices": [
+        "2.4.5",
+        "2.9.0",
+        "3.0.0"
+      ],
+      "answer": 2,
+      "evidence": "It will never install 3.0.0 on its own.",
+      "explain": "^2.4.1은 2.x 안의 더 나중 버전만 받아들여요. 3.0.0은 major 버전이 바뀌므로 저절로 설치하지 않아요."
+    },
+    {
+      "kind": "추론",
+      "prompt": "현재 2.4.1인 라이브러리에서 기존 공개 함수를 지운다면, 규칙에 맞는 다음 버전은?",
+      "choices": [
+        "3.0.0",
+        "2.5.0",
+        "2.4.2"
+      ],
+      "answer": 0,
+      "evidence": "A major release is reserved for breaking changes",
+      "explain": "공개 함수를 지우면 기존 코드가 깨지는 breaking change예요. 그런 변경은 major 릴리스에만 넣으므로 첫째 자리를 올려야 해요."
+    },
+    {
+      "kind": "문장 구조",
+      "prompt": "쉼표 뒤의 which가 받는 것은?",
+      "quote": "A library that ships a breaking change in a minor release forces every user to pin exact versions, [[which]] defeats the whole purpose.",
+      "choices": [
+        "exact versions",
+        "a minor release",
+        "모든 사용자가 정확한 버전을 고정하게 되는 일"
+      ],
+      "answer": 2,
+      "evidence": "forces every user to pin exact versions, which defeats the whole purpose.",
+      "explain": "쉼표 뒤의 which는 앞 절 전체를 받을 수 있어요. 목적을 무너뜨리는 것은 버전 자체가 아니라 모두가 버전을 고정해야 하는 상황이에요."
+    }
+  ]
+}
