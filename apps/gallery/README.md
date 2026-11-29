@@ -28,6 +28,8 @@ Android 0.4.1에서 사진 표지, 동영상 재생과 재시도, 앱 앨범의 
 
 데스크톱(Mac) 0.1.0은 2026-11-29에 Tauri 2로 시작했습니다. 오늘의레퍼런스 완성작 담음(갤러리 앱 PC)의 화면을 그대로 쓰고, 사용자가 고른 폴더의 실제 사진과 동영상을 보여 줍니다. 처음 만든 SwiftUI 뼈대(`mac/`)는 화면이 담음, Windows 앱과 달라 같은 날 휴지통으로 옮겼습니다([Mac 버전 기술 조사](docs/mac-research.md#사용자-결정-2026-11-29)).
 
+Windows 앱(0.1.0, Tauri 2, 앱 식별자 `local.gallery.desktop`)은 `windows` 폴더에 있습니다. 2026-11-23부터 `~/dev/comfyui/gallery`에서 만들던 것을 2026-11-29에 이 저장소로 옮겼습니다. 실행, 동작과 저장 위치는 [Windows 앱 README](windows/README.md)에 있습니다. Mac 데스크톱(`desktop`)과 화면 출처는 같지만 코드는 아직 따로입니다.
+
 ## 개발 환경
 
 [장면](../video/README.md#개발-환경)과 같습니다. JDK 17, Android SDK Platform 36, Build-Tools 36.0.0, 이 폴더의 `gradlew`(Gradle 8.14.3)를 씁니다. 이 폴더(`apps/gallery`)가 Gradle 빌드의 기준 폴더이고, SDK 위치는 `ANDROID_HOME` 또는 Git에서 제외한 `apps/gallery/local.properties`의 `sdk.dir`로 지정합니다.
@@ -48,7 +50,7 @@ Android 0.4.1에서 사진 표지, 동영상 재생과 재시도, 앱 앨범의 
 
 - 코드 검사: Android Lint 경고를 오류로 처리합니다. 새 버전 알림과 대상 SDK 알림은 장면과 같이 정보로 표시합니다.
 - 테스트: 날짜 묶기(기기 시간대 기준), 연과 월 카드의 대표 사진, 일 단위의 큰 칸 고르기, 카드에서 내려갈 단위와 줄, 날짜와 개수와 재생 길이 표기, 사진 보기에서 넘기는 순서와 목록이 바뀐 뒤 보여 줄 항목, 기기 폴더 묶기, 번호가 바뀐 앨범 사진 다시 찾기, 요청 한 번의 최대 개수(2000개와 2001개), 검색 날짜 읽기와 맞는 순서, 파일 크기와 형식과 노출 표기를 검사합니다. Android 없이 도는 JVM 검사이며 MediaStore, Room, 썸네일, 확대와 재생은 검사하지 않습니다.
-- 앱 빌드: 디버그 APK(`android/build/outputs/apk/debug/android-debug.apk`)와 서명하지 않은 릴리스 APK를 만듭니다.
+- 앱 빌드: 디버그 APK(`android/build/outputs/apk/debug/stillfold-debug.apk`)와 서명하지 않은 릴리스 APK(`android/build/outputs/apk/release/stillfold-release-unsigned.apk`)를 만듭니다.
 
 라이브러리는 Compose, Activity, Core, Lifecycle과 사진 보기의 Telephoto(`zoomable`, `sub-sampling-image`), Media3(`media3-exoplayer`)를 넣었습니다. 이미지 로더는 쓰지 않습니다. 격자 썸네일은 시스템 썸네일(`ContentResolver.loadThumbnail`)을 받아 메모리에만 캐시하고(2026-11-28 사용자 결정 "직접 로더"), 사진 보기는 Telephoto가 content 주소에서 보이는 부분만 원본 화질로 나눠 읽습니다(2026-11-28 사용자 결정 "Telephoto만"). GIF, AVIF, SVG는 나눠 읽지 못하므로 화면 크기로 한 번 읽어 확대만 하고, 움직이는 GIF는 첫 장면만 보입니다. 앱에서 만든 앨범은 Room 2.8.4(`albums.db`, 2026-11-28 사용자 결정 "Room")에 두고, 구조는 `android/schemas`에 버전마다 남깁니다. 앨범에는 사진 번호와 함께 폴더, 파일 이름, 크기, 촬영 시각을 저장해, 미디어 정보가 다시 만들어져 번호가 바뀌면 이 값들이 일치하는 파일을 찾습니다. 0.4.1부터는 저장소와 색인 버전, 항목이 처음 등록된 세대도 함께 저장해 같은 항목의 이름 변경과 편집을 따라갑니다. 기존 앨범은 처음 확인한 파일부터 이 값을 채웁니다. 사진 정보의 촬영 기기와 노출은 ExifInterface 1.4.1로 읽기만 합니다(Telephoto가 이미 가져오는 버전). 위치는 읽지 않습니다.
 
