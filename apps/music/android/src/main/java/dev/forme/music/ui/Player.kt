@@ -1,4 +1,4 @@
-package dev.forme.music.redesign
+package dev.forme.music.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -69,9 +69,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.media3.common.Player
 import dev.forme.music.R
-import dev.forme.music.ui.PlayerConnection
-import dev.forme.music.ui.PlayerUiState
-import dev.forme.music.ui.formatTime
 import kotlinx.coroutines.delay
 
 /** 재생 위치는 상태로 흘려보내지 않고 화면이 보이는 동안 재생기에서 읽는다. */

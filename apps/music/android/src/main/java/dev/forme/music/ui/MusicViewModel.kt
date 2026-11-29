@@ -25,6 +25,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** 음악 접근 권한. [BLOCKED]는 시스템이 더는 묻지 않아 설정 화면으로만 허용할 수 있는 상태다. */
+enum class AudioAccess { NOT_ASKED, GRANTED, DENIED, BLOCKED }
+
 /** 곡 목록을 처음 읽기 전([Loading])과 읽은 뒤([Loaded])를 구분한다. 빈 목록과 아직 모름을 섞지 않기 위해서다. */
 sealed interface LibraryState {
     data object Loading : LibraryState

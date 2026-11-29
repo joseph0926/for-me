@@ -1,4 +1,4 @@
-package dev.forme.music.redesign
+package dev.forme.music.ui
 
 import android.content.Context
 import android.graphics.Bitmap

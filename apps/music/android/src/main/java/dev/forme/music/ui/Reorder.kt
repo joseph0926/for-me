@@ -1,4 +1,4 @@
-package dev.forme.music.redesign
+package dev.forme.music.ui
 
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.lazy.LazyListState

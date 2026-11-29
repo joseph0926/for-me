@@ -1,4 +1,4 @@
-package dev.forme.music.redesign
+package dev.forme.music.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import dev.forme.music.R
 import dev.forme.music.data.Track
 import dev.forme.music.data.singerOf
-import dev.forme.music.ui.formatTime
+import java.util.Locale
 
 /** 화면 제목(28)과 옆의 개수. 오른쪽에는 그 화면의 덜 중요한 동작을 둔다. */
 @Composable
@@ -286,4 +286,17 @@ fun NameField(value: String, onValueChange: (String) -> Unit) {
             Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) { field() }
         },
     )
+}
+
+/** 1시간 미만은 분:초, 그 이상은 시:분:초. */
+fun formatTime(ms: Long): String {
+    val totalSeconds = (ms.coerceAtLeast(0) / 1000)
+    val hours = totalSeconds / 3600
+    val minutes = totalSeconds % 3600 / 60
+    val seconds = totalSeconds % 60
+    return if (hours > 0) {
+        String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format(Locale.ROOT, "%d:%02d", minutes, seconds)
+    }
 }

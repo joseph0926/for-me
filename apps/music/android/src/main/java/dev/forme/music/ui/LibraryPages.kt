@@ -1,4 +1,4 @@
-package dev.forme.music.redesign
+package dev.forme.music.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,8 +48,6 @@ import dev.forme.music.data.Track
 import dev.forme.music.data.TrackGroup
 import dev.forme.music.data.groupOf
 import dev.forme.music.data.groupsOf
-import dev.forme.music.ui.MusicViewModel
-import dev.forme.music.ui.formatTime
 
 @Composable
 fun LibraryPages(

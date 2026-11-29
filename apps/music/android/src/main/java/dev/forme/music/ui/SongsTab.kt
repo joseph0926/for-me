@@ -1,4 +1,4 @@
-package dev.forme.music.redesign
+package dev.forme.music.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,9 +25,6 @@ import dev.forme.music.data.Track
 import dev.forme.music.data.TrackOrder
 import dev.forme.music.data.matching
 import dev.forme.music.data.sortedFor
-import dev.forme.music.ui.TrackfoldLogo
-import dev.forme.music.ui.AudioAccess
-import dev.forme.music.ui.LibraryState
 
 /** 곡 탭: 모든 곡을 이름으로 찾고, 정렬하고, 누르면 재생하고, 길게 누르거나 '고르기'로 여러 곡을 고른다. */
 @Composable

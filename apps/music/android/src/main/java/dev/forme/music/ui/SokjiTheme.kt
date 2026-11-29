@@ -1,4 +1,4 @@
-package dev.forme.music.redesign
+package dev.forme.music.ui
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -21,9 +21,9 @@ import androidx.compose.ui.unit.sp
 import dev.forme.music.R
 
 /**
- * 재설계 화면의 정체성. 오늘의레퍼런스 완성작 "속지"(apps/today-ref/works/2026-11-28-music)의 값을 옮겼다.
+ * 화면의 정체성. 오늘의레퍼런스 완성작 "속지"(apps/today-ref/works/2026-11-28-music)의 값을 옮겼다.
  * 바탕과 면은 무채색 단계만 쓰고 색은 강조색 하나와 커버에만 둔다. 면을 채운 칸, 떠 있는 카드, 테두리 원으로 묶지 않는다.
- * 2026-11-28 사용자 결정: 재설계는 이 정체성을 유지한다.
+ * 2026-11-28 사용자 결정: 화면은 이 정체성을 유지한다.
  */
 object Sokji {
     val Surface = Color(0xFFF4F4F5)
