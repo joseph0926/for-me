@@ -16,7 +16,8 @@
 |---|---|---|---|
 | [장면(동영상 앱)](apps/video/README.md) | `apps/video` | Android, 이후 Windows와 macOS | 개발 중. 홈과 보관함, 터치 재생과 화면 잠금 구현. 실제 기기 재생은 미검증 |
 | [Trackfold](apps/music/README.md) | `apps/music` | Android | 개발 중. 0.1.0에서 곡 목록, 재생 목록, 화면 밖 재생, 이어듣기 구현(Media3), 0.2.0에서 이름과 아이콘, 0.3.0에서 화면을 "속지"대로 다시 만듦(묶어 찾기, 여러 곡 담기). Android 14와 17 가상 기기에서 확인했고 실제 휴대폰은 미검증 |
-| [Stillfold](apps/gallery/README.md) | `apps/gallery` | Android, macOS | 개발 중. 0.1.0에서 보관함(연, 월, 일, 전체 단위와 권한별 안내), 0.2.0에서 사진 보기(넘기기, 확대, 끌어 닫기, 동영상 재생), 0.3.0에서 화면을 "낱장"대로 다시 만듦(SUIT, 어두운 화면, 칸에서 커지는 사진 보기), 0.4.0에서 즐겨찾기, 정보, 휴지통과 최근 삭제됨, 여러 장 고르기, 앨범, 검색. Android 14 가상 기기에서 확인했고 실제 휴대폰은 미검증 |
+| [Stillfold](apps/gallery/README.md) | `apps/gallery` | Android, macOS, Windows | 개발 중. Windows 앱 0.1.0은 2026-11-29에 `~/dev/comfyui/gallery`에서 `apps/gallery/windows`로 옮김. 0.1.0에서 보관함(연, 월, 일, 전체 단위와 권한별 안내), 0.2.0에서 사진 보기(넘기기, 확대, 끌어 닫기, 동영상 재생), 0.3.0에서 화면을 "낱장"대로 다시 만듦(SUIT, 어두운 화면, 칸에서 커지는 사진 보기), 0.4.0에서 즐겨찾기, 정보, 휴지통과 최근 삭제됨, 여러 장 고르기, 앨범, 검색. Android 14 가상 기기에서 확인했고 실제 휴대폰은 미검증 |
+| [Lineglow(영어 학습 앱)](apps/english/README.md) | `apps/english` | Android | 개발 중. 2026-11-29 0.3.0에서 영어 이름과 로고, 앱 아이콘을 적용함. 단어 복습, 기기 음성 읽기, 독해, 학습 기록을 제공함. 첫 학습 묶음은 지문 28편, 단어 1075개. Android 17 가상 기기에서 학습 흐름과 백업 복원을 확인했고 실제 휴대폰은 미검증 |
 | [screen-gif](apps/screen-gif/README.md) | `apps/screen-gif` | Windows, 이후 macOS | 화면의 일부를 녹화해 GIF로 저장. Windows 시제품에서 영역 녹화와 저장 확인 |
 | [TermKeys](apps/termkeys/README.md) | `apps/termkeys` | macOS | 개발 중. 0.2.1에서 보안 입력 중 줄 이동 확인. 메뉴 입력 제외와 실제 응답 지연 조건은 미검증 |
 | [Screen Note](apps/screen-note/README.md) | `apps/screen-note` | macOS, Windows | 이미지를 보기 모드로 열고 GIF를 재생. 정지 이미지에 메모하거나 자른 뒤 복사본 저장 |
