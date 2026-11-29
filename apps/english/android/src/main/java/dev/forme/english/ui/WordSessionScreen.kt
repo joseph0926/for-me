@@ -1,0 +1,326 @@
+package dev.forme.english.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.forme.english.speech.Speech
+import dev.forme.english.study.Grade
+import dev.forme.english.study.ItemKind
+import dev.forme.english.study.MAX_RETRIES
+import dev.forme.english.study.Phase
+import dev.forme.english.study.SessionMode
+import dev.forme.english.study.WordSession
+import java.time.LocalDate
+
+// 단어 복습과 새 단어 익히기. 완성작 "밑줄" screens/WordSession.tsx의 화면을 옮긴다(r1 문제 화면의 틀, r2 단어 복습 카드).
+
+// 틀린 단어를 같은 날 다시 묻는다는 안내. 다시 물을 때는 늘 다른 문장을 고른다.
+private const val RETRY_NOTICE = "끝에 다른 문장으로 한 번 더 나와요"
+
+// 힌트를 보고 맞히면 간격을 올리지 않는다. 맞았다는 띠에 그 이유를 함께 적는다.
+private const val HINTED_NOTICE = "힌트를 봐서 복습 간격은 그대로예요"
+
+class WordSessionActions(
+    val onHint: () -> Unit,
+    val onOpenChoices: () -> Unit,
+    val onAnswer: (String) -> Unit,
+    val onNext: () -> Unit,
+    val onFinish: () -> Unit,
+    val onClose: () -> Unit,
+)
+
+@Composable
+fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSessionActions) {
+    if (session.finished) {
+        BackHandler(onBack = actions.onFinish)
+        SessionSummary(session, actions.onFinish)
+        return
+    }
+    val colors = EnglishTheme.colors
+    var confirmingClose by rememberSaveable { mutableStateOf(false) }
+    // 아직 아무것도 답하지 않았으면 잃을 것이 없으니 묻지 않고 닫는다
+    val requestClose = { if (session.started) confirmingClose = true else actions.onClose() }
+    BackHandler(enabled = !confirmingClose, onBack = requestClose)
+    val slideDistance = rememberSlideDistance()
+
+    SheetHost(
+        open = confirmingClose,
+        onDismiss = { confirmingClose = false },
+        sheet = {
+            CloseConfirmSheet(
+                title = if (session.mode == SessionMode.Review) "복습을 그만할까요?" else "새 단어 익히기를 그만할까요?",
+                detail = closeDetail(session),
+                onStay = { confirmingClose = false },
+                onLeave = actions.onClose,
+            )
+        },
+    ) {
+        Box(Modifier.fillMaxSize().background(colors.surface).statusBarsPadding()) {
+            Column(Modifier.fillMaxSize()) {
+                SessionTop(session.progressDone, session.baseCount, session.retryLabel, requestClose)
+                AnimatedContent(
+                    targetState = session.position,
+                    modifier = Modifier.weight(1f),
+                    transitionSpec = {
+                        // 다음 문제는 오른쪽에서 들어오고 이전 문제는 왼쪽으로 밀려난다(완성작 slide, 24dp)
+                        (slideInHorizontally(tween(Motion.SLIDE_MS, easing = Motion.Settle)) { slideDistance } + fadeIn(tween(Motion.SLIDE_MS)))
+                            .togetherWith(slideOutHorizontally(tween(Motion.SLIDE_MS, easing = Motion.Settle)) { -slideDistance } + fadeOut(tween(Motion.SLIDE_MS)))
+                    },
+                    label = "question",
+                ) { position ->
+                    val item = session.queue[position]
+                    // 지난 문제가 밀려나는 동안에도 그 문제의 상태 그대로 그린다
+                    val shown = if (position == session.position) session else session.copy(position = position, phase = Phase.Answered)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = if (shown.phase == Phase.Answered) 260.dp else 24.dp),
+                    ) {
+                        if (item.kind == ItemKind.Explain) ExplainCard(shown, speech) else QuizCard(shown, speech, actions.onAnswer)
+                    }
+                }
+                BottomActions(session, actions)
+            }
+            ResultBand(
+                kind = if (session.phase == Phase.Answered) (if (session.correct) ResultKind.Right else ResultKind.Wrong) else null,
+                title = if (session.correct) "맞았어요" else "틀렸어요",
+                onContinue = actions.onNext,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                BandDetail(session)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomActions(session: WordSession, actions: WordSessionActions) {
+    val item = session.item
+    Box(Modifier.navigationBarsPadding()) {
+        when {
+            item.kind == ItemKind.Explain -> PrimaryButton(
+                "익혔어요",
+                actions.onNext,
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
+            )
+            session.phase == Phase.Recall -> Row(
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SecondaryButton("힌트", actions.onHint, Modifier.width(96.dp), enabled = !session.hintShown)
+                PrimaryButton("뜻 고르기", actions.onOpenChoices, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** 새 단어 설명. 상자 없이 글자 크기와 여백으로 단어, 발음, 뜻, 예문을 나눈다(r9 사전 카드). */
+@Composable
+private fun ExplainCard(session: WordSession, speech: Speech) {
+    val colors = EnglishTheme.colors
+    val item = session.item
+    Text("새 단어", style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.muted))
+    Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(item.word.word, style = TextStyle(fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em))
+        SpeakButton(item.word.word, "${item.word.word} 듣기", speech)
+    }
+    Text(item.word.pron, modifier = Modifier.padding(top = 8.dp), style = TextStyle(fontSize = 15.sp, color = colors.muted))
+    Text(item.word.meaning, modifier = Modifier.padding(top = 24.dp), style = TextStyle(fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em))
+    MarkedSentence(item.sentence.en, TextStyle(fontSize = 19.sp, lineHeight = 30.sp), Modifier.padding(top = 32.dp))
+    Text(item.sentence.ko, modifier = Modifier.padding(top = 8.dp), style = TextStyle(fontSize = 15.sp, lineHeight = 23.sp, color = colors.muted))
+}
+
+@Composable
+private fun QuizCard(session: WordSession, speech: Speech, onAnswer: (String) -> Unit) {
+    val colors = EnglishTheme.colors
+    val item = session.item
+    Text("표시한 단어의 뜻은?", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.muted))
+    // 상자 없이 문장을 크게 바탕 위에 둔다. 목표 단어에는 형광펜이 그어진다
+    MarkedSentence(
+        item.sentence.en,
+        TextStyle(fontSize = 24.sp, lineHeight = 36.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.01).em),
+        Modifier.padding(top = 12.dp),
+    )
+    Row(modifier = Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SpeakButton(item.sentence.en, "문장 듣기", speech)
+        // r2처럼 답을 낸 뒤 문장에 붙는 다음 복습 배지
+        val nextReview = session.nextReview
+        AnimatedVisibility(nextReview != null, enter = fadeIn(tween(Motion.BAND_MS)) + slideInHorizontally(tween(Motion.BAND_MS, easing = Motion.Settle)) { -it / 4 }) {
+            NextReviewBadge(nextReview.orEmpty())
+        }
+    }
+    AnimatedVisibility(session.hintShown, enter = fadeIn(tween(Motion.RISE_MS)) + slideInVertically(tween(Motion.RISE_MS, easing = Motion.Settle)) { it / 6 }) {
+        // 다른 예문은 상자 대신 왼쪽 선 하나로 본문과 구분한다
+        val line = colors.line
+        Column(
+            Modifier
+                .padding(top = 20.dp)
+                .fillMaxWidth()
+                .drawBehind { drawLine(line, Offset(1.5.dp.toPx(), 0f), Offset(1.5.dp.toPx(), size.height), 3.dp.toPx()) }
+                .padding(start = 16.dp),
+        ) {
+            Text("다른 예문", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.muted))
+            MarkedSentence(item.hintSentence.en, TextStyle(fontSize = 17.sp, lineHeight = 27.sp), Modifier.padding(top = 4.dp))
+        }
+    }
+    if (session.phase != Phase.Recall) {
+        Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            session.choices.forEachIndexed { index, choice ->
+                val state = when {
+                    session.phase == Phase.Answered && choice == item.word.meaning -> ChoiceState.Answer
+                    session.phase == Phase.Answered && choice == session.picked -> ChoiceState.Wrong
+                    else -> ChoiceState.Idle
+                }
+                ChoiceRow(index, choice, state, enabled = session.phase == Phase.Choose) { onAnswer(choice) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BandDetail(session: WordSession) {
+    val item = session.item
+    if (item.kind != ItemKind.Quiz) return
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(item.word.word) }
+            append(" ")
+            append(item.word.meaning)
+        },
+        style = TextStyle(fontSize = 15.sp, lineHeight = 24.sp, color = EnglishTheme.colors.ink),
+    )
+    val correct = session.correct
+    if (!item.counted) {
+        val again = !correct && item.retries < MAX_RETRIES
+        when {
+            session.mode == SessionMode.Review -> BandText(if (again) RETRY_NOTICE else "복습 날짜는 그대로 내일이에요", muted = true)
+            again -> BandText(RETRY_NOTICE, muted = true)
+        }
+        return
+    }
+    if (!correct) item.word.note?.let { NoteBox(it) }
+    if (session.mode == SessionMode.Review) {
+        if (!correct) BandText(RETRY_NOTICE, muted = true)
+        if (correct && session.hintShown) BandText(HINTED_NOTICE, muted = true)
+    }
+}
+
+private fun closeDetail(session: WordSession): String {
+    if (session.mode == SessionMode.Learn) return "지금 그만하면 이번에 익힌 단어는 저장되지 않아요. 단어장에 넣은 단어는 그대로 남아요."
+    val answered = session.results.size
+    val retry = if (session.pendingRetries > 0) " 틀려서 다시 물을 단어는 내일 복습으로 넘어가요." else ""
+    return "답한 단어 ${answered}개는 저장됐어요. 남은 단어는 홈에 그대로 남아요.$retry"
+}
+
+/** 학습 도중 닫기를 누르면 무엇이 남고 사라지는지 알리고 한 번 더 묻는다. */
+@Composable
+fun CloseConfirmSheet(title: String, detail: String, onStay: () -> Unit, onLeave: () -> Unit) {
+    val colors = EnglishTheme.colors
+    Text(title, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em))
+    Text(detail, modifier = Modifier.padding(top = 8.dp), style = TextStyle(fontSize = 15.sp, lineHeight = 24.sp, color = colors.muted))
+    Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PrimaryButton("이어서 하기", onStay, Modifier.fillMaxWidth())
+        SecondaryButton("그만하기", onLeave, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun SessionSummary(session: WordSession, onDone: () -> Unit) {
+    val colors = EnglishTheme.colors
+    val review = session.mode == SessionMode.Review
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(colors.surface)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = 40.dp, bottom = 20.dp),
+    ) {
+        Text(if (review) "복습을 마쳤어요" else "새 단어를 익혔어요", style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em))
+        Text(
+            if (review) {
+                buildAnnotatedString {
+                    append("처음 답에서 ")
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = colors.ink, fontFeatureSettings = TABULAR_NUMBERS)) {
+                        append("${session.words.size}개 중 ${session.firstTryRight}개")
+                    }
+                    append("를 맞혔어요.")
+                }
+            } else {
+                val tomorrow = LocalDate.now().plusDays(1)
+                buildAnnotatedString { append("첫 복습은 내일(${tomorrow.monthValue}월 ${tomorrow.dayOfMonth}일)이에요.") }
+            },
+            modifier = Modifier.padding(top = 8.dp),
+            style = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, color = colors.muted),
+        )
+        Column(
+            Modifier
+                .padding(top = 24.dp)
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            HorizontalDivider(color = colors.line)
+            session.words.forEach { word ->
+                val first = session.results[word.id]?.firstOrNull()
+                val label = if (review) session.reviewOutcome(word.id) else "${session.successes(word.id)}/2"
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(word.word, modifier = Modifier.weight(1f), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                    Text(
+                        label,
+                        style = TextStyle(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = if (review && first == Grade.Fail) colors.wrong else colors.muted,
+                            fontFeatureSettings = TABULAR_NUMBERS,
+                        ),
+                    )
+                }
+                HorizontalDivider(color = colors.line)
+            }
+        }
+        PrimaryButton("확인", onDone, Modifier.fillMaxWidth().padding(top = 16.dp))
+    }
+}
