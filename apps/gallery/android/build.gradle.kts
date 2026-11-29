@@ -43,6 +43,9 @@ kotlin { jvmToolchain(17) }
 // 앱 앨범 저장 구조를 남긴다. 구조를 바꿀 때 기존 앨범을 옮기는 변환을 이 기록과 함께 검사한다.
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
+// APK 파일 이름을 모듈 폴더 이름(android) 대신 앱 이름으로 만든다: stillfold-debug.apk, stillfold-release-unsigned.apk
+base { archivesName.set("stillfold") }
+
 /**
  * Android는 versionCode가 커져야 업데이트로 설치하므로 주 * 10000 + 부 * 100 + 수로 계산한다.
  * 부와 수가 100 이상이면 다음 자리와 겹쳐 순서가 틀어지므로 빌드를 멈춘다.
