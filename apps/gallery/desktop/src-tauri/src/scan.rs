@@ -1,0 +1,176 @@
+// 고른 폴더와 하위 폴더의 사진, GIF, 동영상을 읽는다. 원본 파일은 읽기만 한다.
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::io::BufReader;
+use std::path::Path;
+use std::time::UNIX_EPOCH;
+
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    Image,
+    Video,
+    Gif,
+}
+
+/// 화면에 넘기는 항목. 동영상의 크기와 길이는 화면 쪽이 재생기로 읽는다.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Scanned {
+    pub path: String,
+    pub kind: Kind,
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+    pub bytes: u64,
+    /// EXIF 촬영 시각("YYYY-MM-DDTHH:mm", 사진기의 지역 시각). 없으면 화면 쪽이 파일 시각을 쓴다.
+    pub taken_at: Option<String>,
+    /// 파일을 만든 시각(밀리초). 촬영 시각이 없을 때와 최근 추가 순서에 쓴다.
+    pub created_ms: u64,
+    pub folder_id: String,
+}
+
+#[derive(Default)]
+pub struct ScanResult {
+    pub items: Vec<Scanned>,
+    /// 확장자는 사진이나 동영상인데 열 수 없는 파일 수
+    pub unreadable: usize,
+}
+
+pub fn kind_of(path: &Path) -> Option<Kind> {
+    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+    match ext.as_str() {
+        "gif" => Some(Kind::Gif),
+        "jpg" | "jpeg" | "png" | "heic" | "heif" | "webp" | "tif" | "tiff" | "bmp" => Some(Kind::Image),
+        "mp4" | "mov" | "m4v" => Some(Kind::Video),
+        _ => None,
+    }
+}
+
+/// 숨김 파일과 앱 묶음, 사진 앱 보관함 같은 패키지 안은 건너뛴다.
+fn skipped(path: &Path) -> bool {
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    if name.starts_with('.') {
+        return true;
+    }
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    path.is_dir() && matches!(ext.as_str(), "app" | "photoslibrary" | "bundle" | "photolibrary")
+}
+
+pub fn scan_folder(root: &Path, folder_id: &str) -> ScanResult {
+    let mut result = ScanResult::default();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&dir) else { continue };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if skipped(&path) {
+                continue;
+            }
+            let Ok(meta) = entry.metadata() else { continue };
+            if meta.is_dir() {
+                stack.push(path);
+                continue;
+            }
+            let Some(kind) = kind_of(&path) else { continue };
+            match read_item(&path, kind, &meta, folder_id) {
+                Some(item) => result.items.push(item),
+                None => result.unreadable += 1,
+            }
+        }
+    }
+    result
+}
+
+pub fn read_item(path: &Path, kind: Kind, meta: &fs::Metadata, folder_id: &str) -> Option<Scanned> {
+    let created_ms = meta
+        .created()
+        .or_else(|_| meta.modified())
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    let (width, height, taken_at) = match kind {
+        Kind::Image | Kind::Gif => {
+            let size = imagesize::size(path).ok()?;
+            let exif = read_exif(path);
+            let rotated = matches!(exif.orientation, Some(5..=8));
+            let (w, h) = (size.width as u32, size.height as u32);
+            if rotated { (h, w, exif.taken_at) } else { (w, h, exif.taken_at) }
+        }
+        Kind::Video => (0, 0, None),
+    };
+    Some(Scanned {
+        path: path.to_string_lossy().into_owned(),
+        kind,
+        name: path.file_name()?.to_string_lossy().into_owned(),
+        width,
+        height,
+        bytes: meta.len(),
+        taken_at,
+        created_ms,
+        folder_id: folder_id.to_owned(),
+    })
+}
+
+#[derive(Default)]
+struct ExifInfo {
+    taken_at: Option<String>,
+    orientation: Option<u32>,
+}
+
+fn read_exif(path: &Path) -> ExifInfo {
+    let Ok(file) = fs::File::open(path) else { return ExifInfo::default() };
+    let Ok(exif) = exif::Reader::new().read_from_container(&mut BufReader::new(file)) else {
+        return ExifInfo::default();
+    };
+    let taken_at = exif
+        .get_field(exif::Tag::DateTimeOriginal, exif::In::PRIMARY)
+        .and_then(|field| match &field.value {
+            exif::Value::Ascii(parts) => parts.first().and_then(|bytes| exif_stamp(&String::from_utf8_lossy(bytes))),
+            _ => None,
+        });
+    let orientation = exif
+        .get_field(exif::Tag::Orientation, exif::In::PRIMARY)
+        .and_then(|field| field.value.get_uint(0));
+    ExifInfo { taken_at, orientation }
+}
+
+/// "2026:11:28 09:00:00"을 "2026-11-28T09:00"으로 바꾼다. 빈 날짜("0000:00:00")는 버린다.
+pub fn exif_stamp(text: &str) -> Option<String> {
+    let text = text.trim();
+    let (date, time) = text.split_once(' ')?;
+    let parts: Vec<&str> = date.split(':').collect();
+    if parts.len() != 3 || parts.iter().any(|p| p.parse::<u32>().is_err()) {
+        return None;
+    }
+    let (year, month, day) = (parts[0].parse::<u32>().ok()?, parts[1].parse::<u32>().ok()?, parts[2].parse::<u32>().ok()?);
+    if year == 0 || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    let hm: Vec<&str> = time.split(':').collect();
+    let (hour, minute) = (hm.first()?.parse::<u32>().ok()?, hm.get(1)?.parse::<u32>().ok()?);
+    Some(format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exif_stamps() {
+        assert_eq!(exif_stamp("2026:11:28 09:05:33").as_deref(), Some("2026-11-28T09:05"));
+        assert_eq!(exif_stamp("0000:00:00 00:00:00"), None);
+        assert_eq!(exif_stamp("garbage"), None);
+    }
+
+    #[test]
+    fn kinds() {
+        assert_eq!(kind_of(Path::new("a.JPG")), Some(Kind::Image));
+        assert_eq!(kind_of(Path::new("a.heic")), Some(Kind::Image));
+        assert_eq!(kind_of(Path::new("a.gif")), Some(Kind::Gif));
+        assert_eq!(kind_of(Path::new("a.MOV")), Some(Kind::Video));
+        assert_eq!(kind_of(Path::new("a.txt")), None);
+        assert_eq!(kind_of(Path::new("noext")), None);
+    }
+}
