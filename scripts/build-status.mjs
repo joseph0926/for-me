@@ -15,6 +15,7 @@ const generatedDirs = new Set(["node_modules", "dist", "target", "build", ".grad
 // 대조 대상. 새 제품이나 산출물 경로가 생기면 여기에 더한다.
 // builds의 kind: apk(output-metadata.json의 versionName), exe(실행 파일의 제품 버전), nsis(설치 파일 이름의 버전), dist(버전 없이 수정 시각만).
 // os가 있는 항목은 그 운영체제에서만 점검한다.
+// installs의 tauriBundleType: Tauri 설치 파일로 설치하는 제품에 둔다. 설치 파일이 실행 파일에 써 넣는 설치 형식이다(NSIS는 NSS).
 export const products = [
   {
     id: "video",
@@ -53,6 +54,18 @@ export const products = [
     installs: [{ kind: "android", packageId: "dev.forme.gallery" }],
   },
   {
+    id: "english",
+    name: "Lineglow",
+    dir: "apps/english",
+    version: { file: "android/build.gradle.kts", pattern: /val appVersion = "([^"]+)"/ },
+    sources: ["android/src", "android/build.gradle.kts", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle"],
+    builds: [
+      { label: "디버그 APK", kind: "apk", path: "android/build/outputs/apk/debug" },
+      { label: "릴리스 APK", kind: "apk", path: "android/build/outputs/apk/release" },
+    ],
+    installs: [{ kind: "android", packageId: "dev.forme.english" }],
+  },
+  {
     id: "screen-gif",
     name: "screen-gif",
     dir: "apps/screen-gif",
@@ -86,6 +99,7 @@ export const products = [
         label: "Windows 설치본",
         path: "%LOCALAPPDATA%/Screen Note/screen-note.exe",
         sameAs: "src-tauri/target/release/screen-note.exe",
+        tauriBundleType: "NSS",
         os: "win32",
       },
     ],
@@ -245,7 +259,7 @@ function checkExeInstall(productDir, install, sourceVersion, probes) {
     return [{ label: install.label, state: "old", cause: "version", detail: `${version ?? "버전 정보 없음"}, 소스는 ${sourceVersion} (${installed})` }];
   }
   const build = join(productDir, install.sameAs);
-  if (existsSync(build) && sha256(build) !== sha256(path)) {
+  if (existsSync(build) && sha256(expectedInstall(build, install.tauriBundleType)) !== sha256(readFileSync(path))) {
     return [{
       label: install.label,
       state: "old",
@@ -254,8 +268,26 @@ function checkExeInstall(productDir, install, sourceVersion, probes) {
     }];
   }
   if (!sourceVersion) return [{ label: install.label, state: "unchecked", detail: `소스 버전을 읽지 못함 (${installed})` }];
-  const same = existsSync(build) ? `, ${install.sameAs}와 같은 파일` : "";
+  const sameBuild = install.tauriBundleType
+    ? `${install.sameAs}와 설치 형식 표시(${install.tauriBundleType})만 다른 같은 빌드`
+    : `${install.sameAs}와 같은 파일`;
+  const same = existsSync(build) ? `, ${sameBuild}` : "";
   return [{ label: install.label, state: "ok", detail: `${version} (${installed})${same}` }];
+}
+
+// Tauri 실행 파일에는 "__TAURI_BUNDLE_TYPE_VAR_UNK"가 들어 있고, 설치 파일을 만들 때 끝 세 글자를
+// 설치 형식(NSIS는 NSS)으로 바꾼 사본을 담는다(tauri-utils의 platform.rs). 설치본과 비교할 때는 빌드 결과에도
+// 같은 표시를 써 넣는다. 표시를 찾지 못하면 빌드 결과를 그대로 돌려줘 다른 파일로 판정되게 한다.
+const tauriBundleMarker = Buffer.from("__TAURI_BUNDLE_TYPE_VAR_UNK", "latin1");
+
+function expectedInstall(buildPath, tauriBundleType) {
+  const content = readFileSync(buildPath);
+  if (!tauriBundleType) return content;
+  const at = content.indexOf(tauriBundleMarker);
+  if (at < 0) return content;
+  const typeOffset = at + tauriBundleMarker.length - 3;
+  content.write(tauriBundleType, typeOffset, 3, "latin1");
+  return content;
 }
 
 function checkAndroidInstall(install, sourceVersion, probes) {
@@ -379,8 +411,8 @@ function expandEnv(path) {
   return missing ? null : resolve(expanded);
 }
 
-function sha256(path) {
-  return createHash("sha256").update(readFileSync(path)).digest("hex");
+function sha256(content) {
+  return createHash("sha256").update(content).digest("hex");
 }
 
 function osName(platform) {

@@ -16,6 +16,7 @@ for-me/
 │   │   └── gradlew 등      이 앱의 Gradle 빌드
 │   ├── music/              음악 앱(Kotlin, Gradle, Media3. 구성은 video와 같음)
 │   ├── gallery/            갤러리 앱(Kotlin, Gradle. 구성은 video와 같음)
+│   ├── english/            영어 학습 앱(Kotlin, Gradle. 구성은 video와 같고 AGP 9로 한 세대 새 도구)
 │   ├── screen-gif/         화면 녹화 GIF 생성기(Tauri 2, Rust, React)
 │   ├── termkeys/           터미널 줄 이동 단축키 도구(Swift, macOS)
 │   ├── screen-note/        개인용 이미지 편집기(Tauri 2, Rust, React, Konva)
@@ -89,6 +90,7 @@ node scripts/build-status.mjs --json
 - 오늘의레퍼런스는 빌드 폴더에 `index.html`이 있어야 산출물로 셉니다. 갤러리는 설정된 캡처 폴더를, 템플릿과 완성작은 각자의 `public` 폴더를 빌드 입력에 포함합니다.
 - 의존성은 pnpm이 설치할 때 남기는 `node_modules/.pnpm/lock.yaml`과 `pnpm-lock.yaml`의 수정 시각을 비교합니다. Cargo와 Gradle 의존성은 빌드할 때 받으므로 따로 보지 않습니다.
 - Windows 설치본은 실행 파일의 제품 버전과 SHA-256을 릴리스 빌드와 비교합니다. Screen Note는 설치 프로그램의 기본 경로, screen-gif는 실행 파일을 복사해 둔 `%LOCALAPPDATA%\Programs\screen-gif`를 봅니다.
+- Tauri 설치 파일은 실행 파일 안의 설치 형식 표시 `__TAURI_BUNDLE_TYPE_VAR_UNK`의 끝 세 글자를 바꿔 담습니다(NSIS는 `NSS`). 그래서 Screen Note처럼 설치 파일로 설치하는 제품은 `products`의 `tauriBundleType`에 그 값을 두고, 빌드 결과의 표시를 같은 값으로 바꾼 뒤 비교합니다. 실행 파일을 그대로 복사하는 screen-gif는 파일 전체를 비교합니다.
 - Android는 `adb devices`로 연결된 기기와 가상 기기마다 설치된 `versionName`을 읽습니다. adb 서버가 꺼져 있으면 이 명령이 서버를 켭니다. 기기 하나의 설치 버전 조회가 실패하면 그 기기를 미확인으로 표시하고 다음 기기를 점검합니다.
 - macOS 설치본 대조는 아직 없습니다. macOS에서는 앞 절의 절차로 확인하고, TermKeys는 Windows에서 점검하지 않습니다.
 - 테스트는 `node --test scripts/*.test.mjs`입니다.
