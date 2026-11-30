@@ -6,8 +6,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -329,12 +330,7 @@ internal fun PlayerScreen(
                     })
                 SeekFlashIndicator(seekFlash, displayedAspect, Modifier.matchParentSize())
                 dragSeek?.let { DragSeekLabel(it, Modifier.align(Alignment.Center)) }
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = controlsVisible,
-                    modifier = Modifier.matchParentSize(),
-                    enter = fadeIn(tween(200, easing = VideoEasing)),
-                    exit = fadeOut(tween(200, easing = VideoEasing)),
-                ) {
+                PlaybackControlsOverlay(controlsVisible, Modifier.matchParentSize()) {
                     // 재생바를 끌거나 두 번 눌러 이동하는 동안에는 덮개를 옅게 하고 재생바와 시간만 남긴다.
                     // 숨긴 상태에서 끈 미리보기는 사라지는 동안에도 다른 조작을 드러내지 않는다.
                     val chromeHidden = seeking || seekFlash != null || dragPreviewOnly
@@ -345,8 +341,8 @@ internal fun PlayerScreen(
                         .background(Brush.verticalGradient(listOf(
                             Color.Black.copy(alpha = 0.4f), Color.Transparent, Color.Transparent,
                             Color.Black.copy(alpha = 0.5f))))) {
-                        FadeInChrome(chromeHidden, Modifier.align(Alignment.TopStart).safeDrawingPadding()) {
-                            Row(Modifier.fillMaxWidth().padding(12.dp),
+                        if (!chromeHidden) {
+                            Row(Modifier.align(Alignment.TopStart).safeDrawingPadding().fillMaxWidth().padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 VideoIconButton(model::closeVideo, Modifier.size(48.dp)) {
                                     Icon(painterResource(R.drawable.ic_back), stringResource(closeLabel))
@@ -380,9 +376,7 @@ internal fun PlayerScreen(
                                     Icon(painterResource(R.drawable.ic_folder), stringResource(R.string.open_video))
                                 }
                             }
-                        }
-                        FadeInChrome(chromeHidden, Modifier.align(Alignment.Center)) {
-                            Row(verticalAlignment = Alignment.CenterVertically,
+                            Row(modifier = Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                                 // 탐색 중 엔진이 잠깐 멈춰도 사용자가 정한 재생 의도의 아이콘을 유지한다.
                                 SkipButton(R.string.skip_back, R.drawable.ic_skip_back,
@@ -418,14 +412,12 @@ internal fun PlayerScreen(
                                     playback.finishSeek()
                                 }
                             }
-                        }
-                        // 끝까지 본 영상이 폴더 목록에서 연 것이면 같은 폴더의 다음 영상을 다시 보기 아래에 둔다.
-                        val nextVideo = selection.queue?.next
-                        if (state.ended && nextVideo != null) {
-                            FadeInChrome(chromeHidden, Modifier.align(Alignment.Center).offset(y = 76.dp)) {
+                            // 끝까지 본 영상이 폴더 목록에서 연 것이면 같은 폴더의 다음 영상을 다시 보기 아래에 둔다.
+                            val nextVideo = selection.queue?.next
+                            if (state.ended && nextVideo != null) {
                                 Button(
                                     onClick = model::playNext,
-                                    modifier = Modifier.widthIn(max = 360.dp).padding(horizontal = 24.dp)
+                                    modifier = Modifier.align(Alignment.Center).offset(y = 76.dp).widthIn(max = 360.dp).padding(horizontal = 24.dp)
                                         .defaultMinSize(minHeight = 44.dp),
                                     shape = MaterialTheme.shapes.small,
                                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 11.dp),
@@ -434,8 +426,6 @@ internal fun PlayerScreen(
                                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                        }
-                        FadeInChrome(chromeHidden, Modifier.align(Alignment.CenterStart).safeDrawingPadding()) {
                             VideoScaleButton(
                                 scale = model.videoScale,
                                 enabled = !seeking && state.error == null,
@@ -445,10 +435,8 @@ internal fun PlayerScreen(
                                     model.changeVideoScale(next)
                                     playback.setVideoScale(next)
                                 },
-                                modifier = Modifier.padding(start = 4.dp),
+                                modifier = Modifier.align(Alignment.CenterStart).safeDrawingPadding().padding(start = 4.dp),
                             )
-                        }
-                        FadeInChrome(chromeHidden, Modifier.align(Alignment.CenterEnd).safeDrawingPadding()) {
                             SpeedControls(
                                 rate = model.playbackRate,
                                 enabled = !seeking && state.error == null,
@@ -457,11 +445,13 @@ internal fun PlayerScreen(
                                     model.playbackRate = it
                                     playback.setRate(it)
                                 },
-                                modifier = Modifier.padding(end = 4.dp),
+                                modifier = Modifier.align(Alignment.CenterEnd).safeDrawingPadding().padding(end = 4.dp),
                             )
                         }
+                        // 숨은 동안 재생 시간 변경으로 슬라이더와 시간 문구를 매번 갱신하지 않는다.
+                        val barPosition = if (controlsVisible) state.positionMs else remember(playback) { state.positionMs }
                         SeekBar(
-                            positionMs = state.positionMs,
+                            positionMs = barPosition,
                             durationMs = state.durationMs,
                             enabled = state.seekable && state.durationMs > 0 && state.error == null,
                             onSeek = {
@@ -545,16 +535,25 @@ internal fun PlayerScreen(
     }
 }
 
-/**
- * 숨길 때는 같은 구성에서 바로 빼고, 다시 보일 때만 서서히 나타낸다.
- * 사라지는 동안 남아 있는 버튼이 이어서 누르는 양옆 누르기를 가로채지 않게 하려는 것이다.
- */
+/** 조작을 다시 만들지 않고 바로 표시한다. 숨길 때는 화면 읽기에서 제외하고 퇴장이 끝나면 터치 영역도 없앤다. */
 @Composable
-private fun FadeInChrome(hidden: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
-    if (hidden) return
-    val appear = remember { MutableTransitionState(false).apply { targetState = true } }
-    androidx.compose.animation.AnimatedVisibility(appear, modifier, enter = fadeIn(tween(200, easing = VideoEasing))) {
-        content()
+private fun PlaybackControlsOverlay(visible: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    val opacity = animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = if (visible) snap() else tween(200, easing = VideoEasing),
+        label = "playbackControls",
+    )
+    val fading by remember { derivedStateOf { opacity.value > 0f } }
+    val overlay = if (visible) modifier else modifier.clearAndSetSemantics {}
+    Layout(content = content, modifier = overlay) { children, constraints ->
+        val controls = children.single().measure(constraints)
+        layout(controls.width, controls.height) {
+            if (visible) {
+                controls.place(0, 0)
+            } else if (fading) {
+                controls.placeWithLayer(0, 0) { alpha = opacity.value }
+            }
+        }
     }
 }
 
