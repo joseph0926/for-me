@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { cpSync, existsSync } from "node:fs";
+import { basename, resolve } from "node:path";
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -41,8 +42,33 @@ function watchTopics(): Plugin {
   };
 }
 
+// 캡처 폴더는 Git 저장소라 Vite의 기본 복사(copyPublicDir)는 .git까지 결과 폴더에 옮긴다. Vite는 결과 폴더를
+// 비울 때 .git을 남기므로 다음 빌드가 그 안의 읽기 전용 파일을 덮어쓰다 Windows에서 EPERM으로 멈춘다.
+// 그래서 기본 복사를 끄고, .git과 .DS_Store 같은 숨김 항목을 뺀 캡처만 직접 복사한다.
+function copyCaptures(): Plugin {
+  let publicDir = "";
+  let outDir = "";
+  return {
+    name: "today-ref-copy-captures",
+    apply: "build",
+    configResolved(config) {
+      publicDir = config.publicDir;
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    writeBundle() {
+      // 캡처를 아직 받지 않은 사본은 캡처 없이 빌드한다(Vite 기본 복사와 같은 동작).
+      if (!publicDir || !existsSync(publicDir)) return;
+      cpSync(publicDir, outDir, {
+        recursive: true,
+        filter: (source) => source === publicDir || !basename(source).startsWith("."),
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), watchTopics(), identify()],
+  plugins: [react(), tailwindcss(), watchTopics(), identify(), copyCaptures()],
+  build: { copyPublicDir: false },
   // 캡처는 공개 저장소 밖(비공개 캡처 저장소나 이 사본의 captures/)에 두므로 번들에 넣지 않고 /<주제 id>/<파일>로 그대로 제공한다.
   publicDir: capturesDir(resolve(import.meta.dirname, "..")),
   server: {
