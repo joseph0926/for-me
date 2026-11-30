@@ -29,20 +29,27 @@ class QuizFormatTest {
         SessionItem(ItemKind.Quiz, ensure, sentenceIndex, counted = true, retries = 0, format = format)
 
     @Test
-    fun `복습 형식은 단계 1까지 고르기이고 그 뒤로 쓰기와 배열을 번갈아 낸다`() {
-        assertEquals(
-            listOf(QuizFormat.Choice, QuizFormat.Choice, QuizFormat.Spell, QuizFormat.Arrange, QuizFormat.Spell, QuizFormat.Arrange),
-            (0..5).map { formatForStage(it) },
-        )
-        val session = WordSession.review(listOf(ensure), mapOf("ensure" to 2), Random(0))
-        assertEquals(QuizFormat.Spell, session.item.format)
+    fun `처음 답에는 보기가 없고 복습 연습 형식은 단어에 맞춘다`() {
+        val words = listOf(ensure, ensure.copy(id = "receive"), ensure.copy(id = "depend"))
+        val session = WordSession.review(words, words.associate { it.id to 1 }, Random(0))
+        assertTrue(session.queue.take(3).all { it.format == QuizFormat.Meaning && it.counted })
+        val exercises = session.queue.drop(3).associateBy { it.word.id }
+        assertTrue(exercises.values.none { it.counted })
+        assertEquals(QuizFormat.Spell, exercises.getValue("ensure").format)
+        val place = exercises.getValue("receive")
+        assertEquals(QuizFormat.Place, place.format)
+        assertEquals(setOf("send", "receive"), place.arrangeTiles.toSet())
+        assertTrue(place.isCorrect(place.arrangeAnswer.joinToString(" ")))
+        assertFalse(place.isCorrect(place.arrangeAnswer.reversed().joinToString(" ")))
+        val phrase = exercises.getValue("depend")
+        assertEquals(QuizFormat.Arrange, phrase.format)
+        assertTrue(phrase.isCorrect("depend on the weather"))
     }
 
     @Test
-    fun `새 단어의 첫 문제는 고르기, 둘째 문제는 쓰기다`() {
+    fun `새 단어는 보기로 뜻을 고른 뒤 다른 문장에서 보기 없이 다시 묻는다`() {
         val session = WordSession.learn(listOf(ensure), fillers = emptyList(), random = Random(0))
-        val quizzes = session.queue.filter { it.kind == ItemKind.Quiz && it.word.id == "ensure" }
-        assertEquals(listOf(QuizFormat.Choice, QuizFormat.Spell), quizzes.map { it.format })
+        assertEquals(listOf(QuizFormat.Choice, QuizFormat.Meaning), session.queue.filter { it.kind == ItemKind.Quiz }.map { it.format })
     }
 
     @Test
@@ -82,34 +89,28 @@ class QuizFormatTest {
     }
 
     @Test
-    fun `쓰기와 배열은 떠올리는 화면에서 바로 답하고 빨리 맞혀도 즉답이 아니라 성공이다`() {
-        for (format in listOf(QuizFormat.Spell, QuizFormat.Arrange)) {
-            val stage = if (format == QuizFormat.Spell) 2 else 3
-            val session = WordSession.review(listOf(ensure), mapOf("ensure" to stage), Random(0))
-            assertEquals(Phase.Recall, session.openChoices().phase)
-            val response = if (format == QuizFormat.Spell) session.item.target else session.item.plainSentence
-            val (answered, saved) = session.answer(response, elapsedMs = 500)
-            assertEquals(Phase.Answered, answered.phase)
-            assertTrue(answered.correct)
-            assertEquals(Answered("ensure", Grade.Pass, scheduled = true, format = format), saved)
-        }
+    fun `뜻을 공개하기 전에는 채점할 수 없고 모르는 답은 성공으로 바꿀 수 없다`() {
+        val session = WordSession.review(listOf(ensure), mapOf(ensure.id to 1), Random(0))
+        assertNull(session.showHint().openChoices().answer(Grade.Pass.code, 0).second)
+        assertNull(session.checkMeaning("", 1).answer(Grade.Pass.code, 0).second)
+        val comparison = session.checkMeaning("보장하다", 1)
+        val (answered, saved) = comparison.answer(Grade.Pass.code, 0)
+        assertTrue(answered.correct)
+        assertEquals(Answered(ensure.id, Grade.Pass, scheduled = true, format = QuizFormat.Meaning), saved)
+        assertNull(answered.answer(Grade.Fail.code, 0).second)
+        val practice = answered.next()
+        assertEquals(QuizFormat.Spell, practice.item.format)
+        assertEquals(Answered(ensure.id, Grade.Pass, scheduled = false, format = QuizFormat.Spell), practice.answer(practice.item.target, 0).second)
     }
 
     @Test
-    fun `고르기는 선택지를 열기 전에는 답할 수 없고 답에 고르기 형식을 남긴다`() {
-        val session = WordSession.review(listOf(ensure), mapOf("ensure" to 1), Random(0))
-        assertNull(session.answer(ensure.meaning, 1_000).second)
-        val (_, saved) = session.openChoices().answer(ensure.meaning, 1_000)
-        assertEquals(Answered("ensure", Grade.Instant, scheduled = true, format = QuizFormat.Choice), saved)
-    }
-
-    @Test
-    fun `틀린 쓰기 문제는 다른 문장의 쓰기로 끝에 다시 묻는다`() {
-        val session = WordSession.review(listOf(ensure), mapOf("ensure" to 2), Random(0))
-        val (wrong, saved) = session.answer("insure", 10_000)
-        assertEquals(Grade.Fail, saved?.grade)
-        val retry = wrong.queue.last()
-        assertEquals(QuizFormat.Spell, retry.format)
-        assertNotEquals(session.item.sentence, retry.sentence)
+    fun `고르기에서 힌트로 맞히면 같은 날 보기 없이 다시 묻는다`() {
+        val session = WordSession.learn(listOf(ensure), emptyList(), Random(0)).next()
+        assertNull(session.answer(ensure.meaning, 0).second)
+        val (answered, saved) = session.showHint().openChoices().answer(ensure.meaning, 0)
+        assertEquals(Grade.Hinted, saved?.grade)
+        assertEquals(QuizFormat.Meaning, answered.queue.last().format)
+        assertTrue(answered.queue.last().counted)
+        assertTrue(answered.recalledWordIds.isEmpty())
     }
 }

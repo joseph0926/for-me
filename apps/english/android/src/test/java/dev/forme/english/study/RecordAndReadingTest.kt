@@ -14,6 +14,25 @@ class RecordAndReadingTest {
     private val today = LocalDate.of(2026, 11, 29)
 
     @Test
+    fun `다음 날 기억은 기간별로 채점한 첫 답만 나누고 기존 단어와 미채점을 구분한다`() {
+        val records = LearningRecords(
+            words = listOf(
+                WordProgress("old", 1, today, today.minusDays(1)),
+                WordProgress("yes", 2, null, today.minusDays(1), true),
+                WordProgress("unrated", 1, today, today.minusDays(1), true),
+                WordProgress("absent", 1, today, today.minusDays(1), true),
+                WordProgress("last-week", 2, null, today.minusDays(8), true),
+            ),
+            recallByDay = mapOf(today to RecallCounts(1, 1, 1), today.minusDays(7) to RecallCounts(0, 1, 0)),
+        )
+        val summary = recordSummary(records, today)
+        assertEquals(RecallPeriod(1, 1, 1, 3), summary.recallWeek)
+        assertEquals(100, summary.recallWeek.percent)
+        assertEquals(RecallPeriod(0, 1, 0, 1), summary.previousRecallWeek)
+        assertEquals(null, recordSummary(LearningRecords(), today).recallWeek.percent)
+    }
+
+    @Test
     fun `기록의 7일은 오늘로 끝나고 공부한 초는 분으로 올림한다`() {
         val records = LearningRecords(
             studySeconds = mapOf(today to 61, today.minusDays(6) to 1_800, today.minusDays(7) to 3_000),
