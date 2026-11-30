@@ -64,7 +64,15 @@ export function summarize(records: JournalRecord[], words: string[], since: stri
 }
 
 function readJournal(): { revision: number; records: JournalRecord[] } {
-  return JSON.parse(execFileSync(process.execPath, [journalCli, "read", ...journalDirArgs], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
+  // 기록 전체가 1MiB(execFileSync 기본 한도)를 넘자 add와 report가 ENOBUFS로 실패해 2026-11-28부터 호출이 세지지 않았다.
+  // 기록은 계속 쌓이므로 scripts/todos.mjs와 같이 넉넉히 둔다.
+  return JSON.parse(
+    execFileSync(process.execPath, [journalCli, "read", ...journalDirArgs], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 64 * 1024 * 1024,
+    }),
+  );
 }
 
 function add(word: string | undefined, words: string[]): void {
