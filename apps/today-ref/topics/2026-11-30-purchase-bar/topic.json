@@ -1,0 +1,227 @@
+{
+  "id": "2026-11-30-purchase-bar",
+  "date": "2026-11-30",
+  "title": "고른 상품과 구매 버튼을 두는 하단 막대",
+  "platform": "web",
+  "brief": "다른 저장소의 게임 상점 웹뷰에서 고른 선수팩과 가격, 구매 버튼을 둔 하단 영역을 떠 있는 막대로 바꿀지 판단하려고 연 동작 수집입니다. 동작 id는 purchasebar.place(막대 자리: attached 화면 끝에 붙음, floating 떨어져 떠 있음, inline 카드나 창 안, panel 옆 요약 카드, top 위쪽 고정), purchasebar.expand(더 보여 주는 방식), purchasebar.appear(고르면 나타나는 방식)입니다. 게임 상점 3곳과 일반 웹 4곳은 휴대폰 너비(393px) 화면 없는 Chromium으로 로그인 없이 열었고, 상품을 누르거나 스크롤한 것만 state로 적었습니다. Material 3 지침 1곳과 사용자가 준 컴포넌트 사이트 7곳 중 맞는 4곳을 gallery로 더했습니다. 쿠키 동의는 누르지 않았습니다. 뺀 곳: Supercell Store(로그인 필요), PLAYNC 상점(점검 중), Epic Games와 포트나이트, 우버이츠, 테슬라, RareUI(보안 확인 페이지라 우회하지 않음), 쿠팡(Access Denied), 이케아(쿠키 안내가 화면을 가림), 배달의민족, 쿠팡이츠, 요기요, FC 모바일 앱 스토어 스크린샷(장바구니나 구매 막대가 보이는 화면 없음), magicui Dock과 SmoothUI Floating Navbar(내비게이션용), transitions.dev(맞는 전환 없음).",
+  "references": [
+    {
+      "id": "r1",
+      "kind": "product",
+      "product": "EA SPORTS FC Mobile",
+      "source": "EA SPORTS FC Mobile 공식 웹스토어(Coda 운영)",
+      "title": "상품을 누르면 올라오는 시트와 화면 끝에 붙은 가격, 로그인 막대",
+      "url": "https://store.fcm.ea.com/en-us/easports-fcmobile",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": ["purchasebar.place", "purchasebar.expand"],
+      "captures": ["r1-1.png", "r1-2.png"],
+      "points": [
+        "attached: Daily Booster 카드 하나를 누르면 화면 아래 절반에 상품 이름과 구성(200 FP, 50 Star Shards) 시트가 올라오고, 그 맨 아래에 화면 폭 전체로 붙은 막대가 생깁니다.",
+        "막대 왼쪽은 'Choose a payment method'와 'FROM $0.99' 초록 가격, 오른쪽은 빨간 알약 SIGN IN 버튼입니다. 로그인 전이라 구매 대신 로그인 버튼이 그 자리를 씁니다.",
+        "고른 카드는 초록 테두리로 바뀌고 뒤 목록은 어둡게 덮입니다(r1-1).",
+        "데스크톱 너비(1440px)에서는 같은 내용이 가운데 창으로 열리고, 막대는 창 안 맨 아래에 붙습니다(r1-2).",
+        "로그인하지 않아 결제 단계와 여러 상품을 고른 상태는 보지 못했습니다. 한 번에 하나만 고르는 구조로 보입니다."
+      ]
+    },
+    {
+      "id": "r2",
+      "kind": "product",
+      "product": "Pokémon GO",
+      "source": "Pokémon GO 공식 Web Store",
+      "title": "하단 막대 없이 상품 창과 구매 페이지 안에 둔 가격 버튼",
+      "url": "https://store.pokemongo.com/ko",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": ["purchasebar.place", "purchasebar.expand"],
+      "captures": ["r2-1.png", "r2-2.png"],
+      "points": [
+        "inline: 아이템 카드를 누르면 가운데 창에 그림, 이름, 구성(x8 행복의알)과 왼쪽 아래 초록 가격 버튼 'US$4.99'만 두고 화면 아래 막대는 만들지 않습니다(r2-1).",
+        "가격 버튼을 누르면 이동하는 구매 페이지도 요약 카드(이름, 가격, 구성) 아래 가운데에 '로그인하여 구매' 버튼 하나를 두며 화면 끝에 붙이지 않습니다(r2-2).",
+        "목록의 카드마다 가격 버튼이 이미 있어서 고른 뒤 따로 요약할 막대가 필요 없는 구조입니다.",
+        "아래쪽 쿠키 안내는 동의하지 않아 남아 있고, 캡처에서 잘라 냈습니다."
+      ]
+    },
+    {
+      "id": "r3",
+      "kind": "product",
+      "product": "FC 온라인 M",
+      "source": "App Store(한국)",
+      "title": "고른 선수와 구단을 확정하는 화면 끝 넓은 버튼",
+      "url": "https://apps.apple.com/kr/app/fc-%EC%98%A8%EB%9D%BC%EC%9D%B8-m/id1273957743",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": ["purchasebar.place"],
+      "captures": ["r3-1.jpg", "r3-2.jpg"],
+      "points": [
+        "attached: 선수 키우기에서 가운데 카드로 고른 선수(이름, 연봉, 소속)를 보여 주고, 화면 끝에 폭 전체의 민트색 '선수 선택' 버튼을 붙입니다(r3-1).",
+        "신규 구단 생성도 고른 구단과 능력치 아래 화면 끝에 폭 전체의 초록 '구단 생성' 버튼을 둡니다(r3-2).",
+        "구매가 아니라 고른 것을 확정하는 화면입니다. 같은 게임 계열에서 고른 것과 확정 버튼을 아래에 붙이는 방식의 근거로만 씁니다.",
+        "홍보 문구가 붙은 스토어 스크린샷이고 현재 앱은 확인하지 않았습니다."
+      ]
+    },
+    {
+      "id": "r4",
+      "kind": "product",
+      "product": "29CM",
+      "source": "29CM 모바일 웹",
+      "title": "화면 끝 검정 구매 막대와 누르면 올라오는 옵션 시트",
+      "url": "https://www.29cm.co.kr/products/3612568",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": ["purchasebar.place", "purchasebar.expand"],
+      "captures": ["r4-1.png", "r4-2.png"],
+      "points": [
+        "attached: 상품 페이지 내내 화면 끝에 폭 전체의 검정 막대가 붙어 있고 왼쪽에 찜과 공유 아이콘, 오른쪽에 '선물하기'와 주황 글자 '구매하기'를 세로선으로 나눠 둡니다(r4-1).",
+        "구매하기를 누르면 같은 자리에서 흰 시트가 올라와 SIZE 선택, 예약 배송 날짜, '장바구니 담기'와 '바로 구매하기' 두 버튼을 반씩 나눠 둡니다(r4-2).",
+        "막대 바로 위에 첫 가입 할인 안내 띠가 하나 더 떠 있어 아래쪽이 두 겹이 됩니다.",
+        "옵션 목록은 열리지 않아 고른 옵션과 합계가 보이는 상태는 보지 못했습니다."
+      ]
+    },
+    {
+      "id": "r5",
+      "kind": "product",
+      "product": "Airbnb",
+      "source": "에어비앤비 웹(한국)",
+      "title": "휴대폰에서는 화면 끝 총액 막대, 데스크톱에서는 따라오는 오른쪽 예약 카드",
+      "url": "https://www.airbnb.co.kr/rooms/1704136226980543810",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": ["purchasebar.place"],
+      "captures": ["r5-1.png", "r5-2.png"],
+      "points": [
+        "attached: 휴대폰 너비에서는 화면 끝에 흰 막대를 붙이고 왼쪽에 '총액 ₩161,500'(밑줄), 오른쪽에 분홍 '예약하기' 알약 버튼을 둡니다. 막대 위에 얇은 구분선이 있습니다(r5-1).",
+        "panel: 데스크톱 너비에서는 아래 막대 대신 본문 오른쪽에 총액, 체크인과 체크아웃, 인원, 예약하기 버튼을 담은 카드를 두고 스크롤해도 따라옵니다(r5-2).",
+        "총액과 버튼 사이를 막대 폭 양 끝으로 멀리 벌려 둡니다.",
+        "날짜를 검색 결과에서 이어받은 상태로 열었고 예약 단계는 들어가지 않았습니다."
+      ]
+    },
+    {
+      "id": "r6",
+      "kind": "product",
+      "product": "Apple Store",
+      "source": "Apple 공식 사이트(한국)",
+      "title": "아래 막대 대신 위쪽에 붙는 제품명과 시작 가격",
+      "url": "https://www.apple.com/kr/shop/buy-iphone/iphone-duo",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": ["purchasebar.place"],
+      "captures": ["r6-1.png", "r6-2.png"],
+      "points": [
+        "top: 구입하기 페이지 첫 화면은 제목 아래에 '₩3,290,000부터'를 두고(r6-1), 아래로 스크롤하면 화면 맨 위에 작은 제품명과 시작 가격, 무료 배송과 매장 픽업 줄이 붙습니다(r6-2).",
+        "화면 아래에는 구매 막대가 없고, 고르는 항목(색상, 보상 판매, AppleCare)을 위에서 아래로 차례로 쌓습니다.",
+        "끝까지 고른 뒤의 요약과 버튼은 확인하지 않았습니다."
+      ]
+    },
+    {
+      "id": "r7",
+      "kind": "product",
+      "product": "당근",
+      "source": "당근 웹(한국)",
+      "title": "화면 끝에서 떨어져 떠 있는 둥근 주황 버튼",
+      "url": "https://www.daangn.com/kr/buy-sell/",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": ["purchasebar.place"],
+      "captures": ["r7-1.png"],
+      "points": [
+        "floating: 중고 거래 글 페이지에서 화면 양옆과 아래에 여백을 두고 둥근 모서리 주황 버튼 '당근 앱에서 보기'를 띄웁니다. 버튼 뒤로 본문이 이어지며, 버튼 위쪽 본문이 흐려지듯 가려집니다.",
+        "가격(50,000원)은 막대가 아니라 본문 제목 아래에 있고, 떠 있는 버튼에는 글자 하나만 있습니다.",
+        "구매 버튼이 아니라 앱을 여는 버튼입니다. 일반 웹에서 떠 있는 하단 버튼을 쓴 실제 사례로만 씁니다.",
+        "글 하나를 목록에서 골라 열었고 판매자 줄은 캡처에서 잘라 냈습니다. 페이지 주소는 목록 주소로 적었습니다."
+      ]
+    },
+    {
+      "id": "r8",
+      "kind": "gallery",
+      "product": "Material Design 3",
+      "source": "Material Design 공식 문서",
+      "title": "툴바의 두 형태: 화면 끝에 붙은 것과 떠 있는 것",
+      "url": "https://m3.material.io/components/toolbars/overview",
+      "checkedOn": "2026-11-30",
+      "evidence": "read",
+      "behavior": ["purchasebar.place"],
+      "captures": ["r8-1.png"],
+      "points": [
+        "attached와 floating: M3 Expressive는 툴바를 docked toolbar와 floating toolbar 두 형태로 나눈다고 적습니다.",
+        "떠 있는 툴바 그림은 화면 아래에서 떨어진 연보라 알약 안에 아이콘 넷을 두고, 오른쪽에 따로 떨어진 분홍 + 버튼(FAB)을 붙입니다.",
+        "본문은 FAB와 짝지어 특정 동작을 강조할 수 있고, 하단 내비게이션 막대와 동시에 보이지 않게 하라고 적습니다.",
+        "실제 제품 화면이 아니라 지침의 그림과 본문입니다."
+      ]
+    },
+    {
+      "id": "r9",
+      "kind": "gallery",
+      "product": "SmoothUI",
+      "source": "SmoothUI(사용자 지정 컴포넌트 사이트)",
+      "title": "작은 알약이 그 자리에서 패널로 커지는 Morph Surface",
+      "url": "https://smoothui.dev/docs/components/morph-surface",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": ["purchasebar.expand"],
+      "captures": ["r9-1.png", "r9-2.png"],
+      "points": [
+        "floating: 아래쪽에 'Ask AI' 작은 알약이 떠 있고(r9-1), 누르면 새 창을 여는 대신 같은 표면이 넓고 높아지며 입력 패널이 됩니다(r9-2).",
+        "문서는 폭, 높이, 모서리를 한 스프링으로 함께 바꾸고, 바깥을 누르거나 Escape로 다시 알약으로 돌아간다고 적습니다.",
+        "떠 있는 막대에서 고른 상품 목록을 펼쳐 보여 줄 때 시트 대신 쓸 수 있는 방식입니다.",
+        "컴포넌트 데모이며 실제 제품 화면이 아닙니다."
+      ]
+    },
+    {
+      "id": "r10",
+      "kind": "gallery",
+      "product": "Motion Primitives",
+      "source": "Motion Primitives(사용자 지정 컴포넌트 사이트)",
+      "title": "필요한 만큼 위나 옆으로 커지는 Toolbar Expandable과 Toolbar Dynamic",
+      "url": "https://motion-primitives.com/docs/toolbar-expandable",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": ["purchasebar.expand"],
+      "captures": ["r10-1.png", "r10-2.png", "r10-3.png"],
+      "points": [
+        "floating: 아이콘 넷이 든 작은 둥근 막대(r10-1)에서 첫 아이콘을 누르면 막대가 위로 커져 그 위에 내용(프로필과 Edit Profile)을 띄우고, 아이콘 줄은 아래에 그대로 남습니다(r10-2).",
+        "Toolbar Dynamic은 검색 아이콘을 누르면 막대가 옆으로 넓어져 뒤로 버튼과 검색칸이 됩니다(r10-3, https://motion-primitives.com/docs/toolbar-dynamic).",
+        "막대 자리는 그대로 두고 크기만 바꾸므로, 고른 개수에 따라 늘어나는 하단 막대에 맞는 방식입니다.",
+        "컴포넌트 데모이며 실제 제품 화면이 아닙니다."
+      ]
+    },
+    {
+      "id": "r11",
+      "kind": "gallery",
+      "product": "beUI",
+      "source": "beUI(사용자 지정 컴포넌트 사이트)",
+      "title": "아이콘 막대가 글자 단추로 넓어지는 Expandable Action Bar",
+      "url": "https://beui.dev/components/blocks/expandable-action-bar",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": ["purchasebar.expand"],
+      "captures": ["r11-1.png", "r11-2.png"],
+      "points": [
+        "floating: 어두운 알약 안에 아이콘 여섯 개만 둔 막대(r11-1)가 Expand를 누르면 'Send S', 'Copy C', 'Export E', 'Archive', 'Alerts 3', 'Settings'처럼 이름과 단축키를 단 단추로 넓어집니다(r11-2).",
+        "알림 배지(3)는 줄어든 상태와 넓어진 상태 모두에 남습니다.",
+        "사이트 설명은 마우스를 올리거나 초점을 받으면 넓어진다고 적습니다. 터치 화면에서의 동작은 확인하지 않았습니다.",
+        "컴포넌트 데모이며 실제 제품 화면이 아닙니다."
+      ]
+    },
+    {
+      "id": "r12",
+      "kind": "gallery",
+      "product": "Beautiful UI",
+      "source": "Beautiful UI(사용자 지정 컴포넌트 사이트)",
+      "title": "고른 곳 바로 아래에 뜨는 Selection Actions 막대",
+      "url": "https://www.beautifului.dev/#selection-actions",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": ["purchasebar.appear"],
+      "captures": ["r12-1.png"],
+      "points": [
+        "floating: 글의 일부를 고른 상태에서 고른 줄 바로 아래에 어두운 알약 막대가 떠 있고, 'Describe edits' 입력칸, Explain, Improve, 다음 화살표를 한 줄에 둡니다.",
+        "막대가 화면 끝이 아니라 고른 대상 가까이에 붙습니다.",
+        "데모가 처음부터 고른 상태로 보여 주어서 막대가 나타나는 움직임은 보지 못했습니다.",
+        "컴포넌트 데모이며 실제 제품 화면이 아닙니다."
+      ]
+    }
+  ],
+  "selection": null,
+  "status": "collected"
+}
