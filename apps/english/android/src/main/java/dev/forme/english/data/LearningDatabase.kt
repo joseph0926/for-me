@@ -28,6 +28,7 @@ data class WordProgressRow(
     val stage: Int,
     val dueEpochDay: Long?,
     val introducedEpochDay: Long,
+    @ColumnInfo(defaultValue = "0") val reservedRecallSentence: Boolean = false,
 )
 
 /**
@@ -46,6 +47,10 @@ data class AnswerRow(
     val answeredEpochDay: Long,
     // QuizFormat.code: choice, spell, arrange. 구조 버전 2(0.5.0)에서 더했고, 그 전의 답은 모두 뜻 고르기라 choice로 채운다.
     @ColumnInfo(defaultValue = "choice") val format: String = "choice",
+    val sentenceIndex: Int? = null,
+    val firstResponse: String? = null,
+    @ColumnInfo(defaultValue = "0") val nextDayCheck: Boolean = false,
+    val usedHint: Boolean? = null,
 )
 
 /**
@@ -67,6 +72,8 @@ data class SessionRow(
 )
 
 data class DayCount(val epochDay: Long, val count: Int)
+
+data class DayRecall(val epochDay: Long, val attempted: Int, val recalled: Int, val unrated: Int)
 
 data class DaySeconds(val epochDay: Long, val seconds: Int)
 
@@ -111,7 +118,16 @@ interface LearningDao {
     suspend fun addToWordbook(row: WordbookRow)
 
     @Insert
-    suspend fun insertAnswer(row: AnswerRow)
+    suspend fun insertAnswer(row: AnswerRow): Long
+
+    @Query("SELECT EXISTS(SELECT 1 FROM answers WHERE wordId = :wordId AND nextDayCheck = 1)")
+    suspend fun hasNextDayCheck(wordId: String): Boolean
+
+    @Query("UPDATE answers SET grade = :grade, scheduled = :scheduled WHERE id = :id AND sessionId = :sessionId AND grade = 'unrated'")
+    suspend fun rateMeaning(id: Long, sessionId: Long, grade: String, scheduled: Boolean): Int
+
+    @Query("SELECT answeredEpochDay AS epochDay, COUNT(*) AS attempted, SUM(grade = 'pass') AS recalled, SUM(grade = 'unrated') AS unrated FROM answers WHERE nextDayCheck = 1 GROUP BY answeredEpochDay")
+    fun nextDayChecks(): Flow<List<DayRecall>>
 
     @Upsert
     suspend fun upsertProgress(row: WordProgressRow)
@@ -126,9 +142,9 @@ interface LearningDao {
 
 @Database(
     entities = [WordProgressRow::class, AnswerRow::class, SessionRow::class, WordbookRow::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class LearningDatabase : RoomDatabase() {
     abstract fun dao(): LearningDao
