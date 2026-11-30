@@ -346,7 +346,7 @@ fn edit_in_screen_note(state: State<AppState>, id: String) -> Result<(), String>
     if !exe.is_file() {
         return Err("Screen Note가 설치되어 있지 않습니다".into());
     }
-    std::process::Command::new(exe).arg(&path).spawn().map(|_| ()).map_err(|e| e.to_string())
+    std::process::Command::new(exe).arg("--edit").arg(&path).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

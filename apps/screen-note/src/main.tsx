@@ -8,7 +8,7 @@ import "./style.css";
 const Editor = lazy(() => import("./Editor").then(module => ({ default: module.Editor })));
 
 type Picture = { name: string; id: number } & (
-  | { kind: "still"; image: HTMLImageElement }
+  | { kind: "still"; image: HTMLImageElement; initialEditing: boolean }
   | { kind: "gif"; blob: Blob; width: number; height: number }
 );
 
@@ -31,7 +31,7 @@ function App() {
   const latestOpen = useRef(0);
   const edited = useRef(false);
 
-  async function openImage(name: string, read: () => Promise<Blob>) {
+  async function openImage(name: string, read: () => Promise<Blob>, initialEditing = false) {
     const id = ++latestOpen.current;
     setError("");
     setReplacement(undefined);
@@ -54,7 +54,7 @@ function App() {
       const file = { id, name: name || "붙여 넣은 이미지" };
       const next: Picture = gif
         ? { ...file, kind: "gif", blob: gif, width: image.naturalWidth, height: image.naturalHeight }
-        : { ...file, kind: "still", image };
+        : { ...file, kind: "still", image, initialEditing };
       if (edited.current) setReplacement(next);
       else setPicture(next);
     } catch (reason) {
@@ -73,12 +73,12 @@ function App() {
     const core = window.__TAURI__?.core;
     if (core) {
       const fileManager = /Mac/i.test(navigator.platform) ? "Finder" : "파일 탐색기";
-      const channel = new core.Channel<[number, string]>();
-      channel.onmessage = ([id, name]) => {
+      const channel = new core.Channel<[number, string, boolean]>();
+      channel.onmessage = ([id, name, edit]) => {
         if (active) void openImage(name, async () => {
           const bytes = await core.invoke<ArrayBuffer>("read_opened_image", { id });
           return new Blob([bytes]);
-        });
+        }, edit);
       };
       void core.invoke("listen_opened_files", { channel }).catch(() => {
         if (active) setError(`${fileManager}에서 파일을 열 수 없습니다. 이미지 열기 버튼을 사용하세요.`);
@@ -155,8 +155,8 @@ function App() {
           height={picture.height} onOpen={() => fileInput.current?.click()} />
       ) : picture ? (
         <Suspense fallback={<div className="workspace" role="status">편집기를 여는 중입니다.</div>}>
-          <Editor key={picture.id} image={picture.image} name={picture.name} onOpen={() => fileInput.current?.click()}
-            onEdited={value => { edited.current = value; }} />
+          <Editor key={picture.id} image={picture.image} name={picture.name} initialEditing={picture.initialEditing}
+            onOpen={() => fileInput.current?.click()} onEdited={value => { edited.current = value; }} />
         </Suspense>
       ) : (
         <section className="studio empty-studio view-studio" aria-label="이미지 작업 공간">

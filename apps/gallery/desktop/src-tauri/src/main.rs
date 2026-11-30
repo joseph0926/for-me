@@ -235,11 +235,12 @@ fn show_file(app: tauri::AppHandle, path: PathBuf, edit: bool) -> Result<(), Str
     if edit {
         let ext = path.extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
         if !matches!(ext.as_str(), "jpg" | "jpeg" | "gif" | "webp" | "png") { return Err("Screen Note가 지원하는 이미지 형식이 아닙니다".into()); }
-        command.args(["-b", "dev.forme.screennote"]);
+        let file_url = tauri::Url::from_file_path(&path).map_err(|_| "사진 경로를 열 수 없습니다")?;
+        command.args(["-b", "dev.forme.screennote", "-u"]).arg(format!("screen-note-edit:{file_url}"));
     } else {
-        command.arg("-R");
+        command.arg("-R").arg(path);
     }
-    let result = command.arg(path).output().map_err(|e| e.to_string())?;
+    let result = command.output().map_err(|e| e.to_string())?;
     if result.status.success() { Ok(()) } else if edit { Err("Screen Note 설치 상태와 파일 읽기 권한을 확인하세요".into()) } else { Err("Finder에서 파일을 찾지 못했습니다".into()) }
 }
 

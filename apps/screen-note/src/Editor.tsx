@@ -20,6 +20,7 @@ import type { Corner, Resizable } from "./resize";
 type Props = {
   image: HTMLImageElement;
   name: string;
+  initialEditing: boolean;
   onOpen: () => void;
   onEdited: (dirty: boolean) => void;
 };
@@ -55,8 +56,8 @@ const copyMessages: Record<CopyResult, string> = {
   "clipboard-failed": "복사하지 못했습니다. 클립보드 접근을 확인하고 다시 시도하세요.",
 };
 
-export function Editor({ image, name, onOpen, onEdited }: Props) {
-  const [editing, setEditing] = useState(false);
+export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props) {
+  const [editing, setEditing] = useState(initialEditing);
   const [tool, setTool] = useState<Tool>("memo");
   const [edits, setEdits] = useState<Edit[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);

@@ -15,8 +15,8 @@ fn main() {
             let _ = window.set_focus();
         }
         let args = args.into_iter().map(Into::into);
-        if let Some(path) = opened_file::path_argument(args, std::path::Path::new(&cwd)) {
-            opened_file::open(app, path);
+        if let Some(request) = opened_file::from_args(args, std::path::Path::new(&cwd)) {
+            opened_file::open(app, request);
         }
     }));
     builder
@@ -29,8 +29,8 @@ fn main() {
         .setup(|_app| {
             #[cfg(windows)]
             if let Ok(cwd) = std::env::current_dir() {
-                if let Some(path) = opened_file::path_argument(std::env::args_os(), &cwd) {
-                    opened_file::open(_app.handle(), path);
+                if let Some(request) = opened_file::from_args(std::env::args_os(), &cwd) {
+                    opened_file::open(_app.handle(), request);
                 }
             }
             Ok(())
@@ -41,8 +41,8 @@ fn main() {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = _event {
                 // 편집 창은 문서 하나를 다룬다. 여러 파일을 함께 놓았을 때처럼 첫 파일을 고른다.
-                if let Some(path) = urls.iter().find_map(|url| url.to_file_path().ok()) {
-                    opened_file::open(_app, path);
+                if let Some(request) = urls.iter().find_map(opened_file::from_url) {
+                    opened_file::open(_app, request);
                 }
             }
         });
