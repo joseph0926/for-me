@@ -92,6 +92,21 @@ test("pnpm 설치 뒤 lockfile이 바뀌었거나 설치하지 않았으면 알�
   assert.equal(checkPnpmInstall(join(root, "web"), ".").state, "old");
 });
 
+test("같은 설치에서 lockfile이 사본보다 조금 늦게 쓰여도 최신이고, 몇 초 넘게 늦으면 오래됨이다", () => {
+  const installedAt = Date.UTC(2026, 10, 29, 7, 39, 26, 870);
+  const writeAt = (path, ms) => {
+    file(path, "lock", 0);
+    utimesSync(join(root, path), new Date(ms), new Date(ms));
+  };
+  writeAt("web/node_modules/.pnpm/lock.yaml", installedAt);
+  writeAt("web/pnpm-lock.yaml", installedAt + 2);
+  assert.equal(checkPnpmInstall(join(root, "web"), ".").state, "ok");
+  writeAt("web/pnpm-lock.yaml", installedAt + 60_000);
+  const stale = checkPnpmInstall(join(root, "web"), ".");
+  assert.equal(stale.state, "old");
+  assert.equal(stale.cause, "lockfile");
+});
+
 test("adb 기기 목록에서 연결된 기기만 고른다", () => {
   const output = "List of devices attached\nemulator-5554\tdevice\nR3CX\tunauthorized\n\n";
   assert.deepEqual(parseAdbDevices(output), ["emulator-5554"]);
