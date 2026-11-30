@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 pub struct SavedFolder {
     pub id: String,
     pub bookmark: Vec<u8>,
+    #[serde(default)]
+    pub hidden: bool,
     /// 마지막으로 찾은 경로. 북마크를 풀지 못할 때 안내에 쓴다.
     pub last_path: String,
 }
@@ -35,7 +37,7 @@ pub struct TrashEntry {
     pub item: Scanned,
 }
 
-#[derive(Serialize, Deserialize, Default, Debug)]
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Stored {
     pub folders: Vec<SavedFolder>,
@@ -84,10 +86,15 @@ mod tests {
         let store = Store::new(&dir);
         assert!(store.load().unwrap().folders.is_empty(), "파일이 없으면 빈 상태");
         let mut stored = Stored::default();
-        stored.folders.push(SavedFolder { id: "f1".into(), bookmark: vec![1, 2, 3], last_path: "/tmp/x".into() });
+        stored.folders.push(SavedFolder { id: "f1".into(), bookmark: vec![1, 2, 3], hidden: false, last_path: "/tmp/x".into() });
         stored.meta.insert("/tmp/x/a.jpg".into(), Meta { favorite: true, rating: 4, ..Meta::default() });
         store.save(&stored).unwrap();
+        // 0.2.0이 저장한 폴더에는 숨김 값이 없다.
+        let mut legacy: serde_json::Value = serde_json::from_slice(&fs::read(&store.file).unwrap()).unwrap();
+        legacy["folders"][0].as_object_mut().unwrap().remove("hidden");
+        fs::write(&store.file, serde_json::to_vec(&legacy).unwrap()).unwrap();
         let loaded = store.load().unwrap();
+        assert!(!loaded.folders[0].hidden);
         assert_eq!(loaded.folders[0].bookmark, vec![1, 2, 3]);
         assert_eq!(loaded.meta["/tmp/x/a.jpg"].rating, 4);
         fs::write(dir.join("library.json"), b"{").unwrap();

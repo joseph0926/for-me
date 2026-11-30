@@ -52,15 +52,7 @@ pub fn move_into(path: &Path, folder: &Path) -> FileResult<PathBuf> {
     if target.exists() {
         return Err(format!("{}에 같은 이름의 파일이 있습니다", folder.display()));
     }
-    if fs::rename(path, &target).is_ok() {
-        return Ok(target);
-    }
-    fs::copy(path, &target).map_err(|e| format!("옮기지 못했습니다: {e}"))?;
-    if let Err(e) = fs::remove_file(path) {
-        // 복사본은 남았고 원본도 남았다. 원본을 지우지 못한 사실을 알린다.
-        let _ = fs::remove_file(&target);
-        return Err(format!("원래 파일을 지우지 못해 옮기기를 취소했습니다: {e}"));
-    }
+    platform::move_file(path, &target)?;
     Ok(target)
 }
 
@@ -135,6 +127,11 @@ mod platform {
         Ok((path, refreshed))
     }
 
+    pub fn move_file(path: &Path, target: &Path) -> FileResult<()> {
+        NSFileManager::defaultManager().moveItemAtURL_toURL_error(&url(path), &url(target))
+            .map_err(|e| format!("옮기지 못했습니다: {}", e.localizedDescription()))
+    }
+
     /// Finder 휴지통으로 옮기고 휴지통 안 위치를 돌려준다.
     pub fn trash(path: &Path) -> FileResult<PathBuf> {
         let manager = NSFileManager::defaultManager();
@@ -158,6 +155,20 @@ mod platform {
 
     pub fn resolve(bytes: &[u8]) -> FileResult<(PathBuf, Option<Vec<u8>>)> {
         Ok((PathBuf::from(String::from_utf8_lossy(bytes).into_owned()), None))
+    }
+
+    pub fn move_file(path: &Path, target: &Path) -> FileResult<()> {
+        use std::fs;
+        if fs::rename(path, target).is_ok() {
+            return Ok(());
+        }
+        fs::copy(path, target).map_err(|e| format!("옮기지 못했습니다: {e}"))?;
+        if let Err(e) = fs::remove_file(path) {
+            // 복사본은 남았고 원본도 남았다. 원본을 지우지 못한 사실을 알린다.
+            let _ = fs::remove_file(target);
+            return Err(format!("원래 파일을 지우지 못해 옮기기를 취소했습니다: {e}"));
+        }
+        Ok(())
     }
 
     pub fn trash(_path: &Path) -> FileResult<PathBuf> {

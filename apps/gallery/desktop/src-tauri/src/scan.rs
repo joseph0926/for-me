@@ -23,6 +23,8 @@ pub struct Scanned {
     pub width: u32,
     pub height: u32,
     pub bytes: u64,
+    #[serde(default)]
+    pub modified_ms: u64,
     /// EXIF 촬영 시각("YYYY-MM-DDTHH:mm", 사진기의 지역 시각). 없으면 화면 쪽이 파일 시각을 쓴다.
     pub taken_at: Option<String>,
     /// 파일을 만든 시각(밀리초). 촬영 시각이 없을 때와 최근 추가 순서에 쓴다.
@@ -41,8 +43,8 @@ pub fn kind_of(path: &Path) -> Option<Kind> {
     let ext = path.extension()?.to_str()?.to_ascii_lowercase();
     match ext.as_str() {
         "gif" => Some(Kind::Gif),
-        "jpg" | "jpeg" | "png" | "heic" | "heif" | "webp" | "tif" | "tiff" | "bmp" => Some(Kind::Image),
-        "mp4" | "mov" | "m4v" => Some(Kind::Video),
+        "jpg" | "jpeg" | "png" | "heic" | "heif" | "avif" | "webp" | "tif" | "tiff" | "bmp" => Some(Kind::Image),
+        "webm" | "mp4" | "mov" | "m4v" => Some(Kind::Video),
         _ => None,
     }
 }
@@ -64,7 +66,7 @@ pub fn scan_folder(root: &Path, folder_id: &str) -> ScanResult {
         let Ok(entries) = fs::read_dir(&dir) else { continue };
         for entry in entries.flatten() {
             let path = entry.path();
-            if skipped(&path) {
+            if entry.file_type().is_ok_and(|ty| ty.is_symlink()) || skipped(&path) {
                 continue;
             }
             let Ok(meta) = entry.metadata() else { continue };
@@ -107,6 +109,7 @@ pub fn read_item(path: &Path, kind: Kind, meta: &fs::Metadata, folder_id: &str) 
         width,
         height,
         bytes: meta.len(),
+        modified_ms: meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64),
         taken_at,
         created_ms,
         folder_id: folder_id.to_owned(),

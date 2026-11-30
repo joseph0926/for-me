@@ -1,8 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod files;
+mod opened_images;
 mod scan;
 mod store;
+mod watch;
+#[cfg(target_os = "macos")]
+mod window_state;
 
 use scan::Scanned;
 use serde::Serialize;
@@ -14,7 +18,9 @@ use tauri::{Manager, State};
 
 /// 앱 상태. 저장 파일을 읽지 못했으면 `writable`을 끄고 덮어쓰지 않는다.
 struct AppState {
+    revision: std::sync::atomic::AtomicU64,
     store: Store,
+    watch: Mutex<watch::FolderWatch>,
     stored: Mutex<Stored>,
     writable: Mutex<bool>,
     /// 이번에 찾은 폴더 경로(옮기기의 목적지)
@@ -35,6 +41,8 @@ impl AppState {
 struct FolderView {
     id: String,
     name: String,
+    path: String,
+    hidden: bool,
     /// 찾지 못한 폴더의 이유. 있으면 다시 고르기를 안내한다.
     missing: Option<String>,
 }
@@ -52,6 +60,7 @@ struct ItemView {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Library {
+    revision: u64,
     folders: Vec<FolderView>,
     items: Vec<ItemView>,
     unreadable: usize,
@@ -75,6 +84,7 @@ fn folder_name(path: &Path) -> String {
 fn build_library(app: &tauri::AppHandle, state: &AppState, notice: Option<String>) -> Library {
     let mut stored = state.stored.lock().unwrap();
     let mut folders = Vec::new();
+    let mut notice = notice;
     let mut items = Vec::new();
     let mut unreadable = 0;
     let mut roots = HashMap::new();
@@ -96,6 +106,7 @@ fn build_library(app: &tauri::AppHandle, state: &AppState, notice: Option<String
                     refreshed = true;
                 }
                 let _ = scope.allow_directory(&path, true);
+                if let Err(error) = state.watch.lock().unwrap().add(&path) { notice.get_or_insert(error); }
                 let result = scan::scan_folder(&path, &folder.id);
                 unreadable += result.unreadable;
                 items.extend(result.items);
@@ -109,7 +120,7 @@ fn build_library(app: &tauri::AppHandle, state: &AppState, notice: Option<String
         let count = used_names.entry(name.clone()).or_insert(0);
         *count += 1;
         let name = if *count > 1 { format!("{name} ({count})") } else { name };
-        folders.push(FolderView { id: folder.id.clone(), name, missing });
+        folders.push(FolderView { id: folder.id.clone(), name, missing, path: folder.last_path.clone(), hidden: folder.hidden });
     }
 
     // 같은 파일을 두 폴더가 함께 담으면(상위와 하위 폴더를 모두 고른 경우) 한 번만 보인다.
@@ -134,60 +145,102 @@ fn build_library(app: &tauri::AppHandle, state: &AppState, notice: Option<String
         views.push(ItemView { item: entry.item.clone(), meta, trashed_path: Some(entry.trashed_path.clone()) });
     }
 
+    state.watch.lock().unwrap().retain(&roots);
     *state.roots.lock().unwrap() = roots;
-    let mut notice = notice;
     if refreshed {
         if let Err(e) = state.save(&stored) {
             notice.get_or_insert(e);
         }
     }
-    Library { folders, items: views, unreadable, notice }
+    Library { revision: state.revision.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1, folders, items: views, unreadable, notice }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn load_library(app: tauri::AppHandle, state: State<AppState>) -> Library {
     let notice = if *state.writable.lock().unwrap() { None } else { Some("저장한 보관함 정보를 읽지 못했습니다".into()) };
     build_library(&app, &state, notice)
 }
 
-#[tauri::command]
-fn add_folder(app: tauri::AppHandle, state: State<AppState>, path: String) -> Result<Library, String> {
-    let path = PathBuf::from(path);
-    if !path.is_dir() {
-        return Err("폴더가 아닙니다".into());
-    }
+// 각 경로를 따로 확인하고, 추가한 폴더들은 한 번에 저장한다.
+#[tauri::command(async)]
+fn add_folders(app: tauri::AppHandle, state: State<AppState>, paths: Vec<PathBuf>) -> Result<Library, String> {
+    let mut rejected = Vec::new();
     {
         let mut stored = state.stored.lock().unwrap();
-        let canonical = path.canonicalize().unwrap_or(path.clone());
-        let duplicate = state.roots.lock().unwrap().values().any(|root| root.canonicalize().ok().as_ref() == Some(&canonical));
-        if duplicate {
-            return Err("이미 있는 폴더입니다".into());
+        let mut next = stored.clone();
+        for input in paths {
+            let result = (|| -> Result<(), String> {
+                let path = input.canonicalize().map_err(|_| "위치나 읽기 권한을 확인하세요")?;
+                let root = if path.is_file() { path.parent().ok_or("상위 폴더가 없습니다")? } else { path.as_path() };
+                if !root.is_dir() || files::in_trash(root) { return Err("보관함에 추가할 수 없는 폴더입니다".into()); }
+                if next.folders.iter().any(|f| root.starts_with(&f.last_path)) { return Err("이미 보관함에 있습니다".into()); }
+                std::fs::read_dir(root).map_err(|_| "폴더 읽기 권한을 확인하세요")?;
+                let bookmark = files::bookmark(root)?;
+                let id = format!("f{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos());
+                next.folders.push(SavedFolder { id, bookmark, last_path: root.to_string_lossy().into_owned(), hidden: false });
+                Ok(())
+            })();
+            if let Err(error) = result { rejected.push(format!("{}: {error}", folder_name(&input))); }
         }
-        let bookmark = files::bookmark(&path)?;
-        let id = format!("f{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0));
-        stored.folders.push(SavedFolder { id, bookmark, last_path: path.to_string_lossy().into_owned() });
-        state.save(&stored)?;
+        if next.folders.len() == stored.folders.len() { return Err(rejected.join("\n")); }
+        state.save(&next)?;
+        *stored = next;
     }
-    Ok(build_library(&app, &state, None))
+    let notice = (!rejected.is_empty()).then(|| rejected.join("\n"));
+    Ok(build_library(&app, &state, notice))
 }
 
-/// 목록에서만 뺀다. 폴더와 파일은 그대로다.
-#[tauri::command]
+#[tauri::command(async)]
 fn remove_folder(app: tauri::AppHandle, state: State<AppState>, id: String) -> Result<Library, String> {
     {
         let mut stored = state.stored.lock().unwrap();
-        stored.folders.retain(|folder| folder.id != id);
-        state.save(&stored)?;
+        let mut next = stored.clone();
+        next.folders.retain(|folder| folder.id != id);
+        state.save(&next)?;
+        *stored = next;
     }
     Ok(build_library(&app, &state, None))
 }
 
-/// 화면이 가진 정보(즐겨찾기, 태그, 별점, 메모, 색)를 원본 경로마다 저장한다. 기본값인 항목은 넣지 않는다.
+#[tauri::command(async)]
+fn set_folder_hidden(app: tauri::AppHandle, state: State<AppState>, id: String, hidden: bool) -> Result<Library, String> {
+    let mut stored = state.stored.lock().unwrap();
+    let mut next = stored.clone();
+    next.folders.iter_mut().find(|folder| folder.id == id).ok_or("등록한 폴더를 찾을 수 없습니다")?.hidden = hidden;
+    state.save(&next)?;
+    *stored = next;
+    drop(stored);
+    Ok(build_library(&app, &state, None))
+}
+
 #[tauri::command]
 fn save_meta(state: State<AppState>, meta: HashMap<String, Meta>) -> Result<(), String> {
     let mut stored = state.stored.lock().unwrap();
-    stored.meta = meta.into_iter().filter(|(_, value)| *value != Meta::default()).collect();
-    state.save(&stored)
+    let mut next = stored.clone();
+    for (path, value) in meta {
+        if value == Meta::default() { next.meta.remove(&path); } else { next.meta.insert(path, value); }
+    }
+    if next.meta != stored.meta {
+        state.save(&next)?;
+        *stored = next;
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+fn show_file(app: tauri::AppHandle, path: PathBuf, edit: bool) -> Result<(), String> {
+    let path = path.canonicalize().map_err(|_| "파일의 위치와 읽기 권한을 확인하세요")?;
+    if !path.is_file() || !app.asset_protocol_scope().is_allowed(&path) { return Err("열 수 있는 파일이 아닙니다".into()); }
+    let mut command = std::process::Command::new("/usr/bin/open");
+    if edit {
+        let ext = path.extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+        if !matches!(ext.as_str(), "jpg" | "jpeg" | "gif" | "webp" | "png") { return Err("Screen Note가 지원하는 이미지 형식이 아닙니다".into()); }
+        command.args(["-b", "dev.forme.screennote"]);
+    } else {
+        command.arg("-R");
+    }
+    let result = command.arg(path).output().map_err(|e| e.to_string())?;
+    if result.status.success() { Ok(()) } else if edit { Err("Screen Note 설치 상태와 파일 읽기 권한을 확인하세요".into()) } else { Err("Finder에서 파일을 찾지 못했습니다".into()) }
 }
 
 /// 항목마다 따로 처리해 하나가 실패해도 나머지는 휴지통으로 간다.
@@ -265,12 +318,32 @@ fn rename_item(state: State<AppState>, path: String, name: String) -> Result<Str
     Ok(renamed)
 }
 
-#[tauri::command]
-fn move_items(state: State<AppState>, paths: Vec<String>, folder_id: String) -> Result<Vec<OpResult>, String> {
-    let root = state.roots.lock().unwrap().get(&folder_id).cloned().ok_or("옮길 폴더를 찾을 수 없습니다")?;
+#[tauri::command(async)]
+fn move_items(app: tauri::AppHandle, state: State<AppState>, paths: Vec<String>, destination: Option<PathBuf>) -> Result<Vec<OpResult>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    if !*state.writable.lock().unwrap() { return Err("저장된 보관함을 읽을 수 없어 파일을 옮기지 않습니다".into()); }
+    let roots: Vec<_> = state.roots.lock().unwrap().values().cloned().collect();
+    let root = match destination {
+        Some(path) => {
+            let path = path.canonicalize().map_err(|_| "옮길 폴더를 찾을 수 없습니다")?;
+            if !roots.iter().any(|root| path.starts_with(root)) { return Err("보관함에서 옮길 폴더를 선택하세요".into()); }
+            path
+        }
+        None => {
+            let Some(folder) = app.dialog().file().blocking_pick_folder() else { return Ok(Vec::new()); };
+            folder.into_path().map_err(|e| e.to_string())?
+        }
+    };
+    if !root.is_dir() || files::in_trash(&root) { return Err("옮길 수 없는 폴더입니다".into()); }
     let mut stored = state.stored.lock().unwrap();
     let mut results = Vec::new();
     for path in paths {
+        let source = Path::new(&path);
+        if !source.is_file() || !source.canonicalize().is_ok_and(|p| roots.iter().any(|root| p.starts_with(root))) {
+            results.push(OpResult { path, new_path: None, error: Some("보관함 파일의 위치와 권한을 확인하세요".into()) });
+            continue;
+        }
+        if source.parent() == Some(root.as_path()) { continue; }
         match files::move_into(Path::new(&path), &root) {
             Ok(moved) => {
                 let moved = moved.to_string_lossy().into_owned();
@@ -288,8 +361,11 @@ fn move_items(state: State<AppState>, paths: Vec<String>, folder_id: String) -> 
 
 fn main() {
     tauri::Builder::default()
+        .manage(opened_images::OpenedImages::default())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            window_state::restore(app)?;
             let dir = app.path().app_data_dir()?;
             let store = Store::new(&dir);
             let (stored, writable) = match store.load() {
@@ -297,6 +373,8 @@ fn main() {
                 Err(_) => (Stored::default(), false),
             };
             app.manage(AppState {
+                watch: Mutex::new(watch::FolderWatch::new(app.handle().clone())),
+                revision: 0.into(),
                 store,
                 stored: Mutex::new(stored),
                 writable: Mutex::new(writable),
@@ -305,8 +383,11 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            opened_images::take_opened_images,
             load_library,
-            add_folder,
+            add_folders,
+            set_folder_hidden,
+            show_file,
             remove_folder,
             save_meta,
             trash_items,
@@ -315,6 +396,12 @@ fn main() {
             rename_item,
             move_items
         ])
-        .run(tauri::generate_context!())
-        .expect("Stillfold를 시작하지 못했습니다");
+        .build(tauri::generate_context!())
+        .expect("Stillfold를 시작하지 못했습니다")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = _event {
+                opened_images::enqueue(_app, urls.iter().filter_map(|url| url.to_file_path().ok()));
+            }
+        });
 }
