@@ -1,0 +1,174 @@
+{
+  "id": "2026-11-30-purchase-done",
+  "date": "2026-11-30",
+  "title": "구매 완료 뒤 결과와 보유량 갱신",
+  "platform": "web",
+  "brief": "다른 저장소의 게임 상점 웹뷰에서 구매가 끝난 뒤 무엇을 보여 줄지 판단하려고 연 동작 수집입니다. 동작 id는 purchasedone.done(완료 형태: page 결과 페이지, modal 완료 창, check 체크 표시, inline 원래 화면의 보유량, status 진행 상태), gamecurrency.change(잔액과 보유량 갱신), purchase.next(완료 뒤 다음 행동)입니다. 게임 결제와 상점 5곳, 일반 웹 결제와 주문 4곳은 공식 문서와 도움말 그림, App Store 스크린샷을 내려받아 봤고, 숫자 전환 컴포넌트 1곳은 393px 화면 없는 Chromium에서 버튼을 눌러 캡처했습니다. 이미 있는 근거는 다시 넣지 않았습니다: EVE 온라인 구매 완료 창(2026-11-27-game-shop-official r17), FC 모바일 팩 열기(2026-11-27-fc-shop r19, 2026-11-28-game-shop r10). 뺀 곳: Stripe 테스트 결제 데모(hCaptcha 보안 확인이 붙어 화면 없는 브라우저에서 결제 버튼이 진행되지 않음, 우회하지 않음), EA FC 모바일 웹스토어 출시 기사(현재와 Wayback 모두 502), Supercell Store(로그인 필요, FAQ 404), Pokémon GO Web Store(완료 화면은 로그인 필요, 기사 그림은 홍보 그림), Nintendo 고객지원(완료 화면 그림 없음), Shopify 흐름도와 토스페이먼츠 결제 흐름도(실제 화면이 아닌 도식), Magic UI Confetti(구매와 무관한 장식).",
+  "references": [
+    {
+      "id": "r1",
+      "kind": "product",
+      "product": "Xsolla Pay Station",
+      "source": "Xsolla 개발자 문서",
+      "title": "게임 결제 완료 페이지: 왼쪽 영수증, 오른쪽 성공 문구와 게임으로 돌아가기",
+      "url": "https://developers.xsolla.com/payment-ui-and-flow/payment-ui/how-to-configure-redirects/",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": ["purchasedone.done", "purchase.next"],
+      "captures": ["r1-1.png"],
+      "points": [
+        "page: 결제가 끝나면 어두운 전체 페이지를 둘로 나눠 왼쪽에 거래 번호, 날짜, 상품 그림과 이름(Secret book), 가격, 소계, 세금, 굵은 Total US$8.64를 영수증처럼 쌓습니다.",
+        "오른쪽 가운데에는 큰 'Payment successful', 영수증을 이메일로 보냈다는 한 줄, 'You'll be redirected in 9 seconds' 초읽기, 글자 링크 'Back to the game'만 둡니다. 축하 연출이나 상품 그림 확대는 없습니다.",
+        "문서는 돌아가기 버튼 문구의 기본값이 'Back to the Game'이고, 자동 이동을 성공 결제에만 걸지, 몇 초 뒤에 할지를 설정한다고 적습니다. 다음 행동은 게임으로 돌아가는 하나뿐입니다.",
+        "오른쪽 위에 'Get your points' 링크가 있어 적립 포인트로 이어 줍니다. 잔액이나 보유량이 바뀐 모습은 이 페이지에 없습니다.",
+        "결제 대행사 문서의 예시 그림(날짜 10/05/2026)이며 실제 게임에 붙은 화면은 보지 못했습니다."
+      ]
+    },
+    {
+      "id": "r2",
+      "kind": "product",
+      "product": "Google Play 결제",
+      "source": "Android Developers 문서(Play Billing 통합)",
+      "title": "결제 시트가 체크 하나와 한 단어로 바뀌고 앱은 새 상태를 보여 줌",
+      "url": "https://developer.android.com/google/play/billing/integrate",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": ["purchasedone.done", "purchase.next"],
+      "captures": ["r2-1.jpg", "r2-2.jpg"],
+      "points": [
+        "check: 아래 시트에서 Subscribe를 누르면(r2-1) 같은 시트가 흰 바탕 가운데 초록 원 체크와 'Subscribed' 한 단어로 바뀝니다(r2-2). 상품 이름, 금액, 다음 버튼은 다시 적지 않습니다.",
+        "시트 뒤의 앱 화면은 이미 'You currently have a Basic plan'과 UPGRADE 버튼으로 바뀌어 있어, 구매 결과를 앱의 원래 자리에서 보여 줍니다.",
+        "문서 캡션은 이 그림을 Google Play 구매 확인 표시라고 적습니다. 시트가 저절로 닫히는지, 몇 초 뒤인지는 보지 못했습니다.",
+        "구독 상품을 테스트 카드로 산 문서 그림이며 소모성 재화 구매 화면은 아닙니다."
+      ]
+    },
+    {
+      "id": "r3",
+      "kind": "product",
+      "product": "Lemon Squeezy",
+      "source": "Lemon Squeezy 도움말",
+      "title": "결제 화면 위에 뜨는 체크 완료 창과 바꿀 수 있는 버튼 하나",
+      "url": "https://docs.lemonsqueezy.com/help/checkout/customizing-confirmation-modal",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": ["purchasedone.done", "purchase.next"],
+      "captures": ["r3-1.png", "r3-2.png"],
+      "points": [
+        "modal: 결제 입력 화면을 그대로 둔 채 그 위에 흰 창을 띄우고 보라 원 체크, 'Thanks for your order!', 결제와 주문이 끝났고 영수증을 보냈다는 두 줄, 보라 'View Order' 버튼 하나를 세로로 둡니다(r3-1).",
+        "판매자가 제목, 본문, 버튼 문구와 이동 주소를 바꿀 수 있어서 'Welcome to Demo App'과 'Go to your account →'처럼 다음 할 일로 바꾼 예시를 함께 보여 줍니다(r3-2).",
+        "창 안에는 상품, 수량, 금액이 없고 버튼도 하나뿐입니다.",
+        "도움말의 그림이며 창이 나타나는 움직임은 보지 못했습니다."
+      ]
+    },
+    {
+      "id": "r4",
+      "kind": "product",
+      "product": "Shopify Checkout",
+      "source": "Shopify 개발자 문서(Checkout UI 확장 대상)",
+      "title": "주문 감사 페이지: 체크와 확인 번호, 접힌 주문 요약, 계속 쇼핑 버튼",
+      "url": "https://shopify.dev/docs/api/checkout-ui-extensions/latest/targets",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": ["purchasedone.done", "purchase.next"],
+      "captures": ["r4-1.png", "r4-2.png", "r4-3.png"],
+      "points": [
+        "page: 감사 페이지 맨 위에 파란 테두리 원 체크, 작은 'Confirmation #DQFDHG5E0', 큰 'Thank you, Jordan!'을 두고 그 아래 배송지 지도를 이어 붙입니다(r4-1).",
+        "주문 요약은 위쪽에 'Order summary'와 합계만 보이게 접어 두고, 펼치면 상품 그림 모서리의 수량 배지(1), 이름, 옵션, 가격과 소계, 배송, 세금을 줄마다 보여 줍니다(r4-2).",
+        "페이지 끝에는 폭 전체의 파란 'Continue shopping' 버튼 하나와 'Need help? Contact us' 링크가 있습니다(r4-3).",
+        "그림 안의 점선 칸은 앱이 끼워 넣을 자리 표시입니다. 문서의 데모 상점(PITCH)과 가상 이름이며 실제 판매자 화면은 보지 못했습니다."
+      ]
+    },
+    {
+      "id": "r5",
+      "kind": "product",
+      "product": "배달의민족",
+      "source": "App Store(한국)",
+      "title": "주문 뒤 지도와 도착 예정 시각, 단계 목록을 보여 주는 진행 화면",
+      "url": "https://apps.apple.com/kr/app/id378084485",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": ["purchasedone.done"],
+      "captures": ["r5-1.jpg"],
+      "points": [
+        "status: 주문이 끝난 뒤 완료 창 대신 지도 전체 화면과 아래 시트를 보여 주고, 시트에 '알뜰배달', 큰 글자 '오후 6:45 도착예정', 한 줄 설명, 단계 목록 첫 줄 '주문확인 오후 6:23'을 둡니다.",
+        "지도 위에는 배달 기사 위치 그림과 도착지 표시가 있고, 오른쪽 위에 '문의하기' 버튼, 왼쪽 위에 닫기(X)가 있습니다.",
+        "결과를 한 번 알리고 끝내지 않고 진행 상태를 이어서 보여 주는 형태입니다. 게임 재화처럼 즉시 지급되는 상품에는 단계가 필요 없을 수 있습니다.",
+        "홍보 문구가 붙은 스토어 스크린샷이며 주문 직후 첫 화면인지는 확인하지 못했습니다."
+      ]
+    },
+    {
+      "id": "r6",
+      "kind": "product",
+      "product": "Roblox",
+      "source": "Roblox 크리에이터 허브 문서",
+      "title": "구매 창의 구매 후 잔액 안내와 원래 화면의 보유 수량 옆 더 사기 버튼",
+      "url": "https://create.roblox.com/docs/production/game-design/contextual-purchases",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": ["gamecurrency.change", "purchase.next"],
+      "captures": ["r6-1.png", "r6-2.png", "r6-3.png"],
+      "points": [
+        "inline: Dress to Impress의 테마 고르기 창은 맨 위에 'You have: 1 Theme Props'와 바로 옆 'Buy More ◎60' 버튼을 한 줄로 둡니다(r6-2). 보유 수량과 추가 구매가 산 물건을 쓰는 자리에 붙어 있습니다.",
+        "같은 창 위에 Roblox의 'Buy item' 창이 겹쳐 뜨고, 창 오른쪽 위에 현재 잔액(◎15,041), 상품 줄에 가격 60과 할인 전 75를 보여 줍니다(r6-1).",
+        "다른 예시 'Buy Item' 창은 가격 버튼(◎25) 아래에 'Your balance after this transaction will be 1560'을 적어 구매 전에 구매 후 잔액을 미리 알립니다(r6-3, 개발자 제품 문서 https://create.roblox.com/docs/production/monetization/developer-products).",
+        "문서는 구매가 끝난 뒤 화면을 설명하지 않아, 두 그림의 앞뒤 순서와 보유 수량이 바뀌는 움직임은 확인하지 못했습니다."
+      ]
+    },
+    {
+      "id": "r7",
+      "kind": "product",
+      "product": "FC 온라인",
+      "source": "FC 온라인 웹 상점(넥슨)",
+      "title": "상품 페이지의 수량, 총 금액, 구매 후 잔여 FC, 구매 횟수가 붙은 구매 버튼",
+      "url": "https://shop.fconline.nexon.com/Shop/View?strPid=44743",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": ["gamecurrency.change", "purchase.next"],
+      "captures": ["r7-1.png"],
+      "points": [
+        "inline: 오른쪽 구매 칸에 가격 14,900 FC, 수량 -/+, 쿠폰, 초록 '총 금액 14,900 FC', 주황 '적립 마일리지 14,900 MP', 회색 '구매 후 잔여 FC'를 차례로 두어 구매 뒤 잔액을 누르기 전에 보여 줍니다. 로그인 전이라 잔여 FC 자리에는 '로그인 후 이용해주세요'가 있습니다.",
+        "초록 버튼 '구매하기 (0/3)'은 계정당 구매 제한 대비 산 횟수를 버튼 안에 적습니다. 상품 이름 위 보라 배지 '구매제한 계정 3회'와 짝입니다.",
+        "구성품 칸 위에 '구매하신 상품은 서버의 상황에 따라 30분까지 지급이 지연될 수 있습니다'라고 적어, 웹에서 산 상품은 게임 안으로 지급되고 웹에서 바로 열지 않는 구조로 보입니다.",
+        "로그인하지 않아 구매 완료 뒤 화면과 버튼 숫자가 (1/3)으로 바뀌는지는 보지 못했습니다. 데스크톱 너비(1440px) 화면입니다."
+      ]
+    },
+    {
+      "id": "r8",
+      "kind": "product",
+      "product": "메이플스토리",
+      "source": "메이플스토리 공식 게임 가이드",
+      "title": "캐시샵 구매는 바로 캐시 보관함으로 가고 인벤토리 이동은 따로 누름",
+      "url": "https://maplestory.nexon.com/guide/n23gameinformation/articles/424",
+      "checkedOn": "2026-11-30",
+      "evidence": "read",
+      "behavior": ["purchase.next", "purchasedone.done"],
+      "captures": ["r8-1.jpg"],
+      "points": [
+        "storage: 가이드는 가격 버튼을 누르고 수량을 정한 뒤 [구매하기]를 누르면 구매가 완료되고, 산 아이템은 '캐시 보관함'으로 옮겨진다고 적습니다. 따로 뜨는 완료 안내는 설명하지 않습니다.",
+        "보관함에서 두 번 누르거나 [인벤토리로 이동]을 눌러야 인벤토리로 옮겨지고, 청약 철회가 되는 상품은 이때 구매가 확정된다고 적습니다. 받기와 쓰기를 구매와 떼어 둔 구조입니다.",
+        "함께 실린 캐시샵 UI 그림(2026-11-13)은 맨 위 줄에 캐시와 메이플포인트 잔액과 각 [충전] 버튼, 오른쪽 아래에 '장바구니'와 '캐시 보관함' 버튼을 둡니다. 구매 완료 상태 그림은 아닙니다.",
+        "본문만 읽었고 실제 구매 뒤 화면과 잔액이 바뀌는 모습은 보지 못했습니다."
+      ]
+    },
+    {
+      "id": "r9",
+      "kind": "gallery",
+      "product": "NumberFlow",
+      "source": "NumberFlow 공식 사이트",
+      "title": "값이 바뀌면 자리마다 숫자가 굴러 바뀌는 숫자 컴포넌트",
+      "url": "https://number-flow.barvian.me/",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": ["gamecurrency.change"],
+      "captures": ["r9-1.png", "r9-2.png"],
+      "points": [
+        "roll: Shuffle을 누르면 '($3,243.60)'(r9-1)이 '42'로 바뀌는 동안 자리마다 위아래 숫자가 흐리게 겹쳐 굴러가고, 사라지는 괄호와 기호는 옅어지며 빠집니다(r9-2, 누르고 0.25초 뒤).",
+        "0.5초 뒤 캡처에서는 이미 '42'로 멈춰 있어 전환은 1초 안에 끝납니다.",
+        "자릿수가 줄어들 때 글자 폭도 함께 좁아져 가운데 정렬이 유지됩니다.",
+        "구매와 무관한 컴포넌트 데모이며, 잔액이 줄어드는 방향과 증감 표시(+1,000 같은)는 이 데모에 없습니다."
+      ]
+    }
+  ],
+  "selection": null,
+  "status": "collected"
+}
