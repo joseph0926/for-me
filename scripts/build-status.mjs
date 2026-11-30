@@ -314,7 +314,12 @@ function checkAndroidInstall(install, sourceVersion, probes) {
   });
 }
 
-// pnpm은 설치할 때 lockfile 사본을 node_modules/.pnpm/lock.yaml에 쓴다. 그 뒤에 lockfile이 바뀌었으면 다시 설치해야 한다.
+// pnpm은 설치를 마칠 때 pnpm-lock.yaml과 설치한 상태의 사본 node_modules/.pnpm/lock.yaml을 함께 쓰는데,
+// 쓰는 순서가 정해져 있지 않아 lockfile이 몇 ms 늦을 수 있다(2026-11-30 today-ref에서 2ms). 두 파일은 내용도
+// 달라(다른 운영체제용 선택 의존성 등) 내용으로 비교할 수 없으므로, 이 시간 안의 차이는 같은 설치로 본다.
+const sameInstallMs = 5000;
+
+// 마지막 설치 뒤에 lockfile이 바뀌었으면(git pull 등) 다시 설치해야 한다.
 export function checkPnpmInstall(productDir, folder) {
   const label = folder === "." ? "의존성" : `의존성 ${folder}`;
   const lockfile = join(productDir, folder, "pnpm-lock.yaml");
@@ -323,7 +328,7 @@ export function checkPnpmInstall(productDir, folder) {
   if (!existsSync(installed)) return { label, state: "missing", detail: "pnpm install을 하지 않음" };
   const lockTime = statSync(lockfile).mtimeMs;
   const installTime = statSync(installed).mtimeMs;
-  if (lockTime > installTime) {
+  if (lockTime - installTime > sameInstallMs) {
     return { label, state: "old", cause: "lockfile", detail: `마지막 설치(${formatTime(installTime)}) 뒤 pnpm-lock.yaml이 바뀜(${formatTime(lockTime)})` };
   }
   return { label, state: "ok", detail: `${formatTime(installTime)} 설치, 그 뒤 lockfile 변경 없음` };

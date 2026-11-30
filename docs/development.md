@@ -88,7 +88,7 @@ node scripts/build-status.mjs --json
 - 대조 대상과 경로는 스크립트 위쪽의 `products`가 정합니다. 제품, 산출물 경로나 설치 위치가 바뀌면 그 표를 함께 고칩니다.
 - 빌드 뒤 소스 변경은 파일 수정 시각으로 판정합니다. `git pull`이나 브랜치 이동처럼 내용 없이 수정 시각만 바뀐 경우에도 오래됨으로 나옵니다.
 - 오늘의레퍼런스는 빌드 폴더에 `index.html`이 있어야 산출물로 셉니다. 갤러리는 설정된 캡처 폴더를, 템플릿과 완성작은 각자의 `public` 폴더를 빌드 입력에 포함합니다.
-- 의존성은 pnpm이 설치할 때 남기는 `node_modules/.pnpm/lock.yaml`과 `pnpm-lock.yaml`의 수정 시각을 비교합니다. Cargo와 Gradle 의존성은 빌드할 때 받으므로 따로 보지 않습니다.
+- 의존성은 pnpm이 설치할 때 남기는 `node_modules/.pnpm/lock.yaml`과 `pnpm-lock.yaml`의 수정 시각을 비교합니다. pnpm은 한 번 설치할 때 두 파일을 순서 없이 쓰므로 `pnpm-lock.yaml`이 5초 안에서 늦은 것은 같은 설치로 봅니다. 두 파일은 내용이 원래 달라 내용으로는 비교하지 않습니다. Cargo와 Gradle 의존성은 빌드할 때 받으므로 따로 보지 않습니다.
 - Windows 설치본은 실행 파일의 제품 버전과 SHA-256을 릴리스 빌드와 비교합니다. Screen Note는 설치 프로그램의 기본 경로, screen-gif는 실행 파일을 복사해 둔 `%LOCALAPPDATA%\Programs\screen-gif`를 봅니다.
 - Tauri 설치 파일은 실행 파일 안의 설치 형식 표시 `__TAURI_BUNDLE_TYPE_VAR_UNK`의 끝 세 글자를 바꿔 담습니다(NSIS는 `NSS`). 그래서 Screen Note처럼 설치 파일로 설치하는 제품은 `products`의 `tauriBundleType`에 그 값을 두고, 빌드 결과의 표시를 같은 값으로 바꾼 뒤 비교합니다. 실행 파일을 그대로 복사하는 screen-gif는 파일 전체를 비교합니다.
 - Android는 `adb devices`로 연결된 기기와 가상 기기마다 설치된 `versionName`을 읽습니다. adb 서버가 꺼져 있으면 이 명령이 서버를 켭니다. 기기 하나의 설치 버전 조회가 실패하면 그 기기를 미확인으로 표시하고 다음 기기를 점검합니다.
