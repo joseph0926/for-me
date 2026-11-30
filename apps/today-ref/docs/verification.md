@@ -389,3 +389,32 @@ refine.md의 지시서에 "지적의 종류"(fact, reference, taste)를 넣고, 
 - 하위 에이전트를 부르기 전에 완성작 폴더(새 폴더, git 밖)의 사본을 저장하지 않아 diff로 대조하지 못했고, 하위 에이전트가 말한 수정 세 곳을 코드에서 직접 찾아 확인했습니다.
 - 확인하지 못한 것: 움직임의 체감, 실제 휴대폰과 터치, Safari, 다크 모드 화면 전체 검사.
 - 사용자 확인: 정체성과 남긴 충돌을 이대로 둘지 묻자 사용자가 "이대로 확정"이라고 답했습니다. 완성작 README의 "사용자 결정"에 적었고 이 완성작에만 해당합니다. 사용자가 어느 화면을 열어 봤는지는 답에 없습니다. 이 PC에 기록 도구 앱이 없어 `followup`(`authority: user`)은 남기지 못했습니다.
+
+## 2026-11-30 갤러리 빌드가 캡처 저장소의 .git에 막힘
+
+환경: Windows 11 머신, Node 24.22.3, pnpm 12.21.0, Vite 8.3.8. `node scripts/build-status.mjs`에서 갤러리 산출물이 없다고 나왔고, 사용자 요청은 "고치고 빌드"입니다.
+
+- **원인.** 갤러리는 캡처 폴더(비공개 캡처 저장소)를 Vite의 `publicDir`로 써서, 빌드할 때 저장소의 `.git`까지 `gallery/dist`로 복사했습니다. Vite는 결과 폴더를 비울 때 `.git`을 남기므로, 다음 빌드가 그 안의 읽기 전용 Git 파일을 덮어쓰다 멈춥니다. `gallery/dist`에는 부분 복사된 `.git`(106MB)만 있고 `index.html`이 없었습니다.
+- **수정.** `gallery/vite.config.ts`에서 기본 복사(`build.copyPublicDir`)를 끄고, 숨김 항목(`.git`, `.DS_Store` 등)을 뺀 캡처만 빌드 뒤에 복사합니다. 개발 서버의 캡처 제공은 바꾸지 않았습니다. 기존 `gallery/dist`는 휴지통으로 옮겼습니다.
+
+| 검사 | 결과 |
+|---|---|
+| 수정 전 `pnpm build`(gallery) | 실패. `EPERM: operation not permitted, copyfile ...today-ref-captures\.git\objects\...` |
+| 수정 후 `pnpm build`(gallery) 연속 두 번 | 둘 다 통과. `dist`에 숨김 항목 0개, 캡처 779개 모두 복사, `index.html` 있음 |
+| `pnpm typecheck`, 갤러리 `tsc --noEmit` | 통과 |
+| `pnpm test` | 47개 중 46개 통과. 실패 1개는 `2026-11-28-config-console`의 상태가 11개라 "2~6개" 규칙에 걸린 것으로 이번 변경과 무관 |
+| `node scripts/build-status.mjs` | 갤러리 최신 |
+
+- 확인하지 못한 것: 빌드한 갤러리를 브라우저로 열어 캡처가 보이는지, macOS 사본의 빌드.
+
+## 2026-11-30 완성작 상태 파일의 개수 상한 없애기
+
+환경: Windows 11 머신, Node 24.22.3, pnpm 12.21.0. 앞 항목의 `pnpm test` 실패 1개를 이어 처리했습니다.
+
+- **원인.** `test/refine.test.ts`가 완성작마다 상태를 2~6개로 요구했는데 `2026-11-28-config-console`(11개), `2026-11-29-sns-app`(16개), `2026-11-29-sns-web`(12개)이 넘었습니다. 테스트가 첫 실패에서 멈춰 config-console만 보였습니다. 상한 6개는 테스트를 만든 커밋(`f5934f9`)에만 있고 [다듬기 루프](refine.md)에는 근거가 없었습니다. 세 완성작은 이 상태들로 다듬기 루프를 돌았습니다. 이 머신에는 tastepin의 상태 검사 코드가 없어 그쪽 제한은 확인하지 못했습니다.
+- **결정.** 사용자가 "상한 없애기"를 골랐습니다. 테스트는 2개 이상만 검사하고, refine.md에 같은 기준을 적었습니다. 세 완성작의 상태 파일은 바꾸지 않았습니다.
+
+| 검사 | 결과 |
+|---|---|
+| `pnpm test` | 47개 모두 통과 |
+| `pnpm typecheck` | 통과 |
