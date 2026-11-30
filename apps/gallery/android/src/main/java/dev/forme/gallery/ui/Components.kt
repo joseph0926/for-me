@@ -13,15 +13,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -184,6 +187,7 @@ data class SelectionHeaderState(val count: Int, val onCancel: () -> Unit)
  * 화면 맨 위 머리줄(ScreenHeader.tsx). 평소에는 큰 제목, 개수와 오른쪽 단추, 고르기 중에는 취소와 고른 장수를 보인다.
  * [onBack]이 있으면 제목 위에 뒤로 단추를 둔다.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScreenHeader(
     title: String,
@@ -194,12 +198,14 @@ fun ScreenHeader(
     showWordmark: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    // 사진 보기에서 시스템 막대를 숨겨도 뒤에 있는 목록의 높이는 유지한다.
+    val statusBars = WindowInsets.statusBarsIgnoringVisibility
     if (selecting != null) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .background(Natjang.colors.surface)
-                .statusBarsPadding()
+                .windowInsetsPadding(statusBars)
                 .height(56.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -227,7 +233,7 @@ fun ScreenHeader(
         Modifier
             .fillMaxWidth()
             .background(Natjang.colors.surface)
-            .statusBarsPadding()
+            .windowInsetsPadding(statusBars)
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
     ) {
         if (onBack != null) {
