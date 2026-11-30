@@ -1,0 +1,286 @@
+{
+  "id": "2026-11-30-balance-short",
+  "date": "2026-11-30",
+  "title": "잔액이 모자랄 때와 충전 유도",
+  "platform": "web",
+  "brief": "다른 저장소의 게임 상점 웹뷰에서 잔액이 모자랄 때 무엇을 보여 주고 어떻게 충전으로 이어 줄지 판단하려고 연 동작 수집입니다. 동작 id는 gamepurchase.short(모자랄 때: red 가격이나 합계를 빨갛게, block 이유를 보이고 막음, cap 살 수 있는 만큼으로 줄임, disabled 버튼만 흐리게, split 남은 잔액에 다른 결제 수단을 더함), purchase.topup(충전으로 잇는 방식: link 충전 안내나 버튼, auto 모자라면 자동 충전, difference 차액만 충전), gamecurrency.place(구매할 때 잔액 자리: top 화면 위쪽, dialog 확인 창 안, pay 결제 화면 안)입니다. 로그인 없이 상태를 만들 수 있는 웹 게임 2곳은 화면 없는 Chromium으로 직접 눌러 state로, 공식 도움말과 개발 문서, App Store 스크린샷은 still이나 read로, 개발자 포럼 이용자 글은 secondhand로 적었습니다. 이미 모은 2026-11-27-fc-shop r8(FIFA 모바일 구매 창의 음수 남은 잔액)과 2026-11-27-game-shop-official r12(그란 투리스모 7 구매 확인 창의 잔액과 충전 링크)는 다시 넣지 않고 함께 봅니다. 쿠키 동의는 누르지 않았습니다. 뺀 곳: Epic Games 도움말(포트나이트 V-Bucks 차액 충전 안내), Minecraft 도움말, Cookie Clicker(셋 다 보안 확인 페이지라 우회하지 않음), Microsoft 계정 잔액 도움말(그림 없고 내용이 겹침), 카카오페이, 네이버페이, 토스, 쿠팡, 스타벅스의 잔액 부족 도움말과 원신, eFootball, 포켓몬 GO의 부족 안내(공식 화면이나 본문을 찾지 못함).",
+  "references": [
+    {
+      "id": "r1",
+      "kind": "product",
+      "product": "Kittens Game",
+      "source": "Kittens Game 웹(로그인 없이)",
+      "title": "모자란 자원의 가격만 빨갛게, 버튼은 회색으로 흐리게",
+      "url": "https://kittensgame.com/web/",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": [
+        "gamepurchase.short",
+        "gamecurrency.place"
+      ],
+      "captures": [
+        "r1-1.png",
+        "r1-2.png"
+      ],
+      "points": [
+        "red: 가진 양(catnip 25)이 모자란 'Refine catnip' 위에 마우스를 올리면 설명 칸의 가격 100만 빨간 글자로 바뀌고, 버튼은 글자와 테두리가 회색으로 흐려집니다(r1-1).",
+        "살 수 있는 'Catnip Field'는 같은 설명 칸에서 가격 10을 검정 글자로 보여 주고 버튼도 진하게 남습니다(r1-2). 빨강은 가격 한 줄에만 쓰고 버튼에는 쓰지 않습니다.",
+        "가진 양은 위쪽 머리가 아니라 화면 왼쪽 자원 목록(catnip 25 /5000)에 늘 보이고, 가격 칸에 모자란 수(75)를 따로 적지는 않습니다.",
+        "로그인 없이 데스크톱 너비(1440px)에서 catnip을 25번 모은 뒤 본 상태입니다. 재화를 사는 상점이 아니라 자원으로 짓는 화면이고 충전 경로는 없습니다."
+      ]
+    },
+    {
+      "id": "r2",
+      "kind": "product",
+      "product": "Universal Paperclips",
+      "source": "Universal Paperclips 웹(로그인 없이)",
+      "title": "잔액 바로 아래 줄의 살 수 없는 버튼만 회색으로",
+      "url": "https://www.decisionproblem.com/paperclips/index2.html",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": [
+        "gamepurchase.short",
+        "gamecurrency.place"
+      ],
+      "captures": [
+        "r2-1.png"
+      ],
+      "points": [
+        "disabled: 'Available Funds: $ 8.50'일 때 가격 $5.00인 AutoClippers 버튼만 진하고, $15인 Wire와 $100.00인 Marketing 버튼은 회색으로 눌리지 않습니다.",
+        "가격 글자 'Cost: $ 15'는 살 수 있을 때와 같은 검정이고, 모자란 금액이나 이유 문구는 없습니다. 버튼의 흐림만으로 모자람을 알립니다.",
+        "잔액은 위쪽 머리가 아니라 Business 묶음의 첫 줄에 있고, 가격이 붙은 버튼들이 그 아래 같은 열에 쌓여 잔액과 가격을 위아래로 바로 비교합니다.",
+        "데스크톱 너비에서 클립 150개를 만들어 판 뒤 본 상태입니다. 충전 경로가 없는 게임이라 purchase.topup 근거는 아닙니다."
+      ]
+    },
+    {
+      "id": "r3",
+      "kind": "product",
+      "product": "Roblox",
+      "source": "Roblox 개발자 포럼 이용자 글",
+      "title": "얼마가 모자란지 없이 오류 창과 OK 하나로 막는 부족 안내",
+      "url": "https://devforum.roblox.com/t/purchasing-an-expensive-item-should-inform-you-how-much-the-item-costs/2402199",
+      "checkedOn": "2026-11-30",
+      "evidence": "secondhand",
+      "behavior": [
+        "gamepurchase.short",
+        "purchase.topup"
+      ],
+      "captures": [
+        "r3-1.png"
+      ],
+      "points": [
+        "block: 게임 안에서 가진 Robux보다 비싼 상품을 사려 하면 'Error' 창에 'This item costs more Robux than you have available. Please leave this experience and go to the Robux screen to purchase more.'와 OK 버튼 하나만 둡니다.",
+        "모자란 Robux 수, 상품 이름, 가격이 창에 없습니다. 글쓴이는 이 때문에 얼마를 사야 할지 모른다고 지적하며 모자란 양과 상품 정보를 넣어 달라고 요청합니다.",
+        "충전 버튼 없이 게임을 나가 Robux 화면으로 가라고 글로만 안내합니다. 2025-10 같은 포럼 글(https://devforum.roblox.com/t/error-message-that-appears-when-you-cannot-buy-the-amount-of-robux-required-for-an-item-is-confusing/4022064)도 같은 문구를 보고하며 'Open Robux Page' 버튼을 달라고 합니다.",
+        "두 글 모두 한 번에 사는 Robux 묶음보다 비싼 상품에서 이 창을 봤다고 적어서, 평범하게 조금 모자랄 때도 같은 창이 뜨는지는 확인하지 못했습니다.",
+        "2023-05 이용자가 올린 스크린샷이고, 다른 이용자 이름이 보이는 채팅과 순위표는 잘라 냈습니다."
+      ]
+    },
+    {
+      "id": "r4",
+      "kind": "product",
+      "product": "Roblox",
+      "source": "Roblox Creator Hub 문서, App Store(한국)",
+      "title": "구매 확인 창 아래의 산 뒤 잔액과 아바타 상점 오른쪽 위 잔액",
+      "url": "https://create.roblox.com/docs/production/monetization/developer-products",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": [
+        "gamecurrency.place"
+      ],
+      "captures": [
+        "r4-1.png",
+        "r4-2.jpg"
+      ],
+      "points": [
+        "dialog: 게임 안 구매 확인 창 'Buy Item'은 상품 그림과 'Would you like to buy \"Mana Refill\"?' 아래에 Cancel과 Robux 아이콘이 붙은 가격 버튼(25)을 같은 폭으로 나란히 두고, 그 밑에 작은 글씨로 'Your balance after this transaction will be 1560'을 적습니다(r4-1).",
+        "지금 잔액이 아니라 산 뒤 잔액을 가격 버튼 바로 밑에 둡니다. 수량 선택은 없습니다.",
+        "top: 아바타 상점 화면은 오른쪽 위, 캐릭터 미리보기 위에 Robux 잔액 '1,234' 알약을 띄우고, 아래 상품 카드마다 Robux 아이콘과 가격(580, 65, 105)을 둡니다(r4-2, https://apps.apple.com/kr/app/id431946152).",
+        "r4-1은 개발 문서의 예시 그림, r4-2는 홍보 문구가 붙은 스토어 스크린샷이며 어느 쪽에도 잔액이 모자란 상태는 없습니다."
+      ]
+    },
+    {
+      "id": "r5",
+      "kind": "product",
+      "product": "Nintendo eShop",
+      "source": "닌텐도 영국 공식 지원 페이지",
+      "title": "확인 화면 대신 나오는 'You do not have sufficient funds' 화면",
+      "url": "https://www.nintendo.com/en-gb/Support/Nintendo-Switch/How-to-Manage-or-Delete-Friends-1434313.html",
+      "checkedOn": "2026-11-30",
+      "evidence": "read",
+      "behavior": [
+        "gamepurchase.short",
+        "purchase.topup"
+      ],
+      "captures": [],
+      "points": [
+        "block: 'Proceed to Purchase'를 누른 뒤 잔액이 모자라면 구매 확인 화면 대신 'You do not have sufficient funds' 화면이 따로 나온다고 적습니다.",
+        "link: 그 화면에서 My Nintendo Gold Points를 먼저 쓸 수 있고(Redeem Points, 포인트가 0이면 버튼이 나오지 않음), 그래도 모자라면 신용카드, eShop 카드, PayPal 중 하나로 잔액을 더해 구매를 마치게 이어집니다.",
+        "포인트로 모자람이 메워지면 바로 Purchase를 누를 수 있다고 적어, 부족 화면을 떠나지 않고 구매까지 끝내는 흐름입니다.",
+        "페이지 제목은 'How to Purchase or Download Content in Nintendo eShop'입니다. 본문만 읽었고 쿠키 안내가 본문을 가려 캡처하지 않았으며 화면 그림은 없습니다. 검색 요약에 나온 '모자란 금액만 결제(Required Amount Only)' 선택지는 본문에서 확인하지 못했습니다."
+      ]
+    },
+    {
+      "id": "r6",
+      "kind": "product",
+      "product": "PlayStation Store",
+      "source": "PlayStation 한국 공식 지원 페이지",
+      "title": "결제 중 오류 코드로 막고 지갑 충전 순서를 안내",
+      "url": "https://www.playstation.com/ko-kr/support/error-codes/ps4/ws-43701-5/",
+      "checkedOn": "2026-11-30",
+      "evidence": "read",
+      "behavior": [
+        "gamepurchase.short",
+        "purchase.topup"
+      ],
+      "captures": [
+        "r6-1.png"
+      ],
+      "points": [
+        "block: 잔액이 모자라면 결제 중 오류 WS-43701-5와 '지갑에 잔액이 부족해 구매할 수 없습니다.'가 나온다고 적습니다.",
+        "link: 해결 방법은 결제 방법이나 PlayStation Store 기프트 카드로 지갑을 충전한 뒤 콘솔을 재시작하라는 번호 목록이고, 바로 밑에 '지갑을 충전해 PS Store에서 구매하는 방법' 링크를 둡니다(r6-1).",
+        "오류 화면에 모자란 금액이나 바로 충전하는 버튼이 있는지는 적혀 있지 않습니다.",
+        "휴대폰 너비로 연 도움말 본문만 읽었고 오류 화면 그림은 없습니다."
+      ]
+    },
+    {
+      "id": "r7",
+      "kind": "product",
+      "product": "Steam",
+      "source": "Steam 고객지원(한국어)",
+      "title": "모자라면 남은 금액을 다른 결제 수단으로, 잔액은 오른쪽 위",
+      "url": "https://help.steampowered.com/ko/faqs/view/78E3-7431-1E88-AD59",
+      "checkedOn": "2026-11-30",
+      "evidence": "read",
+      "behavior": [
+        "gamepurchase.short",
+        "purchase.topup",
+        "gamecurrency.place"
+      ],
+      "captures": [
+        "r7-1.png",
+        "r7-2.png"
+      ],
+      "points": [
+        "split: 'Steam 지갑 자금이 충분하지 않아 구매를 완료할 수 없는 경우, 남은 잔액을 지불하려면 다른 결제 수단을 입력해야' 한다고 적습니다. 막지 않고 잔액을 먼저 쓰고 나머지를 다른 수단으로 받습니다(r7-2).",
+        "top: 현재 잔액은 오른쪽 위 프로필 이름 옆에 표시된다고 적습니다.",
+        "link: 충전은 계정 정보의 'Store & Purchase History' 칸에서 '+ Add funds to your Steam Wallet' 버튼과 그 아래 'Wallet Balance $0.00'으로 합니다(r7-1, 도움말에 실린 계정 화면).",
+        "결제 단계 화면은 그림이 없어 보지 못했고, 게임 안 소액 결제에서도 같은지는 확인하지 않았습니다."
+      ]
+    },
+    {
+      "id": "r8",
+      "kind": "product",
+      "product": "Battle.net",
+      "source": "Blizzard 고객지원",
+      "title": "남은 잔액을 쓰는 체크 칸과 차액만 충전하는 길",
+      "url": "https://support.blizzard.com/ko/article/32375",
+      "checkedOn": "2026-11-30",
+      "evidence": "read",
+      "behavior": [
+        "gamepurchase.short",
+        "purchase.topup"
+      ],
+      "captures": [
+        "r8-1.png"
+      ],
+      "points": [
+        "split: 저장된 다른 결제 수단으로 결제할 때 남은 Battle.net 잔액으로 일부를 내는 선택 칸을 체크할 수 있다고 적습니다(r8-1).",
+        "difference: 결합할 수 없는 결제 수단이면 잔액을 차액만큼 충전한 뒤 전액을 잔액으로 내라고 안내합니다.",
+        "결제 수단의 통화가 계정 통화와 같아야 하고, 결합 결제가 실패하면 잔액이 돌아오는 데 최대 한 시간이 걸린다고 적습니다.",
+        "한국어 주소로 열었지만 영어 본문이 나왔습니다. 본문만 읽었고 결제 화면 그림은 없습니다."
+      ]
+    },
+    {
+      "id": "r9",
+      "kind": "product",
+      "product": "Google Play",
+      "source": "Google Play 고객센터(한국어)",
+      "title": "잔액이 모자라면 다른 결제 수단이나 프로모션과 합쳐 결제",
+      "url": "https://support.google.com/googleplay/answer/6080850?hl=ko",
+      "checkedOn": "2026-11-30",
+      "evidence": "read",
+      "behavior": [
+        "gamepurchase.short"
+      ],
+      "captures": [
+        "r9-1.png"
+      ],
+      "points": [
+        "split: '잔액이 구매액보다 적을 경우 Google Play 잔액을 다른 결제 수단 또는 프로모션과 조합하여 사용할 수 있습니다'라고 적습니다(r9-1).",
+        "VAT 포함 금액에 따라 일부 제한이 있을 수 있다고 덧붙이고, 잔액은 같은 통화로 파는 콘텐츠에만 쓸 수 있다고 적습니다.",
+        "앱 안 결제(게임 재화 포함)에서 결제 시트가 어떻게 보이는지는 본문에 없습니다. 한국어 도움말 본문만 읽었습니다."
+      ]
+    },
+    {
+      "id": "r10",
+      "kind": "product",
+      "product": "트래블월렛",
+      "source": "트래블월렛 고객센터(채널톡 문서)",
+      "title": "결제 때 잔액이 모자라면 연결 계좌에서 자동 충전하는 스위치",
+      "url": "https://docs.channel.io/travelwallet/ko/articles/부족한-결제-금액만큼-자동으로-충전이-가능한가요-7fcc130a",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": [
+        "purchase.topup"
+      ],
+      "captures": [
+        "r10-1.png"
+      ],
+      "points": [
+        "auto: 카드 결제 때 잔액이 모자라면 연결 계좌에서 자동으로 충전한 뒤 결제하는 '잔액 부족 시 자동충전'을 계좌마다 켜고 끕니다.",
+        "설정 그림은 더보기에서 '계좌/충전 관리'로 들어가 계좌를 고르면 아래에서 시트가 올라와 은행 로고, 계좌번호, '주계좌'와 '자동충전계좌' 배지, '잔액 부족 시 자동충전' 스위치를 보여 줍니다.",
+        "본문은 자동충전이 원화 1만 원 단위로 최소 1만 원, 최대 100만 원까지라고 적습니다. 모자란 금액을 1만 원 단위로 올려 충전하는 것으로 읽히지만 실제 충전액은 확인하지 못했습니다.",
+        "도움말의 설정 그림이며 결제 순간의 화면은 없습니다. 그림 속 이름과 계좌번호는 예시 값입니다."
+      ]
+    },
+    {
+      "id": "r11",
+      "kind": "product",
+      "product": "스타벅스",
+      "source": "App Store(한국)",
+      "title": "결제 바코드 위의 카드 잔액과 아래 시트의 충전하기",
+      "url": "https://apps.apple.com/kr/app/id466682252",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": [
+        "gamecurrency.place",
+        "purchase.topup"
+      ],
+      "captures": [
+        "r11-1.jpg"
+      ],
+      "points": [
+        "pay: 결제 화면은 스타벅스 카드 그림 바로 아래에 카드 이름(리저브 카드)과 잔액 '9,000원'을 크게 두고, 그 밑에 바코드와 유효 시간을 둡니다.",
+        "link: 같은 화면 아래 시트의 왼쪽 끝에 초록 글자 '충전하기', 오른쪽에 '내 카드 관리'를 두어 잔액을 본 자리에서 바로 충전으로 갈 수 있습니다.",
+        "잔액이 모자란 상태나 사이렌 오더 결제 화면은 스크린샷에 없습니다.",
+        "홍보 문구가 붙은 App Store 스크린샷이며 현재 앱은 확인하지 않았습니다."
+      ]
+    },
+    {
+      "id": "r12",
+      "kind": "product",
+      "product": "카카오페이",
+      "source": "App Store(한국)",
+      "title": "결제 바코드 아래 페이머니 잔액, 충전 계좌, 포인트 사용 스위치",
+      "url": "https://apps.apple.com/kr/app/id1464496236",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": [
+        "gamecurrency.place",
+        "purchase.topup"
+      ],
+      "captures": [
+        "r12-1.jpg"
+      ],
+      "points": [
+        "pay: 결제용 바코드와 QR 바로 아래에 '페이머니 257,400원'과 그 밑 작은 글씨 '충전계좌 카카오뱅크 2868'을 묶어, 결제 순간의 잔액과 충전에 쓸 계좌를 함께 보여 줍니다.",
+        "다음 줄 '페이포인트 사용 4,060원'은 노란 스위치로 켜고 끄며, 다른 재화를 결제에 더할지 고르게 합니다.",
+        "잔액 오른쪽 아래 화살표는 결제 수단을 바꾸는 것으로 보이지만 눌러 보지 않았습니다. 잔액이 모자랄 때 자동 충전되는지는 이 화면에 없습니다.",
+        "홍보 문구가 붙은 App Store 스크린샷입니다."
+      ]
+    }
+  ],
+  "selection": null,
+  "status": "collected"
+}
