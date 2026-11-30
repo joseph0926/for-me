@@ -19,9 +19,24 @@ data class MemoryCounts(val learning: Int, val lasting: Int, val graduated: Int)
     val total: Int get() = learning + lasting + graduated
 }
 
+data class RecallCounts(val recalled: Int, val rated: Int, val unrated: Int)
+
+data class RecallPeriod(val recalled: Int, val rated: Int, val unrated: Int, val due: Int) {
+    val percent: Int? get() = if (rated == 0) null else Math.round(100f * recalled / rated)
+}
+
+private fun recallPeriod(records: LearningRecords, end: LocalDate): RecallPeriod {
+    val days = end.minusDays(6)..end
+    val counts = records.recallByDay.filterKeys { it in days }.values
+    val due = records.words.count { it.reservedRecallSentence && it.introducedOn.plusDays(1) in days }
+    return RecallPeriod(counts.sumOf { it.recalled }, counts.sumOf { it.rated }, counts.sumOf { it.unrated }, due)
+}
+
 data class RecordSummary(
     // 오늘을 마지막으로 한 7일
     val week: List<DayActivity>,
+    val recallWeek: RecallPeriod,
+    val previousRecallWeek: RecallPeriod,
     val streakDays: Int,
     val memory: MemoryCounts,
     // 지금까지 공부한 날 수와 이번 달에 공부한 날
@@ -57,6 +72,8 @@ fun recordSummary(records: LearningRecords, today: LocalDate): RecordSummary {
     )
     return RecordSummary(
         week = week,
+        recallWeek = recallPeriod(records, today),
+        previousRecallWeek = recallPeriod(records, today.minusDays(7)),
         streakDays = streakDays(studiedDays, today),
         memory = memory,
         totalStudiedDays = studiedDays.size,

@@ -2,8 +2,13 @@ package dev.forme.english.data
 
 import androidx.room.withTransaction
 import dev.forme.english.study.Answered
+import dev.forme.english.study.Grade
+import dev.forme.english.study.FIRST_REVIEW_SENTENCE
 import dev.forme.english.study.FinishedSession
 import dev.forme.english.study.LearningRecords
+import dev.forme.english.study.RecallCounts
+import dev.forme.english.study.QuizFormat
+import dev.forme.english.study.SessionItem
 import dev.forme.english.study.SessionKind
 import dev.forme.english.study.WordProgress
 import dev.forme.english.study.nextDue
@@ -30,7 +35,7 @@ private fun sessionKindOf(code: String): SessionKind? = SessionKind.entries.firs
 class LearningStore(private val database: LearningDatabase) {
     private val dao = database.dao()
 
-    val records: Flow<LearningRecords> = combine(
+    private val activity = combine(
         dao.progress(),
         dao.wordbook(),
         dao.finishedSessions(),
@@ -39,7 +44,7 @@ class LearningStore(private val database: LearningDatabase) {
     ) { progress, wordbook, sessions, seconds, reviewed ->
         LearningRecords(
             words = progress.map {
-                WordProgress(it.wordId, it.stage, it.dueEpochDay?.let(LocalDate::ofEpochDay), LocalDate.ofEpochDay(it.introducedEpochDay))
+                WordProgress(it.wordId, it.stage, it.dueEpochDay?.let(LocalDate::ofEpochDay), LocalDate.ofEpochDay(it.introducedEpochDay), it.reservedRecallSentence)
             },
             wordbook = wordbook.map { it.wordId },
             // 알 수 없는 종류(나중 버전이 쓴 기록)는 건너뛰고 나머지는 그대로 읽는다.
@@ -53,29 +58,73 @@ class LearningStore(private val database: LearningDatabase) {
         )
     }
 
+    val records: Flow<LearningRecords> = combine(activity, dao.nextDayChecks()) { records, checks ->
+        records.copy(recallByDay = checks.associate {
+            LocalDate.ofEpochDay(it.epochDay) to RecallCounts(it.recalled, it.attempted - it.unrated, it.unrated)
+        })
+    }
+
+    /** 첫 답을 저장한 뒤에만 뜻을 공개한다. 확인 중에 앱을 닫으면 미채점으로 남는다. */
+    suspend fun submitMeaning(sessionId: Long, item: SessionItem, scheduled: Boolean, response: String, now: Long, today: LocalDate): Long =
+        database.withTransaction {
+            val day = today.toEpochDay()
+            val progress = if (scheduled) dao.progressOf(item.word.id) else null
+            val nextDay = progress?.reservedRecallSentence == true && progress.introducedEpochDay + 1 == day &&
+                item.sentenceIndex == FIRST_REVIEW_SENTENCE && !dao.hasNextDayCheck(item.word.id)
+            val unknown = response.isBlank()
+            val id = dao.insertAnswer(
+                AnswerRow(
+                    sessionId = sessionId,
+                    wordId = item.word.id,
+                    grade = if (unknown) Grade.Fail.code else "unrated",
+                    scheduled = unknown && scheduled,
+                    answeredAtMillis = now,
+                    answeredEpochDay = day,
+                    format = QuizFormat.Meaning.code,
+                    firstResponse = response,
+                    sentenceIndex = item.sentenceIndex,
+                    nextDayCheck = nextDay,
+                    usedHint = false,
+                ),
+            )
+            if (unknown && scheduled) advanceSchedule(item.word.id, Grade.Fail, today)
+            id
+        }
+
     suspend fun startSession(kind: SessionKind, nowMillis: Long, today: LocalDate, passageId: String? = null): Long =
         dao.insertSession(SessionRow(kind = kind.code, startedAtMillis = nowMillis, epochDay = today.toEpochDay(), passageId = passageId))
 
     /** 답 하나를 남기고, 일정에 세는 답이면 그 단어의 복습 단계와 다음 날짜를 바꾼다. */
-    suspend fun recordAnswer(sessionId: Long, answered: Answered, nowMillis: Long, today: LocalDate) {
+    suspend fun recordAnswer(sessionId: Long, answered: Answered, nowMillis: Long, today: LocalDate,
+        sentenceIndex: Int, response: String, usedHint: Boolean, meaningAnswerId: Long?) {
         database.withTransaction {
-            dao.insertAnswer(
-                AnswerRow(
-                    sessionId = sessionId,
-                    wordId = answered.wordId,
-                    grade = answered.grade.code,
-                    scheduled = answered.scheduled,
-                    answeredAtMillis = nowMillis,
-                    answeredEpochDay = today.toEpochDay(),
-                    format = answered.format.code,
-                ),
-            )
-            if (!answered.scheduled) return@withTransaction
-            // 복습 대상이 아닌 단어의 답은 일정을 만들지 않는다(정상 흐름에서는 생기지 않음).
-            val current = dao.progressOf(answered.wordId) ?: return@withTransaction
-            val stage = nextStage(current.stage, answered.grade)
-            dao.upsertProgress(current.copy(stage = stage, dueEpochDay = nextDue(stage, today)?.toEpochDay()))
+            if (meaningAnswerId != null) {
+                if (dao.rateMeaning(meaningAnswerId, sessionId, answered.grade.code, answered.scheduled) == 0) return@withTransaction
+            } else {
+                dao.insertAnswer(
+                    AnswerRow(
+                        sessionId = sessionId,
+                        wordId = answered.wordId,
+                        grade = answered.grade.code,
+                        scheduled = answered.scheduled,
+                        answeredAtMillis = nowMillis,
+                        answeredEpochDay = today.toEpochDay(),
+                        format = answered.format.code,
+                        sentenceIndex = sentenceIndex,
+                        firstResponse = response,
+                        usedHint = usedHint,
+                    ),
+                )
+            }
+            if (answered.scheduled) advanceSchedule(answered.wordId, answered.grade, today)
         }
+    }
+
+    private suspend fun advanceSchedule(wordId: String, grade: Grade, today: LocalDate) {
+        val current = dao.progressOf(wordId) ?: return
+        if (current.dueEpochDay == null || current.dueEpochDay > today.toEpochDay()) return
+        val stage = nextStage(current.stage, grade)
+        dao.upsertProgress(current.copy(stage = stage, dueEpochDay = nextDue(stage, today)?.toEpochDay()))
     }
 
     suspend fun finishSession(sessionId: Long, nowMillis: Long, today: LocalDate, seconds: Int, score: Int? = null) {
@@ -87,11 +136,13 @@ class LearningStore(private val database: LearningDatabase) {
     }
 
     /** 새 단어 익히기를 마치면 익힌 단어를 첫 간격(내일)에 넣고 단어장에서 뺀다. 중간에 그만두면 부르지 않는다. */
-    suspend fun finishLearning(sessionId: Long, wordIds: List<String>, nowMillis: Long, today: LocalDate, seconds: Int) {
+    suspend fun finishLearning(sessionId: Long, wordIds: List<String>, recalledIds: Set<String>, nowMillis: Long, today: LocalDate, seconds: Int) {
         database.withTransaction {
-            val firstStage = 1
             dao.insertProgressIfAbsent(
-                wordIds.map { WordProgressRow(it, firstStage, nextDue(firstStage, today)?.toEpochDay(), today.toEpochDay()) },
+                wordIds.map { wordId ->
+                    val stage = if (wordId in recalledIds) 1 else 0
+                    WordProgressRow(wordId, stage, today.plusDays(1).toEpochDay(), today.toEpochDay(), reservedRecallSentence = true)
+                },
             )
             dao.removeFromWordbook(wordIds)
             dao.finishSession(sessionId, nowMillis, today.toEpochDay(), seconds, null)

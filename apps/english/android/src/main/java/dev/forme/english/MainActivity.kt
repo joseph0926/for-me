@@ -95,6 +95,7 @@ private fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     onHint = viewModel::showHint,
                     onOpenChoices = viewModel::openChoices,
                     onAnswer = viewModel::answer,
+                    onSubmitMeaning = viewModel::submitMeaning,
                     onNext = viewModel::nextWord,
                     onFinish = viewModel::finishWords,
                     onClose = viewModel::close,

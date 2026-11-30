@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.forme.english.speech.Speech
+import dev.forme.english.study.QuizFormat
 import dev.forme.english.study.Phase
 import dev.forme.english.study.WordSession
 
@@ -54,6 +56,31 @@ class QuizInput(
     val onPlaced: (List<Int>) -> Unit,
     val onSubmit: () -> Unit,
 )
+
+@Composable
+fun MeaningQuiz(session: WordSession, input: QuizInput) {
+    val item = session.item
+    Text("표시한 단어가 이 문장에서 무슨 뜻인가요?", style = PromptStyle)
+    MarkedSentence(item.sentence.en, TextStyle(fontSize = 22.sp, lineHeight = 32.sp), Modifier.padding(top = 16.dp))
+    if (session.phase == Phase.Recall) {
+        OutlinedTextField(
+            value = input.spelling,
+            onValueChange = input.onSpelling,
+            label = { Text("문장 속 뜻을 내 말로") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done, hintLocales = LocaleList("ko")),
+            keyboardActions = KeyboardActions(onDone = { input.onSubmit() }),
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+        )
+    } else {
+        Text("내 답  ${session.meaningAttempt.orEmpty().ifBlank { "모르겠어요" }}", modifier = Modifier.padding(top = 24.dp))
+        Text("단어 뜻  ${item.word.meaning}", modifier = Modifier.padding(top = 12.dp), style = PromptStyle)
+        Text(item.sentence.ko, modifier = Modifier.padding(top = 8.dp))
+        if (session.phase == Phase.CheckMeaning) {
+            Text("표현이 달라도 이 문장에서 뜻이 통하면 맞았다고 표시하세요.", modifier = Modifier.padding(top = 16.dp))
+        }
+    }
+}
 
 @Composable
 fun SpellQuiz(session: WordSession, speech: Speech, input: QuizInput) {
@@ -107,9 +134,14 @@ fun ArrangeQuiz(session: WordSession, speech: Speech, input: QuizInput) {
     val item = session.item
     val answered = session.phase == Phase.Answered
     val tiles = item.arrangeTiles
-    Text("해석에 맞게 낱말을 놓으세요", style = PromptStyle.copy(color = colors.muted))
+    val pair = item.pair.takeIf { item.format == QuizFormat.Place }
+    Text(if (pair != null) "두 빈칸에 넣을 카드를 위에서부터 고르세요" else "해석에 맞게 표현을 완성하세요", style = PromptStyle.copy(color = colors.muted))
     Text(
-        item.sentence.ko,
+        if (pair != null) {
+            val prompts = if (item.arrangeAnswer.first() == pair.first) listOf(pair.firstPrompt, pair.secondPrompt)
+                else listOf(pair.secondPrompt, pair.firstPrompt)
+            prompts.mapIndexed { index, prompt -> "${index + 1}. $prompt" }.joinToString("\n")
+        } else item.phrase?.meaning ?: item.sentence.ko,
         modifier = Modifier.padding(top = 12.dp),
         style = TextStyle(fontSize = 20.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.01).em),
     )
@@ -133,14 +165,11 @@ fun ArrangeQuiz(session: WordSession, speech: Speech, input: QuizInput) {
     }
     if (answered) {
         if (!session.correct) {
-            Text("맞는 문장", modifier = Modifier.padding(top = 20.dp), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.muted))
+            Text("정답", modifier = Modifier.padding(top = 20.dp), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.muted))
         }
-        MarkedSentence(
-            item.sentence.en,
-            TextStyle(fontSize = 20.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium),
-            Modifier.padding(top = if (session.correct) 20.dp else 4.dp),
-        )
-        AnsweredRow(session, item.plainSentence, speech)
+        val answer = item.arrangeAnswer.joinToString(if (pair == null) " " else " / ")
+        Text(answer, modifier = Modifier.padding(top = 8.dp), style = PromptStyle)
+        if (pair == null) AnsweredRow(session, answer, speech)
     } else {
         // 아직 놓지 않은 카드. 놓은 카드는 자리를 비워 두지 않고 빠진다
         FlowRow(
@@ -153,7 +182,8 @@ fun ArrangeQuiz(session: WordSession, speech: Speech, input: QuizInput) {
             }
         }
     }
-    HintLine(session.hintShown, "처음 두 낱말", item.arrangeHint)
+    HintLine(session.hintShown, if (pair == null) "처음 두 낱말" else "첫 빈칸",
+        if (pair == null) item.arrangeHint else item.arrangeAnswer.first())
 }
 
 /** 답을 낸 뒤 문장 아래 줄. 문장 소리와, 고르기 문제처럼 일정에 세는 복습이면 다음 복습 시점 배지를 둔다. */

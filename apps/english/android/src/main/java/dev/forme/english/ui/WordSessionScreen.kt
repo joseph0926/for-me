@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -65,6 +66,7 @@ class WordSessionActions(
     val onHint: () -> Unit,
     val onOpenChoices: () -> Unit,
     val onAnswer: (String) -> Unit,
+    val onSubmitMeaning: (String) -> Unit,
     val onNext: () -> Unit,
     val onFinish: () -> Unit,
     val onClose: () -> Unit,
@@ -90,8 +92,9 @@ fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSession
         val item = session.item
         when (item.format) {
             QuizFormat.Choice -> Unit
+            QuizFormat.Meaning -> if (spelling.isNotBlank()) actions.onSubmitMeaning(spelling.trim())
             QuizFormat.Spell -> if (spelling.isNotBlank()) actions.onAnswer(spelling)
-            QuizFormat.Arrange -> {
+            QuizFormat.Place, QuizFormat.Arrange -> {
                 val tiles = item.arrangeTiles
                 if (placed.size == tiles.size) actions.onAnswer(placed.joinToString(" ") { tiles[it] })
             }
@@ -113,7 +116,7 @@ fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSession
     ) {
         Box(Modifier.fillMaxSize().background(colors.surface).statusBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
-                SessionTop(session.progressDone, session.baseCount, session.retryLabel, requestClose)
+                SessionTop(session.progressDone, session.progressTotal, session.retryLabel, requestClose)
                 AnimatedContent(
                     targetState = session.position,
                     modifier = Modifier.weight(1f),
@@ -136,11 +139,13 @@ fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSession
                         when {
                             item.kind == ItemKind.Explain -> ExplainCard(shown, speech)
                             item.format == QuizFormat.Spell -> SpellQuiz(shown, speech, input)
-                            item.format == QuizFormat.Arrange -> ArrangeQuiz(shown, speech, input)
+                            item.format == QuizFormat.Meaning -> MeaningQuiz(shown, input)
+                            item.format in listOf(QuizFormat.Place, QuizFormat.Arrange) -> ArrangeQuiz(shown, speech, input)
                             else -> QuizCard(shown, speech, actions.onAnswer)
                         }
                     }
                 }
+                if (session.saveFailed) Text("답을 저장하지 못했어요. 저장 공간을 확인하고 다시 눌러 주세요.", Modifier.padding(horizontal = 20.dp))
                 BottomActions(session, input, actions)
             }
             ResultBand(
@@ -158,24 +163,36 @@ fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSession
 @Composable
 private fun BottomActions(session: WordSession, input: QuizInput, actions: WordSessionActions) {
     val item = session.item
-    Box(Modifier.navigationBarsPadding()) {
+    Box(Modifier.navigationBarsPadding().imePadding()) {
         when {
             item.kind == ItemKind.Explain -> PrimaryButton(
-                "익혔어요",
+                "연습 시작",
                 actions.onNext,
                 Modifier
                     .fillMaxWidth()
                     .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
             )
+            session.phase == Phase.CheckMeaning -> Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SecondaryButton("뜻이 달랐어요", { actions.onAnswer(Grade.Fail.code) }, Modifier.weight(1f))
+                PrimaryButton("뜻이 맞았어요", { actions.onAnswer(Grade.Pass.code) }, Modifier.weight(1f))
+            }
             session.phase == Phase.Recall -> Row(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SecondaryButton("힌트", actions.onHint, Modifier.width(96.dp), enabled = !session.hintShown)
+                if (item.format == QuizFormat.Meaning) {
+                    SecondaryButton("모르겠어요", { actions.onSubmitMeaning("") }, Modifier.weight(1f))
+                } else {
+                    SecondaryButton("힌트", actions.onHint, Modifier.width(96.dp), enabled = !session.hintShown)
+                }
                 when (item.format) {
                     QuizFormat.Choice -> PrimaryButton("뜻 고르기", actions.onOpenChoices, Modifier.weight(1f))
+                    QuizFormat.Meaning -> PrimaryButton("뜻 확인", input.onSubmit, Modifier.weight(1f), enabled = input.spelling.isNotBlank())
                     QuizFormat.Spell -> PrimaryButton("확인", input.onSubmit, Modifier.weight(1f), enabled = input.spelling.isNotBlank())
-                    QuizFormat.Arrange ->
+                    QuizFormat.Place, QuizFormat.Arrange ->
                         PrimaryButton("확인", input.onSubmit, Modifier.weight(1f), enabled = input.placed.size == item.arrangeTiles.size)
                 }
             }
@@ -263,25 +280,32 @@ private fun BandDetail(session: WordSession) {
     if (item.format == QuizFormat.Spell && (!correct || session.picked?.trim()?.lowercase() != item.target.lowercase())) {
         BandText("이 문장에서는 ${item.target}")
     }
+    if (session.mode == SessionMode.Learn) {
+        if (item.counted && item.format == QuizFormat.Meaning) {
+            val message = when {
+                correct -> "혼자 떠올렸어요. 이 단어는 오늘 여기까지예요."
+                item.retries == 0 -> "뜻을 고르는 연습 뒤, 다른 문제를 풀고 다시 떠올려 봐요."
+                else -> "다시 볼 단어에 남겨요. 내일 새 문장에서 다시 만나요."
+            }
+            BandText(message, muted = true)
+        }
+        if (!correct) item.word.note?.let { NoteBox(it) }
+        return
+    }
     if (!item.counted) {
         val again = !correct && item.retries < MAX_RETRIES
-        when {
-            session.mode == SessionMode.Review -> BandText(if (again) RETRY_NOTICE else "복습 날짜는 그대로 내일이에요", muted = true)
-            again -> BandText(RETRY_NOTICE, muted = true)
-        }
+        BandText(if (again) RETRY_NOTICE else "첫 답으로 정한 복습 날짜를 유지해요", muted = true)
         return
     }
     if (!correct) item.word.note?.let { NoteBox(it) }
-    if (session.mode == SessionMode.Review) {
-        if (!correct) BandText(RETRY_NOTICE, muted = true)
-        if (correct && session.hintShown) BandText(HINTED_NOTICE, muted = true)
-    }
+    if (!correct) BandText(RETRY_NOTICE, muted = true)
+    if (correct && session.hintShown) BandText(HINTED_NOTICE, muted = true)
 }
 
 private fun closeDetail(session: WordSession): String {
-    if (session.mode == SessionMode.Learn) return "지금 그만하면 이번에 익힌 단어는 저장되지 않아요. 단어장에 넣은 단어는 그대로 남아요."
+    if (session.mode == SessionMode.Learn) return "제출한 답은 남아요. 지금 그만하면 이번 단어의 다음 복습 날짜는 정해지지 않아요."
     val answered = session.results.size
-    val retry = if (session.pendingRetries > 0) " 틀려서 다시 물을 단어는 내일 복습으로 넘어가요." else ""
+    val retry = if (session.pendingRetries > 0) " 남은 추가 연습은 여기서 마쳐요." else ""
     return "답한 단어 ${answered}개는 저장됐어요. 남은 단어는 홈에 그대로 남아요.$retry"
 }
 
@@ -309,7 +333,7 @@ private fun SessionSummary(session: WordSession, onDone: () -> Unit) {
             .navigationBarsPadding()
             .padding(start = 20.dp, end = 20.dp, top = 40.dp, bottom = 20.dp),
     ) {
-        Text(if (review) "복습을 마쳤어요" else "새 단어를 익혔어요", style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em))
+        Text(if (review) "복습을 마쳤어요" else "오늘의 단어 연습 결과", style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em))
         Text(
             if (review) {
                 buildAnnotatedString {
@@ -321,7 +345,10 @@ private fun SessionSummary(session: WordSession, onDone: () -> Unit) {
                 }
             } else {
                 val tomorrow = LocalDate.now().plusDays(1)
-                buildAnnotatedString { append("첫 복습은 내일(${tomorrow.monthValue}월 ${tomorrow.dayOfMonth}일)이에요.") }
+                buildAnnotatedString {
+                    val recalled = session.recalledWordIds.size
+                    append("혼자 떠올린 단어 ${recalled}개 / 다시 볼 단어 ${session.words.size - recalled}개\n")
+                    append("첫 복습은 내일(${tomorrow.monthValue}월 ${tomorrow.dayOfMonth}일)이에요.") }
             },
             modifier = Modifier.padding(top = 8.dp),
             style = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, color = colors.muted),
@@ -335,7 +362,7 @@ private fun SessionSummary(session: WordSession, onDone: () -> Unit) {
             HorizontalDivider(color = colors.line)
             session.words.forEach { word ->
                 val first = session.results[word.id]?.firstOrNull()
-                val label = if (review) session.reviewOutcome(word.id) else "${session.successes(word.id)}/2"
+                val label = if (review) session.reviewOutcome(word.id) else if (word.id in session.recalledWordIds) "혼자 떠올림" else "다시 볼 단어"
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(word.word, modifier = Modifier.weight(1f), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold))
                     Text(

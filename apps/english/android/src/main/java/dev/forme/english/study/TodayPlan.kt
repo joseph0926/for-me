@@ -14,7 +14,7 @@ const val DAILY_NEW_WORDS = 5
 const val DAILY_SHORTS = 2
 
 /** 익히기를 시작한 단어 하나의 복습 상태. due가 null이면 졸업해 더 묻지 않는다. */
-data class WordProgress(val wordId: String, val stage: Int, val due: LocalDate?, val introducedOn: LocalDate)
+data class WordProgress(val wordId: String, val stage: Int, val due: LocalDate?, val introducedOn: LocalDate, val reservedRecallSentence: Boolean = false)
 
 enum class SessionKind { Review, Learn, Reading, Short }
 
@@ -32,6 +32,7 @@ data class LearningRecords(
     val sessions: List<FinishedSession> = emptyList(),
     val studySeconds: Map<LocalDate, Int> = emptyMap(),
     val reviewedByDay: Map<LocalDate, Int> = emptyMap(),
+    val recallByDay: Map<LocalDate, RecallCounts> = emptyMap(),
 )
 
 enum class TaskKind { Review, Short, Reading, Learn }

@@ -21,6 +21,22 @@ fun sessionRandom(today: LocalDate): Random = Random(today.toEpochDay())
 /** 한 단어의 문제 하나. 같은 단어의 앞 문제 뒤에 다른 문제를 gapBefore개 이상 둔 다음에 낸다. */
 internal data class Step(val item: SessionItem, val gapBefore: Int)
 
+/** 다섯 단어의 기준 배치. 설명은 두 장까지 이어지고 준비, 회상 사이에는 다른 문제 두 개 이상이 있다. */
+internal fun fiveWordOrder(tracks: List<List<Step>>): List<SessionItem> {
+    // 객관식이 여럿이면 하나는 첫 회상 뒤에 낸다. 같은 날짜의 단어 배치는 호출자가 이미 섞었다.
+    val late = tracks.firstOrNull { it[1].item.format == QuizFormat.Choice } ?: tracks[1]
+    val (first, third, fourth, fifth) = tracks.filter { it !== late }
+    val (introA, prepA, recallA) = first
+    val (introB, prepB, recallB) = late
+    val (introC, prepC, recallC) = third
+    val (introD, prepD, recallD) = fourth
+    val (introE, prepE, recallE) = fifth
+    return listOf(
+        introA, introB, prepA, introC, introD, prepC, introE, prepD, prepE,
+        recallC, recallA, prepB, recallE, recallD, recallB,
+    ).map { it.item }
+}
+
 /**
  * 단어마다 정해진 순서(tracks)를 지키며 여러 단어의 문제를 섞는다.
  * 조건에 맞는 배치 중 shuffleScore가 가장 높은 것을 고르고, 하나도 찾지 못하면 단어 순서대로 쌓은 plain을 쓴다.
@@ -32,8 +48,8 @@ internal fun arrange(
     shuffleScore: (List<SessionItem>) -> Int,
     maxScore: Int,
 ): List<SessionItem> {
-    var best: List<SessionItem>? = null
-    var bestScore = -1
+    var best = plain
+    var bestScore = if (tracks.size == 5) shuffleScore(plain) else -1
     repeat(ATTEMPTS) {
         val queue = interleave(tracks, random) ?: return@repeat
         val score = shuffleScore(queue)
@@ -41,25 +57,33 @@ internal fun arrange(
             best = queue
             bestScore = score
         }
-        if (bestScore >= maxScore) return best!!
+        if (bestScore >= maxScore) return best
     }
-    return best ?: plain
+    return best
 }
 
 /** 한 번 시도한다. 매번 낼 수 있는 단어 중 하나를 무작위로 고르고, 더 낼 수 있는 단어가 없는데 남은 문제가 있으면 null이다. */
 private fun interleave(tracks: List<List<Step>>, random: Random): List<SessionItem>? {
     val next = IntArray(tracks.size)
     val lastAt = IntArray(tracks.size) { -1 }
+    val quizzesAfterLast = IntArray(tracks.size)
+    var quizzes = 0
     val queue = mutableListOf<SessionItem>()
     val total = tracks.sumOf { it.size }
     while (queue.size < total) {
         val ready = tracks.indices.filter { track ->
             val step = tracks[track].getOrNull(next[track]) ?: return@filter false
-            lastAt[track] < 0 || queue.size - lastAt[track] - 1 >= step.gapBefore
+            when {
+                lastAt[track] < 0 -> true
+                step.gapBefore == QUIZ_GAP -> quizzes - quizzesAfterLast[track] >= QUIZ_GAP
+                else -> queue.size - lastAt[track] - 1 >= step.gapBefore
+            }
         }
         if (ready.isEmpty()) return null
         val track = ready[random.nextInt(ready.size)]
         queue += tracks[track][next[track]].item
+        if (queue.last().kind == ItemKind.Quiz) quizzes++
+        quizzesAfterLast[track] = quizzes
         lastAt[track] = queue.size - 1
         next[track] += 1
     }

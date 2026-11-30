@@ -1,6 +1,7 @@
 package dev.forme.english
 
 import android.app.Application
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.forme.english.data.LearningDatabase
@@ -9,6 +10,9 @@ import dev.forme.english.pack.Pack
 import dev.forme.english.pack.loadPack
 import dev.forme.english.speech.Speech
 import dev.forme.english.study.LearningRecords
+import dev.forme.english.study.Grade
+import dev.forme.english.study.Phase
+import dev.forme.english.study.QuizFormat
 import dev.forme.english.study.ReadingPhase
 import dev.forme.english.study.ReadingRun
 import dev.forme.english.study.SessionKind
@@ -109,13 +113,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     due.map { words.getValue(it.wordId) },
                     due.associate { it.wordId to it.stage },
                     sessionRandom(today),
+                    records.words.filter { it.stage >= FILLER_MIN_STAGE && (it.due == null || it.due > today) }.mapNotNull { words[it.wordId] },
                 )
                 open(SessionKind.Review, started, today) { WordRun(it, started, session) }
             }
             TaskKind.Learn -> {
                 val ids = newWordQueue(pack, records).take(task.remaining)
                 if (ids.isEmpty()) return
-                val fillers = records.words.filter { it.stage >= FILLER_MIN_STAGE }.mapNotNull { words[it.wordId] }
+                val known = records.words.filter { it.stage >= FILLER_MIN_STAGE }.mapNotNull { words[it.wordId] }
+                val familiar = listOf("bus", "bread", "phone", "book", "desk", "bag", "door", "chair", "train").mapNotNull(words::get)
+                val fillers = known.shuffled(sessionRandom(today)).take(ids.size + 4) + familiar
                 val session = WordSession.learn(ids.map(words::getValue), fillers, sessionRandom(today))
                 open(SessionKind.Learn, started, today) { WordRun(it, started, session) }
             }
@@ -130,10 +137,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var openingSession = false
+
     private fun open(kind: SessionKind, started: Long, today: LocalDate, passageId: String? = null, run: (Long) -> ActiveSession) {
+        if (openingSession) return
+        openingSession = true
         viewModelScope.launch {
-            val id = store.startSession(kind, started, today, passageId)
-            activeState.value = run(id)
+            try {
+                val id = store.startSession(kind, started, today, passageId)
+                activeState.value = run(id)
+            } finally {
+                openingSession = false
+            }
         }
     }
 
@@ -151,12 +166,48 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openChoices() = updateWord { it.copy(state = it.state.openChoices(), choicesOpenedAtMillis = now()) }
 
+    private var savingAnswer = false
+
+    /** 저장한 뒤에만 답 또는 채점 결과를 보여 준다. 빠른 두 번 누르기도 한 번만 받는다. */
+    private fun saveWordAnswer(run: WordRun, save: suspend () -> WordSession) {
+        if (savingAnswer) return
+        savingAnswer = true
+        viewModelScope.launch {
+            try {
+                val next = save()
+                if (activeState.value === run) activeState.value = run.copy(state = next.copy(saveFailed = false))
+            } catch (_: SQLiteException) {
+                if (activeState.value === run) activeState.value = run.copy(state = run.state.copy(saveFailed = true))
+            } finally {
+                savingAnswer = false
+            }
+        }
+    }
+
+    fun submitMeaning(response: String) {
+        val run = activeState.value as? WordRun ?: return
+        val state = run.state
+        if (state.phase != Phase.Recall || state.item.format != QuizFormat.Meaning) return
+        saveWordAnswer(run) {
+            val scheduled = state.mode == SessionMode.Review && state.item.counted
+            val answerId = store.submitMeaning(run.sessionId, state.item, scheduled, response, now(), LocalDate.now())
+            val checked = state.checkMeaning(response, answerId)
+            if (response.isBlank()) checked.answer(Grade.Fail.code, 0).first else checked
+        }
+    }
+
     fun answer(choice: String) {
         val run = activeState.value as? WordRun ?: return
         val answeredAt = now()
         val (state, answered) = run.state.answer(choice, answeredAt - run.choicesOpenedAtMillis)
-        activeState.value = run.copy(state = state)
-        if (answered != null) viewModelScope.launch { store.recordAnswer(run.sessionId, answered, answeredAt, LocalDate.now()) }
+        if (answered == null) return
+        saveWordAnswer(run) {
+            store.recordAnswer(
+                run.sessionId, answered, answeredAt, LocalDate.now(), run.state.item.sentenceIndex,
+                choice, run.state.hintShown, run.state.meaningAnswerId,
+            )
+            state
+        }
     }
 
     fun nextWord() = updateWord { it.copy(state = it.state.next()) }
@@ -169,7 +220,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val today = LocalDate.now()
             if (run.state.mode == SessionMode.Learn) {
-                store.finishLearning(run.sessionId, run.state.words.map { it.id }, now(), today, seconds)
+                store.finishLearning(run.sessionId, run.state.words.map { it.id }, run.state.recalledWordIds, now(), today, seconds)
             } else {
                 store.finishSession(run.sessionId, now(), today, seconds)
             }

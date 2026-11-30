@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.forme.english.study.GOAL_MINUTES
+import dev.forme.english.study.RecallPeriod
 import dev.forme.english.study.RecordSummary
 import dev.forme.english.study.WEEK_GOAL_MINUTES
 import java.time.DayOfWeek
@@ -108,6 +109,12 @@ fun RecordScreen(summary: RecordSummary, today: LocalDate, modifier: Modifier = 
             Stat("읽은 지문", summary.weekPassages, "개", Modifier.weight(1f))
         }
 
+        SectionHeader("다음 날 기억한 단어", buildAnnotatedString { append("보기 없이 뜻 쓰기") })
+        RecallPeriodRow("최근 7일", summary.recallWeek)
+        RecallPeriodRow("직전 7일", summary.previousRecallWeek)
+        Text("처음 연습한 다음 날, 새 예문에서 쓴 첫 답을 직접 채점한 결과예요.",
+            modifier = Modifier.padding(top = 8.dp), style = TextStyle(fontSize = 14.sp, color = colors.muted))
+
         SectionHeader("하루 공부한 시간", buildAnnotatedString {
             append("목표 ${GOAL_MINUTES}분을 채운 날 ")
             withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = colors.ink, fontFeatureSettings = TABULAR_NUMBERS)) { append(summary.goalDays.toString()) }
@@ -128,6 +135,17 @@ fun RecordScreen(summary: RecordSummary, today: LocalDate, modifier: Modifier = 
             append("일")
         })
         MonthCalendar(summary, today)
+    }
+}
+
+@Composable
+private fun RecallPeriodRow(label: String, period: RecallPeriod) {
+    val result = period.percent?.let { "${period.recalled}/${period.rated}개 ($it%)" } ?: "채점한 답 없음"
+    Text("$label   $result", modifier = Modifier.padding(top = 12.dp), style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium))
+    if (period.due > 0) {
+        val unseen = period.due - period.rated - period.unrated
+        Text("예정 ${period.due}개   미응답 ${unseen}개   미채점 ${period.unrated}개",
+            style = TextStyle(fontSize = 13.sp, color = EnglishTheme.colors.muted))
     }
 }
 
