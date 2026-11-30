@@ -107,7 +107,8 @@ describe("상태 파일 형식", () => {
     assert.equal(errors.length, 4, errors.join("\n"));
   });
 
-  test("완성작마다 2~6개 상태의 상태 파일이 있다", () => {
+  // 상한은 두지 않는다. 첫 화면에 없는 상태를 빠짐없이 넣는 것이 다듬기 루프의 목적이다(2026-11-30 사용자 결정, refine.md).
+  test("완성작마다 2개 이상 상태의 상태 파일이 있다", () => {
     const works = readdirSync(join(root, "works"), { withFileTypes: true }).filter((entry) => entry.isDirectory());
     assert.ok(works.length > 0);
     for (const work of works) {
@@ -115,7 +116,7 @@ describe("상태 파일 형식", () => {
       assert.ok(existsSync(path), `${work.name}에 states.json이 없습니다`);
       const parsed = JSON.parse(readFileSync(path, "utf8")) as { states: unknown[] };
       assert.deepEqual(validateStates(parsed), [], work.name);
-      assert.ok(parsed.states.length >= 2 && parsed.states.length <= 6, `${work.name}: 상태 ${parsed.states.length}개`);
+      assert.ok(parsed.states.length >= 2, `${work.name}: 상태 ${parsed.states.length}개`);
     }
   });
 });
