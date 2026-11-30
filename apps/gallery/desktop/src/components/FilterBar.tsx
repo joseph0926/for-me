@@ -16,18 +16,18 @@ interface FilterBarProps {
   tags: string[];
   sort: SortKey;
   onSort: (next: SortKey) => void;
-  rowHeight: number;
-  onRowHeight: (next: number) => void;
+  columnWidth: number;
+  onColumnWidth: (next: number) => void;
 }
 
 const kinds: (MediaKind | null)[] = [null, "image", "video", "gif"];
 // tastepin 사진 갤러리 격자 값: 썸네일 크기 막대는 60~160px. 많은 파일을 훑는 자리라 작은 쪽까지 내린다.
-export const rowHeightRange = { min: 60, max: 160 };
+export const columnWidthRange = { min: 60, max: 160 };
 
-export function FilterBar({ filters, onFilters, placeItems, tags, sort, onSort, rowHeight, onRowHeight }: FilterBarProps) {
+export function FilterBar({ filters, onFilters, placeItems, tags, sort, onSort, columnWidth, onColumnWidth }: FilterBarProps) {
   const set = (patch: Partial<Filters>) => onFilters({ ...filters, ...patch });
   const activeCount = (filters.kind ? 1 : 0) + (filters.color ? 1 : 0) + filters.tags.length + (filters.minRating > 0 ? 1 : 0);
-  const fill = ((rowHeight - rowHeightRange.min) / (rowHeightRange.max - rowHeightRange.min)) * 100;
+  const fill = ((columnWidth - columnWidthRange.min) / (columnWidthRange.max - columnWidthRange.min)) * 100;
   // 지금 고른 태그에 더했을 때 남는 항목 수. 0이 되는 태그는 흐리게 하고 고를 수 없게 한다.
   const tagCount = (tag: string) =>
     placeItems.filter((item) => [...filters.tags, tag].every((wanted) => item.tags.includes(wanted))).length;
@@ -208,12 +208,12 @@ export function FilterBar({ filters, onFilters, placeItems, tags, sort, onSort, 
           <input
             type="range"
             className="range w-24"
-            min={rowHeightRange.min}
-            max={rowHeightRange.max}
+            min={columnWidthRange.min}
+            max={columnWidthRange.max}
             step={10}
-            value={rowHeight}
+            value={columnWidth}
             style={{ "--fill": `${fill}%` } as CSSProperties}
-            onChange={(event) => onRowHeight(Number(event.target.value))}
+            onChange={(event) => onColumnWidth(Number(event.target.value))}
           />
           <span className="size-3.5 rounded-[3px] border border-current" />
         </label>

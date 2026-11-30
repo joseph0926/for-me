@@ -1,5 +1,9 @@
 // Stillfold 데스크톱: 오늘의레퍼런스 완성작 담음(2026-11-23-gallery)을 시작점으로 꺼냈다.
 // 왼쪽 목록, 가운데 격자, 오른쪽 정보 패널의 3단(r1)에 크게 보기를 겹쳐 띄운다. 항목은 사용자가 고른 폴더의 실제 파일이다.
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { Compare } from "./components/Compare";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
@@ -15,8 +19,13 @@ import { maxToasts, Toasts, type Toast } from "./components/Toasts";
 import { Viewer } from "./components/Viewer";
 import {
   chooseAndAddFolder,
+  addFolders,
+  setFolderHidden,
+  canEdit,
+  showFile,
   convertFileSrc,
   deleteForever as deleteFromTrash,
+  fromScanned,
   loadLibrary,
   metaOf,
   moveItems,
@@ -31,9 +40,13 @@ import {
   type LibraryView,
   type Meta,
   type OpResult,
+  type Scanned,
 } from "./backend";
 import {
   allTags,
+  canCompare,
+  folderChoices,
+  type LibraryAction,
   applyFilters,
   countByKind,
   emptyFilters,
@@ -54,17 +67,19 @@ import { usePalettes } from "./usePalettes";
 const wideLayout = () => window.innerWidth >= 1100;
 
 export function App() {
-  const [items, dispatch] = useReducer(libraryReducer, [] as MediaItem[]);
+  const [items, dispatchItems] = useReducer(libraryReducer, [] as MediaItem[]);
   const [folderViews, setFolderViews] = useState<FolderView[]>([]);
   const [loaded, setLoaded] = useState(false);
   const palettes = usePalettes(items);
   const [place, setPlace] = useState<Place>({ type: "all" });
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [sort, setSort] = useState<SortKey>("taken");
-  const [rowHeight, setRowHeight] = useState(150);
+  const [columnWidth, setColumnWidth] = useState(150);
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [finder, setFinder] = useState<{ items: MediaItem[]; index: number } | null>(null);
   const [viewerId, setViewerId] = useState<string | null>(null);
   const [infoOpen, setInfoOpen] = useState(wideLayout);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -72,40 +87,94 @@ export function App() {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const matchesColor = useCallback((item: MediaItem, color: string) => isNear(palettes[item.id] ?? [], color), [palettes]);
+  const hiddenRoots = useMemo(() => folderViews.filter((folder) => folder.hidden).map((folder) => folder.path), [folderViews]);
   const groups = useMemo(() => {
-    const filtered = applyFilters(itemsInPlace(items, place), filters, matchesColor);
+    const filtered = applyFilters(itemsInPlace(items, place, hiddenRoots), filters, matchesColor);
     return groupItems(sortItems(filtered, sort), sort);
-  }, [items, place, filters, sort, matchesColor]);
+  }, [items, place, filters, sort, matchesColor, hiddenRoots]);
   const ordered = groups.flatMap((group) => group.items);
   const orderedIds = ordered.map((item) => item.id);
   const visibleSelection = ordered.filter((item) => selected.includes(item.id));
   const selectedSet = new Set(visibleSelection.map((item) => item.id));
   const viewerIndex = viewerId ? orderedIds.indexOf(viewerId) : -1;
   const counts = countByKind(ordered);
-  const placeItems = itemsInPlace(items, place);
+  const placeItems = itemsInPlace(items, place, hiddenRoots);
   const tags = allTags(items.filter((item) => !item.trashed));
 
-  const showToast = (message: string, undo?: () => void) =>
-    setToasts((current) => [...current, { id: Date.now() + Math.random(), message, undo }].slice(-maxToasts));
+  const showToast = useCallback((message: string, undo?: () => void) =>
+    setToasts((current) => [...current, { id: Date.now() + Math.random(), message, undo }].slice(-maxToasts)), []);
   const dismissToast = useCallback((id: number) => setToasts((current) => current.filter((toast) => toast.id !== id)), []);
 
 
-  const folderNames = folderViews.filter((folder) => folder.missing === null).map((folder) => folder.name);
-  const placeFolder = place.type === "folder" ? folderViews.find((folder) => folder.name === place.name) : undefined;
+  const destinations = useMemo(() => folderChoices(items, folderViews.filter((f) => !f.missing).map((f) => f.path)), [items, folderViews]);
+  const placeFolder = place.type === "folder" ? folderViews.find((folder) => folder.path === place.root) : undefined;
 
-  const applyLibrary = (view: LibraryView) => {
+  const revision = useRef(0);
+  const applyLibrary = useCallback((view: LibraryView) => {
+    if (view.revision <= revision.current) return;
+    revision.current = view.revision;
     setFolderViews(view.folders);
-    dispatch({ type: "replaceAll", items: toItems(view) });
+    dispatchItems({ type: "replaceAll", items: toItems(view) });
     setLoaded(true);
     if (view.notice) showToast(view.notice);
     if (view.unreadable > 0) showToast(`열 수 없는 파일 ${view.unreadable}개는 빼고 보여 줍니다`);
-  };
+  }, [showToast]);
 
   useEffect(() => {
-    loadLibrary().then(applyLibrary, (error) => showToast(String(error)));
-    // 처음 한 번만 읽는다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    let active = true;
+    let busy = false;
+    let requested = false;
+    const refresh = async () => {
+      requested = true;
+      if (busy) return;
+      busy = true;
+      try {
+        while (active && requested) {
+          requested = false;
+          const view = await loadLibrary();
+          if (active) applyLibrary(view);
+        }
+      } catch (e) { if (active) showToast(String(e)); }
+      finally { busy = false; }
+    };
+    const watch = listen("library-changed", refresh);
+    void watch.then(() => { if (active) void refresh(); }, (e) => { if (active) { showToast(String(e)); void refresh(); } });
+    const drop = getCurrentWebviewWindow().onDragDropEvent(({ payload }) => {
+      if (active && payload.type === "drop") addFolders(payload.paths).then(applyLibrary, (e) => showToast(String(e)));
+    });
+    return () => {
+      active = false;
+      for (const subscription of [watch, drop]) void subscription.then((off) => off(), () => {});
+    };
+  }, [applyLibrary, showToast]);
+
+  useEffect(() => {
+    let active = true;
+    let pending = Promise.resolve();
+    // 먼저 알림을 구독한 뒤 시작 전에 도착한 요청까지 순서대로 꺼낸다.
+    const receive = () => {
+      pending = pending.then(async () => {
+        if (!active) return;
+        const result = await invoke<{ items: Scanned[]; unreadable: number; index: number }>("take_opened_images");
+        if (!active) return;
+        if (result.unreadable) showToast(`이미지 ${result.unreadable}개를 열 수 없습니다. 파일 위치와 읽기 권한을 확인하세요.`);
+        if (!result.items.length) return;
+        const emptyMeta: Meta = { favorite: false, tags: [], note: "", colorTag: null, rating: 0 };
+        const opened = result.items.map((item) => fromScanned(item, emptyMeta, null));
+        setMenu(null);
+        setSidebarOpen(false);
+        setViewerId(null);
+        setCompareIds([]);
+        setFinder({ items: opened, index: result.index });
+      }).catch((error) => { if (active) showToast(String(error)); });
+    };
+    const subscription = listen("finder-open", receive);
+    void subscription.then(receive, (error) => { if (active) showToast(String(error)); });
+    return () => {
+      active = false;
+      void subscription.then((unlisten) => unlisten(), () => {});
+    };
+  }, [showToast]);
 
   const addFolder = () =>
     chooseAndAddFolder().then(
@@ -113,27 +182,37 @@ export function App() {
         if (!view) return;
         applyLibrary(view);
         const added = view.folders.at(-1);
-        if (added) changePlace({ type: "folder", name: added.name });
+        if (added) changePlace({ type: "folder", root: added.path, dir: "" });
       },
       (error) => showToast(String(error)),
     );
 
-  // 즐겨찾기, 태그, 별점, 메모, 색은 원본 경로마다 앱 안에 저장한다. 바뀐 뒤 0.4초 동안 더 바뀌지 않으면 쓴다.
+  // 폴더를 다시 읽는 동안에도 사용자가 편집한 항목의 정보만 순서대로 저장한다.
+  const pendingWrites = useRef(Promise.resolve());
+  const dirty = useRef(new Set<string>());
+  const dispatch = (action: LibraryAction) => {
+    switch (action.type) {
+      case "patch": case "toggleFavorite": case "addTag":
+        for (const id of action.ids) dirty.current.add(id);
+        break;
+      case "note": case "removeTag":
+        dirty.current.add(action.id);
+        break;
+    }
+    dispatchItems(action);
+  };
   useEffect(() => {
-    if (!loaded) return;
-    const timer = window.setTimeout(() => {
-      const meta: Record<string, Meta> = {};
-      for (const item of items) meta[item.path] = metaOf(item);
-      saveMeta(meta).catch((error) => showToast(String(error)));
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [items, loaded]);
+    if (!dirty.current.size) return;
+    const changes = Object.fromEntries(items.filter((item) => dirty.current.has(item.id)).map((item) => [item.id, metaOf(item)]));
+    dirty.current.clear();
+    pendingWrites.current = pendingWrites.current.then(() => saveMeta(changes)).catch((e) => showToast(String(e)));
+  }, [items, showToast]);
 
   // 동영상의 크기와 길이는 재생기로 하나씩 읽는다.
   useEffect(() => {
-    const next = items.find((item) => item.kind === "video" && item.width === 0 && !probed.current.has(item.id));
+    const next = items.find((item) => item.kind === "video" && item.width === 0 && !probed.current.has(item.src));
     if (!next) return;
-    probed.current.add(next.id);
+    probed.current.add(next.src);
     const video = document.createElement("video");
     video.preload = "metadata";
     video.muted = true;
@@ -237,24 +316,17 @@ export function App() {
     );
 
   // 오른쪽 클릭 메뉴와 일괄 작업 막대가 함께 쓴다.
-  const moveTo = (ids: string[], folder: string) => {
-    const target = folderViews.find((view) => view.name === folder && view.missing === null);
-    if (!target) return;
-    moveItems(ids, target.id).then(
-      (results) => {
-        const done = reportFailures(results, "옮기지");
-        dispatch({
-          type: "relocate",
-          changes: done.map((result) => ({
-            id: result.path,
-            next: { id: result.newPath!, path: result.newPath!, src: convertFileSrc(result.newPath!), folder, folderId: target.id },
-          })),
-        });
-        remapIds(new Map(done.map((result) => [result.path, result.newPath!])));
-        if (done.length > 0) showToast(`${done.length}개를 ${folder} 폴더로 옮겼습니다`);
-      },
-      (error) => showToast(String(error)),
-    );
+  const moveTo = async (ids: string[], destination: string | null) => {
+    try {
+      await pendingWrites.current;
+      const results = await moveItems(ids, destination);
+      const moved = reportFailures(results, "옮기지");
+      if (moved.length) {
+        applyLibrary(await loadLibrary());
+        remapIds(new Map(moved.map((result) => [result.path, result.newPath!])));
+        showToast(`${moved.length}개를 옮겼습니다`);
+      }
+    } catch (error) { showToast(String(error)); }
   };
 
   const rename = (id: string, name: string) =>
@@ -282,9 +354,28 @@ export function App() {
       (error) => showToast(String(error)),
     );
 
+  const pair = compareIds.map((id) => items.find((item) => item.id === id && !item.trashed));
+  const comparing: [MediaItem, MediaItem] | null = pair[0] && pair[1] ? [pair[0], pair[1]] : null;
+  const openCompare = (targets: MediaItem[]) => setCompareIds(targets.map((item) => item.id));
+  const externalAction = (item: MediaItem, edit: boolean) => showFile(item, edit).catch((error) => showToast(String(error)));
+  const sidebarProps = {
+    items, folders: folderViews, hiddenRoots, place, onPlace: changePlace, onAddFolder: addFolder,
+    onRemoveRoot: (root: string) => {
+      const folder = folderViews.find((view) => view.path === root);
+      if (folder) removeFolder(folder.id).then((view) => {
+        applyLibrary(view);
+        if (place.type === "folder" && place.root === root) changePlace({ type: "all" });
+      }, (e) => showToast(String(e)));
+    },
+    onToggleHidden: (root: string, hidden: boolean) => {
+      const folder = folderViews.find((view) => view.path === root);
+      if (folder) setFolderHidden(folder.id, hidden).then(applyLibrary, (e) => showToast(String(e)));
+    },
+  };
+
   // 격자의 키보드 조작. 크게 보기와 메뉴가 열려 있으면 그쪽이 키를 받는다.
   useEffect(() => {
-    if (viewerId || menu) return;
+    if (viewerId || finder || comparing || menu) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (target.closest("input, textarea, select, [role='menu']")) return;
@@ -337,6 +428,7 @@ export function App() {
         setViewerId(null);
       }}
       onTrash={trash}
+      onReveal={(item) => externalAction(item, false)}
       onRename={rename}
     />
   );
@@ -373,6 +465,7 @@ export function App() {
     <>
     {/* 아래 시트가 열리면 뒤 화면이 0.97배로 물러난다(tastepin 드로어). */}
     <motion.div
+      inert={finder !== null || comparing !== null}
       animate={{ scale: sheetOpen ? 0.97 : 1 }}
       transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}
       className="flex h-dvh flex-col bg-[var(--surface)]"
@@ -437,7 +530,7 @@ export function App() {
 
       <div className="flex min-h-0 flex-1">
         <aside className="hidden w-[212px] shrink-0 bg-[var(--panel)] md:block">
-          <Sidebar items={items} place={place} folders={folderViews} onPlace={changePlace} onAddFolder={addFolder} />
+          <Sidebar {...sidebarProps} />
         </aside>
 
         <main className="relative flex min-w-0 flex-1 flex-col" aria-label={`${placeLabel(place)} 격자`}>
@@ -448,12 +541,12 @@ export function App() {
             tags={tags}
             sort={sort}
             onSort={setSort}
-            rowHeight={rowHeight}
-            onRowHeight={setRowHeight}
+            columnWidth={columnWidth}
+            onColumnWidth={setColumnWidth}
           />
           <Grid
             groups={groups}
-            rowHeight={rowHeight}
+            columnWidth={columnWidth}
             selected={selectedSet}
             focusId={focusId}
             empty={emptyMessage}
@@ -463,14 +556,15 @@ export function App() {
             onContextMenu={openMenu}
           />
           <SelectionBar
+            onCompare={canCompare(visibleSelection) ? () => openCompare(visibleSelection) : undefined}
             count={visibleSelection.length}
             allFavorite={visibleSelection.every((item) => item.favorite)}
             inTrash={place.type === "trash"}
             onFavorite={() => dispatch({ type: "toggleFavorite", ids: visibleSelection.map((item) => item.id) })}
             onTrash={() => trash(visibleSelection.map((item) => item.id))}
             onRestore={() => restore(visibleSelection.map((item) => item.id))}
-            folders={folderNames}
-            sharedFolder={visibleSelection.every((item) => item.folder === visibleSelection[0]?.folder) ? visibleSelection[0]?.folder : undefined}
+            folders={destinations}
+            targets={visibleSelection}
             onMove={(folder) => moveTo(visibleSelection.map((item) => item.id), folder)}
             onClear={clearSelection}
           />
@@ -489,11 +583,11 @@ export function App() {
       <AnimatePresence>
         {sidebarOpen && (
           <Sheet onClose={() => setSidebarOpen(false)} label="보관함 목록" className="md:hidden">
-            <Sidebar items={items} place={place} folders={folderViews} onPlace={changePlace} onAddFolder={addFolder} />
+            <Sidebar {...sidebarProps} />
           </Sheet>
         )}
         {/* 크게 보기 중에는 md 이상에서 옆 패널을 쓰므로 그보다 좁을 때만 서랍을 크게 보기 위로 띄운다. */}
-        {infoOpen && (
+        {infoOpen && !finder && !comparing && (
           <Sheet onClose={() => setInfoOpen(false)} label="정보" raised={Boolean(viewerId)} className={viewerId ? "md:hidden" : "lg:hidden"}>
             {infoPanel}
           </Sheet>
@@ -505,6 +599,7 @@ export function App() {
           <div className="fixed inset-0 z-30 flex">
             <div className="min-w-0 flex-1">
               <Viewer
+                onEdit={(item) => externalAction(item, true)}
                 items={ordered}
                 index={viewerIndex}
                 onIndex={(index) => {
@@ -529,10 +624,29 @@ export function App() {
         )}
       </AnimatePresence>
 
+      {comparing && <Compare items={comparing} onClose={() => setCompareIds([])} />}
+
+      {finder && (
+        <div className="fixed inset-0 z-50">
+          <Viewer
+            onEdit={(item) => externalAction(item, true)}
+            key={finder.items[0].path}
+            items={finder.items}
+            index={finder.index}
+            onIndex={(index) => setFinder({ ...finder, index })}
+            onClose={() => setFinder(null)}
+          />
+        </div>
+      )}
+
       {menu && menuTargets.length > 0 && (
         <ContextMenu
           menu={menu}
           targets={menuTargets}
+          onCompare={canCompare(menuTargets) ? () => openCompare(menuTargets) : undefined}
+          onEdit={menuTargets.length === 1 && canEdit(menuTargets[0]) ? () => externalAction(menuTargets[0], true) : undefined}
+          onReveal={menuTargets.length === 1 ? () => externalAction(menuTargets[0], false) : undefined}
+          onCopy={() => navigator.clipboard.writeText(menuTargets.map((item) => item.trashedPath ?? item.path).join("\n")).catch((e) => showToast(String(e)))}
           sort={sort}
           onClose={() => setMenu(null)}
           onOpen={() => setViewerId(menu.ids[0])}
@@ -540,7 +654,7 @@ export function App() {
           onFavorite={() => dispatch({ type: "toggleFavorite", ids: menu.ids })}
           onColorTag={(colorTag) => dispatch({ type: "patch", ids: menu.ids, patch: { colorTag } })}
           onRating={(rating) => dispatch({ type: "patch", ids: menu.ids, patch: { rating } })}
-          folders={folderNames}
+          folders={destinations}
           onMove={(folder) => moveTo(menu.ids, folder)}
           onTrash={() => trash(menu.ids)}
           onRestore={() => restore(menu.ids)}
@@ -562,8 +676,10 @@ function neighbour(current: string | null, key: string, ids: string[]): string |
   const index = ids.indexOf(current);
   if (key === "ArrowLeft") return ids[Math.max(0, index - 1)];
   if (key === "ArrowRight") return ids[Math.min(ids.length - 1, index + 1)];
-  const cells = ids.map((id) => ({ id, rect: document.querySelector(`[data-item="${CSS.escape(id)}"]`)?.getBoundingClientRect() }));
-  const from = cells[index].rect;
+  const cells = Array.from(document.querySelectorAll<HTMLElement>("[data-item]"), (tile) => ({
+    id: tile.dataset.item!, rect: tile.getBoundingClientRect(),
+  }));
+  const from = cells.find((cell) => cell.id === current)?.rect;
   if (!from) return current;
   const centerX = from.left + from.width / 2;
   const down = key === "ArrowDown";

@@ -8,6 +8,8 @@ export interface FolderView {
   id: string;
   name: string;
   missing: string | null;
+  path: string;
+  hidden: boolean;
 }
 
 export interface Meta {
@@ -25,6 +27,7 @@ export interface Scanned {
   width: number;
   height: number;
   bytes: number;
+  modifiedMs: number;
   takenAt: string | null;
   createdMs: number;
   folderId: string;
@@ -36,6 +39,7 @@ interface ItemView extends Scanned {
 }
 
 export interface LibraryView {
+  revision: number;
   folders: FolderView[];
   items: ItemView[];
   unreadable: number;
@@ -56,33 +60,28 @@ function localStamp(ms: number): string {
 
 /// 읽은 항목을 화면 항목으로 바꾼다. 찍은 날이 없으면 파일을 만든 시각을 쓴다.
 export function toItems(view: LibraryView): MediaItem[] {
-  const names = new Map(view.folders.map((folder) => [folder.id, folder.name]));
-  const byCreated = [...view.items].sort((a, b) => a.createdMs - b.createdMs);
-  const order = new Map(byCreated.map((item, index) => [item.path, index + 1]));
-  return view.items.map((item) => fromScanned(item, item.meta, item.trashedPath, names, order.get(item.path) ?? 0));
+  const folders = new Map(view.folders.map((folder) => [folder.id, folder]));
+  return view.items.map((item) => fromScanned(item, item.meta, item.trashedPath, folders.get(item.folderId)));
 }
 
-export function fromScanned(
-  item: Scanned,
-  meta: Meta,
-  trashedPath: string | null,
-  folderNames: Map<string, string>,
-  addedOrder: number,
-): MediaItem {
+export function fromScanned(item: Scanned, meta: Meta, trashedPath: string | null, folder?: FolderView): MediaItem {
   const shownPath = trashedPath ?? item.path;
+  const root = folder?.path ?? "";
+  const relative = root ? item.path.slice(root.replace(/\/$/, "").length + 1) : "";
   return {
     id: item.path,
     path: item.path,
     trashedPath,
     kind: item.kind,
-    src: convertFileSrc(shownPath),
+    src: convertFileSrc(shownPath) + "?v=" + item.modifiedMs,
+    modifiedMs: item.modifiedMs,
     name: item.name,
     width: item.width,
     height: item.height,
     bytes: item.bytes,
     takenAt: item.takenAt ?? localStamp(item.createdMs),
     createdMs: item.createdMs,
-    folder: folderNames.get(item.folderId) ?? "",
+    folder: folder?.name ?? "",
     folderId: item.folderId,
     tags: meta.tags,
     rating: meta.rating,
@@ -90,13 +89,15 @@ export function fromScanned(
     colorTag: meta.colorTag,
     note: meta.note,
     trashed: trashedPath !== null,
-    addedOrder,
+    root,
+    dir: relative.slice(0, Math.max(0, relative.lastIndexOf("/"))),
   };
 }
 
 export function toScanned(item: MediaItem): Scanned {
   return {
     path: item.path,
+    modifiedMs: item.modifiedMs,
     kind: item.kind,
     name: item.name,
     width: item.width,
@@ -119,13 +120,19 @@ export const trashItems = (items: Scanned[]) => invoke<OpResult[]>("trash_items"
 export const restoreItems = (paths: string[]) => invoke<OpResult[]>("restore_items", { paths });
 export const deleteForever = (paths: string[]) => invoke<OpResult[]>("delete_forever", { paths });
 export const renameItem = (path: string, name: string) => invoke<string>("rename_item", { path, name });
-export const moveItems = (paths: string[], folderId: string) => invoke<OpResult[]>("move_items", { paths, folderId });
+export const moveItems = (paths: string[], destination: string | null) => invoke<OpResult[]>("move_items", { paths, destination });
 
 /// 폴더를 고른다. 취소하면 null이다.
+export const addFolders = (paths: string[]) => invoke<LibraryView>("add_folders", { paths });
+export const setFolderHidden = (id: string, hidden: boolean) => invoke<LibraryView>("set_folder_hidden", { id, hidden });
+export const canEdit = (item: MediaItem) => !item.trashed && /\.(png|jpe?g|gif|webp)$/i.test(item.path);
+export const showFile = (item: MediaItem, edit: boolean) =>
+  invoke<void>("show_file", { path: item.trashedPath ?? item.path, edit });
+
 export async function chooseAndAddFolder(): Promise<LibraryView | null> {
-  const picked = await open({ directory: true, multiple: false });
-  if (typeof picked !== "string") return null;
-  return invoke<LibraryView>("add_folder", { path: picked });
+  const picked = await open({ directory: true, multiple: true });
+  if (!picked?.length) return null;
+  return addFolders(picked);
 }
 
 export { convertFileSrc };

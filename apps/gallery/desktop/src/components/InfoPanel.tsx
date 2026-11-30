@@ -16,6 +16,7 @@ interface InfoPanelProps {
   dispatch: Dispatch<LibraryAction>;
   onColorFilter: (hex: string) => void;
   onTrash: (ids: string[]) => void;
+  onReveal: (item: MediaItem) => void;
   // 원본 파일의 이름을 바꾼다. 실패하면 false이고 입력칸을 원래 이름으로 되돌린다.
   onRename: (id: string, name: string) => Promise<boolean>;
 }
@@ -39,7 +40,7 @@ function Summary({ items }: { items: MediaItem[] }) {
   );
 }
 
-function SingleInfo({ item, palette, allTags, colorFilter, dispatch, onColorFilter, onTrash, onRename }: InfoPanelProps & { item: MediaItem }) {
+function SingleInfo({ item, palette, allTags, colorFilter, dispatch, onColorFilter, onTrash, onReveal, onRename }: InfoPanelProps & { item: MediaItem }) {
   const [name, setName] = useState(item.name);
   const [note, setNote] = useState(item.note);
   const [tagDraft, setTagDraft] = useState("");
@@ -175,6 +176,7 @@ function SingleInfo({ item, palette, allTags, colorFilter, dispatch, onColorFilt
         />
       </Section>
 
+      <button type="button" className="text-[13px] hover:underline" onClick={() => onReveal(item)}>Finder에서 보기</button>
       {!item.trashed && (
         <button
           type="button"

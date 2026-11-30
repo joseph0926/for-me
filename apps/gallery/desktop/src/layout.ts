@@ -1,43 +1,36 @@
-// 행 높이를 맞추고 너비는 원본 비율대로 늘이는 격자 줄 나누기.
+// 세로 벽돌 격자(tastepin 사진 갤러리 격자): 열 폭을 같게 하고, 항목을 원본 비율대로 가장 짧은 열 아래에 쌓는다.
 export interface Sized {
   id: string;
   width: number;
   height: number;
 }
 
-export interface Row<T> {
+export interface Placed<T> {
+  item: T;
+  x: number;
+  y: number;
+  width: number;
   height: number;
-  cells: { item: T; width: number }[];
 }
 
-// 크기를 아직 모르는 항목(재생기가 읽기 전의 동영상)은 정사각형으로 놓는다.
-export function aspectOf(item: Sized): number {
-  return item.width > 0 && item.height > 0 ? item.width / item.height : 1;
+export interface Masonry<T> {
+  cells: Placed<T>[];
+  height: number;
 }
 
-export function justifyRows<T extends Sized>(items: T[], containerWidth: number, targetHeight: number, gap: number): Row<T>[] {
-  if (containerWidth <= 0) return [];
-  const rows: Row<T>[] = [];
-  let pending: T[] = [];
-  let aspectSum = 0;
-
-  const flush = (fill: boolean) => {
-    if (pending.length === 0) return;
-    const gaps = gap * (pending.length - 1);
-    // 마지막 줄은 늘이지 않고 목표 높이를 지킨다. 한 장이 너무 넓으면 컨테이너 너비에 맞춰 줄인다.
-    const fitted = (containerWidth - gaps) / aspectSum;
-    const height = fill ? fitted : Math.min(targetHeight, fitted);
-    rows.push({ height, cells: pending.map((item) => ({ item, width: aspectOf(item) * height })) });
-    pending = [];
-    aspectSum = 0;
-  };
-
-  for (const item of items) {
-    pending.push(item);
-    aspectSum += aspectOf(item);
-    const naturalWidth = aspectSum * targetHeight + gap * (pending.length - 1);
-    if (naturalWidth >= containerWidth) flush(true);
-  }
-  flush(false);
-  return rows;
+// columnWidth는 바라는 열 폭이다. 너비를 꽉 채우도록 열 수를 정한 뒤 실제 폭을 조금 늘린다.
+export function masonry<T extends Sized>(items: T[], containerWidth: number, columnWidth: number, gap: number): Masonry<T> {
+  if (containerWidth <= 0 || items.length === 0) return { cells: [], height: 0 };
+  const columns = Math.max(2, Math.floor((containerWidth + gap) / (columnWidth + gap)));
+  const width = (containerWidth - gap * (columns - 1)) / columns;
+  const bottoms: number[] = Array(columns).fill(0);
+  const cells = items.map((item) => {
+    const column = bottoms.indexOf(Math.min(...bottoms));
+    // 아주 긴 세로 이미지가 한 열을 독차지하지 않게 폭의 2.5배에서 자른다(칸은 object-cover로 채운다).
+    const height = width * Math.min(item.width > 0 && item.height > 0 ? item.height / item.width : 9 / 16, 2.5);
+    const cell = { item, x: column * (width + gap), y: bottoms[column], width, height };
+    bottoms[column] += height + gap;
+    return cell;
+  });
+  return { cells, height: Math.max(...bottoms) - gap };
 }

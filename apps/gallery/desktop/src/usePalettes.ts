@@ -7,7 +7,7 @@ import { extractPalette } from "./palette";
 export function usePalettes(items: MediaItem[]): Record<string, string[]> {
   const [palettes, setPalettes] = useState<Record<string, string[]>>({});
   // 이미 읽은 항목. 비동기 작업 안에서 확인하려고 state와 함께 채운다.
-  const read = useRef(new Set<string>());
+  const read = useRef(new Map<string, string>());
   // 즐겨찾기나 별점이 바뀌어도 항목 배열은 새로 만들어지므로, 항목 구성이 바뀔 때만 다시 돈다.
   const sourcesKey = JSON.stringify(items.map((item) => [item.id, thumbSrc(item)]));
 
@@ -17,10 +17,10 @@ export function usePalettes(items: MediaItem[]): Record<string, string[]> {
     (async () => {
       for (const [id, src] of sources) {
         if (cancelled) return;
-        if (read.current.has(id)) continue;
+        if (read.current.get(id) === src) continue;
         const palette = await extractPalette(src).catch(() => []);
         if (cancelled) return;
-        read.current.add(id);
+        read.current.set(id, src);
         setPalettes((previous) => ({ ...previous, [id]: palette }));
       }
     })();

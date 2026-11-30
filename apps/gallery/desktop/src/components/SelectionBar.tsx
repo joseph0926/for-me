@@ -1,19 +1,21 @@
-// 두 개 이상 고르면 격자 아래에서 올라오는 일괄 작업 막대(tastepin 사진 갤러리 여러 장 고르기: 아래에서 떠오르는 둥근 막대,
+// 항목을 고르면 격자 아래에서 올라오는 일괄 작업 막대(tastepin 사진 갤러리 여러 장 고르기: 아래에서 떠오르는 둥근 막대,
 // 개수와 옮기기, 즐겨찾기, 휴지통, 해제). 개수만 바뀌면 막대는 두고 숫자만 넘긴다.
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { CloseIcon, FolderIcon, HeartIcon, RestoreIcon, TrashIcon } from "./Icons";
-import { MenuList } from "./MenuList";
+import { CompareIcon, CloseIcon, FolderIcon, HeartIcon, RestoreIcon, TrashIcon } from "./Icons";
+import { MoveEntries } from "./ContextMenu";
+import type { MediaItem, FolderChoice } from "../library";
 
 interface SelectionBarProps {
   count: number;
+  onCompare?: () => void;
   allFavorite: boolean;
   inTrash: boolean;
-  folders: readonly string[];
-  // 고른 항목이 모두 같은 폴더에 있으면 그 폴더. 옮기기 메뉴에서 그 줄을 막는다.
-  sharedFolder: string | undefined;
-  onMove: (folder: string) => void;
+  folders: FolderChoice[];
+  // 옮기기 메뉴에서 현재 폴더를 표시한다.
+  targets: MediaItem[];
+  onMove: (folder: string | null) => void;
   onFavorite: () => void;
   onTrash: () => void;
   onRestore: () => void;
@@ -22,10 +24,10 @@ interface SelectionBarProps {
 
 const ease = [0.215, 0.61, 0.355, 1] as const;
 
-export function SelectionBar({ count, allFavorite, inTrash, folders, sharedFolder, onMove, onFavorite, onTrash, onRestore, onClear }: SelectionBarProps) {
+export function SelectionBar({ onCompare, count, allFavorite, inTrash, folders, targets, onMove, onFavorite, onTrash, onRestore, onClear }: SelectionBarProps) {
   return (
     <AnimatePresence>
-      {count > 1 && (
+      {count > 0 && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -55,7 +57,8 @@ export function SelectionBar({ count, allFavorite, inTrash, folders, sharedFolde
             <BarButton onClick={onRestore} label="복원" icon={<RestoreIcon size={16} />} />
           ) : (
             <>
-              <MoveButton folders={folders} sharedFolder={sharedFolder} onMove={onMove} />
+              {onCompare && <BarButton label="비교" icon={<CompareIcon size={16} />} onClick={onCompare} />}
+              <MoveButton folders={folders} targets={targets} onMove={onMove} />
               <BarButton onClick={onFavorite} label={allFavorite ? "즐겨찾기 빼기" : "즐겨찾기"} icon={<HeartIcon size={16} filled={allFavorite} />} />
               <BarButton onClick={onTrash} label="휴지통" icon={<TrashIcon size={16} />} />
             </>
@@ -87,7 +90,7 @@ function BarButton({ onClick, label, icon, expanded }: { onClick: () => void; la
 }
 
 // 옮길 폴더는 막대 위로 펼치는 메뉴에서 고른다. 오른쪽 클릭 메뉴의 "폴더로 이동"과 같은 목록이다.
-function MoveButton({ folders, sharedFolder, onMove }: { folders: readonly string[]; sharedFolder: string | undefined; onMove: (folder: string) => void }) {
+function MoveButton({ folders, targets, onMove }: { folders: FolderChoice[]; targets: MediaItem[]; onMove: (folder: string | null) => void }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -125,19 +128,7 @@ function MoveButton({ folders, sharedFolder, onMove }: { folders: readonly strin
             transition={{ duration: 0.14, ease }}
             className="absolute bottom-full left-0 mb-2 w-44 origin-bottom-left rounded-md border border-[var(--line)] bg-[var(--raised)] p-1 shadow-[var(--shadow)]"
           >
-            <MenuList
-              role="menuitemradio"
-              entries={folders.map((name) => ({
-                key: name,
-                label: name,
-                checked: sharedFolder === name,
-                disabled: sharedFolder === name,
-                onSelect: () => {
-                  setOpen(false);
-                  onMove(name);
-                },
-              }))}
-            />
+            <MoveEntries folders={folders} targets={targets} onMove={(dest) => { setOpen(false); onMove(dest); }} onElsewhere={() => { setOpen(false); onMove(null); }} />
           </motion.div>
         )}
       </AnimatePresence>

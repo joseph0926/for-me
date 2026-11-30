@@ -2,7 +2,7 @@
 import { motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { colorTags, sortKeys, sortLabels, type ColorTag, type MediaItem, type SortKey } from "../library";
+import { parentDir, type FolderChoice, colorTags, sortKeys, sortLabels, type ColorTag, type MediaItem, type SortKey } from "../library";
 import { colorTagHex, colorTagLabels } from "./colorTags";
 import { ChevronRight, StarIcon } from "./Icons";
 import { MenuList } from "./MenuList";
@@ -19,13 +19,17 @@ interface ContextMenuProps {
   sort: SortKey;
   onClose: () => void;
   onOpen: () => void;
+  onCompare?: () => void;
+  onEdit?: () => void;
+  onReveal?: () => void;
+  onCopy: () => void;
   onSort: (key: SortKey) => void;
   onFavorite: () => void;
   onColorTag: (tag: ColorTag | null) => void;
   onRating: (rating: number) => void;
   // 옮길 수 있는 폴더 이름(고른 폴더 중 찾은 것)
-  folders: string[];
-  onMove: (folder: string) => void;
+  folders: FolderChoice[];
+  onMove: (folder: string | null) => void;
   onTrash: () => void;
   onRestore: () => void;
   onDeleteForever: () => void;
@@ -122,6 +126,10 @@ export function ContextMenu(props: ContextMenuProps) {
             <MenuList
               entries={[
                 { key: "open", label: targets.length > 1 ? "첫 항목 크게 보기" : "크게 보기", hint: "Enter", onSelect: run(props.onOpen) },
+                ...(props.onCompare ? [{ key: "compare", label: "두 이미지 비교", onSelect: run(props.onCompare) }] : []),
+                ...(props.onEdit ? [{ key: "edit", label: "Screen Note로 편집", onSelect: run(props.onEdit) }] : []),
+                ...(props.onReveal ? [{ key: "reveal", label: "Finder에서 보기", onSelect: run(props.onReveal) }] : []),
+                { key: "copy", label: "경로 복사", onSelect: run(props.onCopy) },
               ]}
             />
           </div>
@@ -175,13 +183,7 @@ export function ContextMenu(props: ContextMenuProps) {
           </div>
           <Divider />
           <Sub label="폴더로 이동" open={submenu === "move"} onOpen={() => setSubmenu("move")} right={opensRight}>
-            <MenuList
-              role="menuitemradio"
-              entries={props.folders.map((name) => {
-                const here = targets.every((item) => item.folder === name);
-                return { key: name, label: name, checked: here, disabled: here, onSelect: run(() => props.onMove(name)) };
-              })}
-            />
+            <MoveEntries folders={props.folders} targets={targets} onMove={(dest) => run(() => props.onMove(dest))()} onElsewhere={run(() => props.onMove(null))} />
           </Sub>
           <div onPointerEnter={() => setSubmenu(null)}>
             <MenuList entries={[{ key: "trash", label: "휴지통으로 이동", hint: "Del", onSelect: run(props.onTrash) }]} />
@@ -221,6 +223,28 @@ function Sub({ label, open, onOpen, right, children }: { label: string; open: bo
         </motion.div>
       )}
     </div>
+  );
+}
+
+export function MoveEntries({ folders, targets, onMove, onElsewhere }: { folders: FolderChoice[]; targets: MediaItem[]; onMove: (dest: string) => void; onElsewhere: () => void }) {
+  const here = targets.length > 0 && targets.every((item) => parentDir(item) === parentDir(targets[0])) ? parentDir(targets[0]) : null;
+  return (
+    <>
+      <div className="max-h-72 overflow-y-auto thin-scroll">
+        <MenuList
+          role="menuitemradio"
+          entries={folders.map((folder) => ({
+            key: folder.path,
+            label: <span className="truncate">{folder.label}</span>,
+            checked: folder.path === here,
+            disabled: folder.path === here,
+            onSelect: () => onMove(folder.path),
+          }))}
+        />
+      </div>
+      <Divider />
+      <MenuList entries={[{ key: "elsewhere", label: "다른 폴더 고르기", onSelect: onElsewhere }]} />
+    </>
   );
 }
 

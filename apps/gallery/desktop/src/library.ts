@@ -15,6 +15,7 @@ export interface MediaSeed {
   width: number;
   height: number;
   bytes: number;
+  modifiedMs: number;
   // 찍은 날. 분까지의 지역 시각 문자열(YYYY-MM-DDTHH:mm)이다.
   takenAt: string;
   // 파일을 만든 시각(밀리초)
@@ -36,8 +37,9 @@ export interface MediaItem extends MediaSeed {
   colorTag: ColorTag | null;
   note: string;
   trashed: boolean;
-  // 보관함에 들어온 순서(파일을 만든 순서). 최근 추가 목록이 이 값으로 고른다.
-  addedOrder: number;
+  // 등록한 폴더 경로와 그 안에서의 하위 폴더 경로
+  root: string;
+  dir: string;
 }
 
 export type Place =
@@ -45,7 +47,7 @@ export type Place =
   | { type: "favorites" }
   | { type: "recent" }
   | { type: "trash" }
-  | { type: "folder"; name: string };
+  | { type: "folder"; root: string; dir: string };
 
 export interface Filters {
   // null이면 모든 형식을 보여 준다.
@@ -71,7 +73,7 @@ export const sortLabels: Record<SortKey, string> = {
 
 export const kindLabels: Record<MediaKind, string> = { image: "이미지", video: "동영상", gif: "GIF" };
 
-export const recentCount = 12;
+const recentWindowMs = 7 * 24 * 60 * 60 * 1000;
 
 export type LibraryAction =
   | { type: "replaceAll"; items: MediaItem[] }
@@ -88,8 +90,15 @@ export type LibraryAction =
 
 export function libraryReducer(items: MediaItem[], action: LibraryAction): MediaItem[] {
   switch (action.type) {
-    case "replaceAll":
-      return action.items;
+    case "replaceAll": {
+      const previous = new Map(items.map((item) => [item.id, item]));
+      return action.items.map((next) => {
+        const old = previous.get(next.id);
+        if (!old) return next;
+        const video = next.kind === "video" && next.src === old.src ? { width: old.width, height: old.height, duration: old.duration } : {};
+        return { ...next, ...video, favorite: old.favorite, colorTag: old.colorTag, tags: old.tags, note: old.note, rating: old.rating };
+      });
+    }
     case "relocate": {
       const changes = new Map(action.changes.map((change) => [change.id, change.next]));
       return items.map((item) => (changes.has(item.id) ? { ...item, ...changes.get(item.id) } : item));
@@ -139,26 +148,65 @@ export function placeLabel(place: Place): string {
     case "trash":
       return "휴지통";
     case "folder":
-      return place.name;
+      return folderLabel(place.dir || place.root);
   }
 }
 
-export function samePlace(a: Place, b: Place): boolean {
-  return a.type === b.type && (a.type !== "folder" || a.name === (b as { name: string }).name);
+export function folderLabel(path: string): string {
+  return path.split("/").filter(Boolean).at(-1) ?? path;
 }
 
-export function itemsInPlace(items: MediaItem[], place: Place): MediaItem[] {
-  if (place.type === "trash") return items.filter((item) => item.trashed);
-  const alive = items.filter((item) => !item.trashed);
+export function parentDir(item: MediaItem): string {
+  return item.path.slice(0, item.path.lastIndexOf("/"));
+}
+
+export interface FolderChoice {
+  path: string;
+  label: string;
+}
+
+// 옮길 곳으로 고를 수 있는 폴더: 보관함 폴더와 그 안에서 파일이 있는 폴더. 이름은 보관함 폴더 이름부터 적는다.
+export function folderChoices(items: MediaItem[], roots: string[]): FolderChoice[] {
+  const choices = new Map<string, string>();
+  for (const root of roots) choices.set(root, folderLabel(root));
+  for (const item of items) {
+    if (item.trashed || item.dir === "") continue;
+    choices.set(parentDir(item), `${folderLabel(item.root)}/${item.dir}`);
+  }
+  return [...choices].map(([path, label]) => ({ path, label })).sort((a, b) => a.label.localeCompare(b.label, "ko", { numeric: true }));
+}
+
+export function canCompare(items: MediaItem[]): boolean {
+  return items.length === 2 && items.every((item) => item.kind !== "video");
+}
+
+export function samePlace(a: Place, b: Place): boolean {
+  if (a.type !== "folder" || b.type !== "folder") return a.type === b.type;
+  return a.root === b.root && a.dir === b.dir;
+}
+
+function inFolder(item: MediaItem, root: string, dir: string): boolean {
+  if (item.root !== root) return false;
+  return dir === "" || item.dir === dir || item.dir.startsWith(`${dir}/`);
+}
+
+// 숨긴 보관함 폴더의 항목은 여러 폴더를 모아 보는 곳(모든 항목, 즐겨찾기, 최근 추가, 휴지통)에서 뺀다.
+// 그 폴더를 직접 고르면 보여 준다.
+export function itemsInPlace(items: MediaItem[], place: Place, hiddenRoots: readonly string[]): MediaItem[] {
+  if (place.type === "folder") return items.filter((item) => !item.trashed && inFolder(item, place.root, place.dir));
+  const hidden = new Set(hiddenRoots);
+  const shown = items.filter((item) => !hidden.has(item.root));
+  if (place.type === "trash") return shown.filter((item) => item.trashed);
+  const alive = shown.filter((item) => !item.trashed);
   switch (place.type) {
     case "all":
       return alive;
     case "favorites":
       return alive.filter((item) => item.favorite);
-    case "recent":
-      return [...alive].sort((a, b) => b.addedOrder - a.addedOrder).slice(0, recentCount);
-    case "folder":
-      return alive.filter((item) => item.folder === place.name);
+    case "recent": {
+      const since = Date.now() - recentWindowMs;
+      return alive.filter((item) => item.createdMs >= since);
+    }
   }
 }
 

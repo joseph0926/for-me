@@ -1,11 +1,13 @@
 // 크게 보기(r2): 위쪽 파일 이름과 동작, 이미지 확대와 끌어 옮기기, 아래 필름 띠와 크기, 배율 막대.
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent as ReactPointerEvent } from "react";
 
+import { attachGentleScroll, useImageGestures } from "../imageGestures";
+import { canEdit } from "../backend";
 import { formatBytes } from "../format";
 import type { MediaItem } from "../library";
 import { Thumb } from "./Thumb";
-import { ChevronLeft, FilmIcon, FitIcon, HeartIcon, InfoIcon, TrashIcon, ZoomInIcon, ZoomOutIcon } from "./Icons";
+import { ChevronLeft, PencilIcon, FilmIcon, FitIcon, HeartIcon, InfoIcon, TrashIcon, ZoomInIcon, ZoomOutIcon } from "./Icons";
 import { VideoPlayer } from "./VideoPlayer";
 
 interface ViewerProps {
@@ -13,10 +15,11 @@ interface ViewerProps {
   index: number;
   onIndex: (index: number) => void;
   onClose: () => void;
-  onFavorite: (id: string) => void;
-  onTrash: (id: string) => void;
-  infoOpen: boolean;
-  onToggleInfo: () => void;
+  onEdit?: (item: MediaItem) => void;
+  onFavorite?: (id: string) => void;
+  onTrash?: (id: string) => void;
+  infoOpen?: boolean;
+  onToggleInfo?: () => void;
 }
 
 // 배율은 원본 픽셀 기준이다. "fit"은 화면에 다 들어가는 배율이며 원본보다 키우지는 않는다.
@@ -28,13 +31,22 @@ const stagePadding = 32;
 const idleMs = 2000;
 const chromeFade = { duration: 0.16, ease: "easeOut" } as const;
 
-export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, infoOpen, onToggleInfo }: ViewerProps) {
+export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onTrash, infoOpen, onToggleInfo }: ViewerProps) {
   const item = items[index];
   const [filmstrip, setFilmstrip] = useState(true);
   const [zoom, setZoom] = useState<Zoom>("fit");
   const [box, setBox] = useState({ width: 0, height: 0 });
   const stage = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
+  const attachStrip = useCallback((element: HTMLDivElement | null) => {
+    strip.current = element;
+    if (!element) return;
+    const detach = attachGentleScroll(element, "x");
+    return () => {
+      detach();
+      strip.current = null;
+    };
+  }, []);
   const hasPrev = index > 0;
   const hasNext = index < items.length - 1;
   const [idle, setIdle] = useState(false);
@@ -82,6 +94,12 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, in
     const bounded = Math.max(minZoom, Math.min(maxZoom, next));
     setZoom(Math.abs(bounded - fitScale) < 0.001 ? "fit" : bounded);
   };
+  const zoomBy = (factor: number) => {
+    setZoom((current) => {
+      const next = Math.max(minZoom, Math.min(maxZoom, (current === "fit" ? fitScale : current) * factor));
+      return Math.abs(next - fitScale) < Number.EPSILON * 4 ? "fit" : next;
+    });
+  };
   const stepZoom = (direction: 1 | -1) => {
     // 맞춤 배율 바로 옆 단계(예: 72%에서 75%)로 가면 눈에 띄지 않으므로 10% 넘게 달라지는 단계로 간다.
     const next =
@@ -114,9 +132,9 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, in
       if (event.key === "Escape") onClose();
       else if (event.key === "ArrowLeft" && hasPrev) go(index - 1);
       else if (event.key === "ArrowRight" && hasNext) go(index + 1);
-      else if (event.key === "f" || event.key === "F") onFavorite(item.id);
-      else if (event.key === "Delete") onTrash(item.id);
-      else if (event.key === "i" || event.key === "I") onToggleInfo();
+      else if (event.key === "f" || event.key === "F") onFavorite?.(item.id);
+      else if (event.key === "Delete") onTrash?.(item.id);
+      else if (event.key === "i" || event.key === "I") onToggleInfo?.();
       else if (isImage && (event.key === "+" || event.key === "=")) stepZoom(1);
       else if (isImage && event.key === "-") stepZoom(-1);
       else if (isImage && event.key === "0") setZoom("fit");
@@ -149,7 +167,8 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, in
         </button>
         {/* 몇 번째인지는 아래 필름 띠가 보여 주므로 "2 / 44" 같은 숫자는 두지 않는다. */}
         <p className="min-w-0 flex-1 truncate text-center text-[13px] text-white/90">{item.name}</p>
-        <button
+        {onEdit && canEdit(item) && <button type="button" aria-label="Screen Note로 편집" title="Screen Note로 편집" onClick={() => onEdit(item)} className="grid size-8 place-items-center rounded-md hover:bg-white/10"><PencilIcon size={18} /></button>}
+        {onFavorite && <button
           type="button"
           aria-label="즐겨찾기"
           aria-pressed={item.favorite}
@@ -157,11 +176,11 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, in
           className={`grid size-8 place-items-center rounded-md hover:bg-white/10 ${item.favorite ? "text-[#ff6b70]" : "text-white/85"}`}
         >
           <HeartIcon size={18} filled={item.favorite} />
-        </button>
-        <button type="button" aria-label="휴지통으로 이동" onClick={() => onTrash(item.id)} className="grid size-8 place-items-center rounded-md text-white/85 hover:bg-white/10">
+        </button>}
+        {onTrash && <button type="button" aria-label="휴지통으로 이동" onClick={() => onTrash(item.id)} className="grid size-8 place-items-center rounded-md text-white/85 hover:bg-white/10">
           <TrashIcon size={18} />
-        </button>
-        <button
+        </button>}
+        {onToggleInfo && <button
           type="button"
           aria-label="정보 패널"
           aria-pressed={infoOpen}
@@ -169,7 +188,7 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, in
           className={`grid size-8 place-items-center rounded-md hover:bg-white/10 ${infoOpen ? "bg-white/15 text-white" : "text-white/85"}`}
         >
           <InfoIcon size={18} />
-        </button>
+        </button>}
         {/* 닫기는 왼쪽 "목록" 하나로 한다. 오른쪽 끝에 같은 일을 하는 X가 따로 있었다. */}
       </motion.header>
 
@@ -177,7 +196,7 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, in
         {item.kind === "video" ? (
           <VideoPlayer key={item.id} item={item} />
         ) : (
-          <ImageStage key={item.id} item={item} scale={scale} box={box} onToggleZoom={() => (zoom === "fit" ? setScale(1) : setZoom("fit"))} onWheelZoom={stepZoom} />
+          <ImageStage key={item.id} item={item} scale={scale} box={box} onToggleZoom={() => (zoom === "fit" ? setScale(1) : setZoom("fit"))} onWheelZoom={zoomBy} />
         )}
         {/* 앞뒤 이동은 아래 필름 띠와 ←, →가 맡는다(tastepin 크게 보기: 아래 필름 띠). 사진 양옆에 떠 있던 둥근 화살표는 뺐다. */}
       </div>
@@ -193,7 +212,7 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, in
             className="shrink-0 overflow-hidden"
           >
           <motion.div
-            ref={strip}
+            ref={attachStrip}
             {...chromeProps}
             className="flex h-14 items-center gap-1 overflow-x-auto px-3 thin-scroll"
             aria-label="필름 띠"
@@ -287,7 +306,7 @@ interface StageProps {
   scale: number;
   box: { width: number; height: number };
   onToggleZoom: () => void;
-  onWheelZoom: (direction: 1 | -1) => void;
+  onWheelZoom: (factor: number) => void;
 }
 
 // 이미지와 GIF를 배율대로 그리고, 화면보다 크면 끌어서 옮긴다.
@@ -302,6 +321,7 @@ function ImageStage({ item, scale, box, onToggleZoom, onWheelZoom }: StageProps)
   const limitX = Math.max(0, (shownWidth - box.width) / 2);
   const limitY = Math.max(0, (shownHeight - box.height) / 2);
   const clamp = (x: number, y: number) => ({ x: Math.max(-limitX, Math.min(limitX, x)), y: Math.max(-limitY, Math.min(limitY, y)) });
+  const [unreadable, setUnreadable] = useState(false);
   const shown = clamp(offset.x, offset.y);
   const movable = limitX > 0 || limitY > 0;
 
@@ -320,23 +340,32 @@ function ImageStage({ item, scale, box, onToggleZoom, onWheelZoom }: StageProps)
     setDragging(false);
   };
 
+  const imageStage = useRef<HTMLDivElement>(null);
+  useImageGestures(imageStage, onWheelZoom, movable ? (dx, dy) => {
+    setOffset((previous) => {
+      const current = clamp(previous.x, previous.y);
+      return clamp(current.x - dx, current.y - dy);
+    });
+  } : undefined);
+
   return (
     <div
-      className={`grid size-full place-items-center overflow-hidden ${movable ? (dragging ? "cursor-grabbing" : "cursor-grab") : ""}`}
-      onWheel={(event) => onWheelZoom(event.deltaY < 0 ? 1 : -1)}
+      className={`grid size-full grid-cols-1 grid-rows-1 place-items-center overflow-hidden ${movable ? (dragging ? "cursor-grabbing" : "cursor-grab") : ""}`}
+      ref={imageStage}
       onDoubleClick={onToggleZoom}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
     >
-      <img
+      {unreadable ? <p role="alert">이미지를 표시할 수 없습니다. 파일 위치와 읽기 권한을 확인하세요.</p> : <img
+        onError={() => setUnreadable(true)}
         src={item.src}
         alt={item.name}
         draggable={false}
         className="max-w-none select-none"
         style={{ width: shownWidth, height: shownHeight, transform: `translate(${shown.x}px, ${shown.y}px)` }}
-      />
+      />}
     </div>
   );
 }
