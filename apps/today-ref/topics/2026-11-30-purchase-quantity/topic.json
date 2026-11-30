@@ -1,0 +1,257 @@
+{
+  "id": "2026-11-30-purchase-quantity",
+  "date": "2026-11-30",
+  "title": "구매 확인창의 수량 조절과 총액",
+  "platform": "web",
+  "brief": "다른 저장소의 게임 상점 웹뷰에서 상품을 고른 뒤 여는 구매 확인 단계의 수량 조절과 총액 표시를 정하려고 연 동작 수집입니다. 동작 id는 gamepurchase.quantity(수량을 바꾸는 방식: stepper, dropdown, input, chips, slider, none), gamepurchase.confirm(확인 단계의 형태), purchase.total(단가와 총액을 보여 주고 바꾸는 방식), purchase.qtylimit(상한에서의 동작)입니다. 게임 재화 상점 SEAGM과 일반 웹 4곳(컬리, 에어비앤비, 도미노피자, 메가박스 스토어)은 Chromium으로 로그인 없이 열어 -와 +를 직접 누른 것만 state로 적었고, 결제와 장바구니 담기는 하지 않았습니다. OSRS 위키의 게임 화면, Baymard 글의 그림은 still, Xsolla 문서는 read입니다. 쿠키 동의는 누르지 않았습니다. 뺀 곳: 무신사(Cloudflare 차단), Amazon(봇 확인 페이지), DoorDash와 Lost Ark 가이드와 Genshin Fandom(보안 확인), Klook(접근 제한), SeatGeek, StubHub, Etsy, Ticketmaster(빈 화면, 봇 차단으로 보임), 오늘의집과 유니클로(Access Denied), Eventbrite(수량이 결제 창 안에만 있음), Codashop(수량 없음, 쿠키 안내가 구매 막대를 가림), Midasbuy(지역 제한과 로딩), 카카오 선물하기(옵션 창이 열리지 않음), App Store 게임 스크린샷 6종(구매 창이 보이는 화면 없음). 기존 근거: 2026-11-27-fc-shop r8(FIFA 모바일 구매 창의 수량 +/-), 2026-11-27-delete-quantity(1에서의 빼기).",
+  "references": [
+    {
+      "id": "r1",
+      "kind": "product",
+      "product": "SEAGM",
+      "source": "SEAGM 모바일 웹(로블록스 기프트 카드 KR)",
+      "title": "게임 재화 카드의 -/+ 수량 칸, 구매 한도 1~50, 바로 바뀌는 총합",
+      "url": "https://www.seagm.com/ko-kr/roblox-game-card-korea",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": [
+        "gamepurchase.quantity",
+        "purchase.total",
+        "purchase.qtylimit"
+      ],
+      "captures": [
+        "r1-1.png",
+        "r1-2.png",
+        "r1-3.png",
+        "r1-4.png"
+      ],
+      "points": [
+        "stepper: 고른 상품(Roblox Gift Card 8000 WON KR) 아래 '수량' 줄의 오른쪽에 가운데 숫자를 둔 -/+ 칸을 두고, 왼쪽 라벨 밑에 '구매 한도: 1 ~ 50'을 작게 적습니다(r1-1).",
+        "1에서는 -가 회색으로 막혀 눌러도 그대로이고, +를 한 번 누르면 칸 테두리가 주황으로 바뀌며 바로 아래 '총합'이 US$ 5.87에서 US$ 11.74로 바뀝니다(r1-2). 단가는 따로 적지 않고 총합만 큰 주황 글자로 보여 줍니다.",
+        "50까지 누르면 +가 회색으로 막히고 총합은 US$ 293.50입니다(r1-3). 다른 상품(Meta Quest 카드)은 같은 칸에 '구매 한도: 1 ~ 10'을 적습니다.",
+        "칸에 55를 직접 입력하면 숫자는 55로 남지만 총합은 50개 값에서 멈추고 따로 안내가 나오지 않습니다(r1-4).",
+        "구매 확인 창은 따로 없고 상품 페이지 안에서 수량과 총합, '지금 구매하기'를 한 덩어리로 둡니다. 쿠키 안내는 누르지 않고 화면에서 숨긴 뒤 찍었고, 결제 단계는 들어가지 않았습니다."
+      ]
+    },
+    {
+      "id": "r2",
+      "kind": "product",
+      "product": "SEAGM",
+      "source": "SEAGM 모바일 웹(원신 창세의 결정 충전)",
+      "title": "같은 상점에서도 계정 직접 충전 상품은 수량 칸이 없음",
+      "url": "https://www.seagm.com/ko-kr/genshin-impact-genesis-crystals",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": [
+        "gamepurchase.quantity",
+        "purchase.total"
+      ],
+      "captures": [
+        "r2-1.png"
+      ],
+      "points": [
+        "none: 게임 계정에 바로 넣는 충전 상품은 묶음(60 Genesis Crystals)을 고른 뒤 UID와 서버만 받고 수량 칸이 없습니다. 총합은 고른 묶음 가격(US$ 1.07) 그대로입니다.",
+        "같은 사이트의 코드형 카드(r1)는 수량 칸이 있어서, 계정 충전은 묶음 크기로 양을 고르고 코드 판매만 개수를 고르는 구조입니다.",
+        "앞선 주제에서 본 EA FC Mobile 웹스토어와 Pokémon GO 웹스토어(2026-11-30-purchase-bar r1, r2)도 수량 없이 묶음 하나씩 고르는 방식이었습니다.",
+        "쿠키 안내는 누르지 않고 화면에서 숨긴 뒤 찍었습니다."
+      ]
+    },
+    {
+      "id": "r3",
+      "kind": "product",
+      "product": "컬리",
+      "source": "컬리 웹(데스크톱)",
+      "title": "옵션을 고르면 생기는 줄 안의 -/+와 아래 큰 총 상품금액",
+      "url": "https://www.kurly.com/goods/1002493734",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": [
+        "gamepurchase.quantity",
+        "purchase.total",
+        "purchase.qtylimit"
+      ],
+      "captures": [
+        "r3-1.png",
+        "r3-2.png",
+        "r3-3.png",
+        "r3-4.png"
+      ],
+      "points": [
+        "stepper: '상품을 선택해주세요' 목록에서 옵션을 고르면 그 아래 회색 테두리 상자에 상품 이름, 단가 5,640원, 알약 모양 -/1/+ 와 닫기(x)가 생깁니다(r3-1).",
+        "+를 누르면 상자 아래 '총 상품금액'이 5,640원에서 11,280원으로 바로 바뀝니다. 총액은 단가보다 훨씬 큰 글자로 오른쪽 끝에 둡니다(r3-2).",
+        "+를 200번 넘게 눌러도 막히지 않고 202개, 1,139,280원까지 올라갔습니다. 화면에 상한 안내는 없었습니다(r3-3).",
+        "1에서 -를 누르면 줄이 통째로 사라지고 총 상품금액이 0원으로 돌아갑니다(r3-4). 1에서 막는 다른 사이트와 반대입니다.",
+        "장바구니 담기는 누르지 않았습니다."
+      ]
+    },
+    {
+      "id": "r4",
+      "kind": "product",
+      "product": "Airbnb",
+      "source": "에어비앤비 웹(한국, 데스크톱)",
+      "title": "인원 -/+가 최대 인원에서 막히고 총액이 함께 바뀌는 예약 카드",
+      "url": "https://www.airbnb.co.kr/rooms/1704136226980543810",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": [
+        "gamepurchase.quantity",
+        "purchase.total",
+        "purchase.qtylimit"
+      ],
+      "captures": [
+        "r4-1.png",
+        "r4-2.png"
+      ],
+      "points": [
+        "stepper: 예약 카드의 '인원'을 누르면 아래로 펼쳐지는 칸에 성인, 어린이, 유아, 반려동물마다 둥근 -/숫자/+ 를 한 줄씩 둡니다(r4-1).",
+        "칸 맨 아래에 '이 숙소의 최대 숙박 인원은 6명(유아 제외)입니다'를 미리 적어 둡니다.",
+        "성인을 6명까지 올리면 성인과 어린이의 +가 함께 옅은 회색으로 막히고, 유아의 +만 남습니다. 카드 위 총액은 ₩244,706에서 ₩324,706으로 바뀝니다(r4-2).",
+        "0이나 1에서는 -가 옅은 회색입니다. 호스트 이름이 보이는 본문은 잘라 냈고, 예약 단계는 들어가지 않았습니다."
+      ]
+    },
+    {
+      "id": "r5",
+      "kind": "product",
+      "product": "도미노피자",
+      "source": "도미노피자 웹(한국, 데스크톱)",
+      "title": "넓은 -/+ 수량 칸, 화면 아래 고정 총 금액, 9판에서 뜨는 알림",
+      "url": "https://web.dominos.co.kr/goods/detail?dsp_ctgr=C0101&code_01=RPZ424SL&dough_gb=203",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": [
+        "gamepurchase.quantity",
+        "purchase.total",
+        "purchase.qtylimit"
+      ],
+      "captures": [
+        "r5-1.png",
+        "r5-2.png",
+        "r5-3.png"
+      ],
+      "points": [
+        "stepper: 사이즈, 도우, 토핑을 고른 아래 '수량 선택'에 폭 전체의 둥근 칸을 두고 왼쪽 -, 가운데 숫자, 오른쪽 +를 멀리 떨어뜨려 둡니다(r5-1).",
+        "화면 아래에 고정된 회색 막대가 '레몬 버터 더블 살시챠/L(35,400원)x2'처럼 단가와 개수를 적고, 오른쪽 '총 금액'이 35,400원에서 70,800원으로 바로 바뀝니다(r5-2).",
+        "9판에서는 +가 그대로 보이지만, 한 번 더 누르면 브라우저 알림 '피자는 9판만 주문 가능합니다.'가 뜨고 9에 머뭅니다(r5-3, 알림 창은 캡처되지 않음).",
+        "1에서 -를 누르면 아무 안내 없이 1에 머뭅니다. 주문하기는 누르지 않았습니다."
+      ]
+    },
+    {
+      "id": "r6",
+      "kind": "product",
+      "product": "Old School RuneScape",
+      "source": "OSRS Wiki(Jagex 공식 위키)의 게임 화면",
+      "title": "게임 안 구매 창: -/+와 +1, +10, +100, +1K 빠른 버튼, 개당 가격, 총액, Confirm",
+      "url": "https://oldschool.runescape.wiki/w/Grand_Exchange",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": [
+        "gamepurchase.quantity",
+        "gamepurchase.confirm",
+        "purchase.total"
+      ],
+      "captures": [
+        "r6-1.png"
+      ],
+      "points": [
+        "stepper와 chips: 'Grand Exchange: Set up offer' 창의 'Quantity:' 칸 양옆에 작은 -/+를 두고, 그 아래 +1, +10, +100, +1K, ...(직접 입력) 버튼을 한 줄로 둡니다.",
+        "오른쪽 'Price per item:'에도 같은 모양으로 가격과 -5%, +5% 버튼을 두고, 두 칸 아래 폭 전체 줄에 총액(24,601,906 coins)을 크게 적습니다.",
+        "창 맨 아래 가운데에 큰 'Confirm' 버튼, 왼쪽 아래에 뒤로 화살표를 둡니다. 게임 화면을 덮는 창이며 상품 그림과 설명이 왼쪽 위에 있습니다.",
+        "판매가 아닌 거래소 구매 주문 창이고, 위키에 올라온 정지 화면만 봤습니다. 상한에서의 동작은 확인하지 않았습니다."
+      ]
+    },
+    {
+      "id": "r7",
+      "kind": "product",
+      "product": "메가박스",
+      "source": "메가박스 스토어 웹(데스크톱)",
+      "title": "관람권 수량 -/+, 1회 8개 안내, 8개에서 말없이 멈춤",
+      "url": "https://www.megabox.co.kr/store/detail?prdtClCd=&prdtNo=2163",
+      "checkedOn": "2026-11-30",
+      "evidence": "state",
+      "behavior": [
+        "gamepurchase.quantity",
+        "purchase.total",
+        "purchase.qtylimit"
+      ],
+      "captures": [
+        "r7-1.png",
+        "r7-2.png",
+        "r7-3.png"
+      ],
+      "points": [
+        "stepper: '수량/금액' 줄 왼쪽에 네모난 -/숫자/+ 칸, 같은 줄 오른쪽 끝에 금액(14,000 원)을 크게 둡니다. 총액 칸을 따로 두지 않고 이 금액이 개수에 따라 바뀝니다(r7-1, r7-2).",
+        "위쪽 정보 표에 '판매수량: 1회 8개 구매가능'을 미리 적어 둡니다.",
+        "8개(112,000 원)에서 +를 더 눌러도 숫자와 금액이 바뀌지 않고, 알림이나 비활성 표시도 없습니다(r7-3). 1에서 -도 말없이 1에 머뭅니다.",
+        "구매와 선물 버튼은 누르지 않았습니다."
+      ]
+    },
+    {
+      "id": "r8",
+      "kind": "product",
+      "product": "Xsolla Web Shop",
+      "source": "Xsolla 개발자 문서",
+      "title": "게임 웹상점의 사용자별 구매 한도와 남은 개수 표시",
+      "url": "https://developers.xsolla.com/solutions/web-shop/promotions/items-catalog-number-limits/",
+      "checkedOn": "2026-11-30",
+      "evidence": "read",
+      "behavior": [
+        "purchase.qtylimit"
+      ],
+      "captures": [],
+      "points": [
+        "counter: 여러 게임의 웹상점을 만드는 Xsolla는 가상 아이템, 재화 묶음, 번들마다 사용자별 구매 한도를 두고 일, 주, 월 단위로 다시 채울 수 있다고 적습니다.",
+        "사이트 빌더로 만든 상점은 상품 카드에 그 사용자가 더 살 수 있는 개수를 세어 보여 주고, 로그인하지 않은 사용자에게는 최대 개수를 보여 준다고 적습니다.",
+        "한도에 닿으면 기본값으로 상품을 목록에서 숨기며, 다시 채우는 주기가 있으면 다음 초기화까지 보이게 둘 수 있다고 적습니다.",
+        "문서 본문만 읽었고 실제 상점 화면이나 수량 칸 모양은 보지 못했습니다."
+      ]
+    },
+    {
+      "id": "r9",
+      "kind": "gallery",
+      "product": "Overstock",
+      "source": "Baymard Institute 사용성 연구 글",
+      "title": "장바구니의 긴 수량 드롭다운과 오른쪽 주문 합계",
+      "url": "https://baymard.com/research-articles/auto-update-users-quantity-changes",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": [
+        "gamepurchase.quantity",
+        "purchase.total"
+      ],
+      "captures": [
+        "r9-1.jpg"
+      ],
+      "points": [
+        "dropdown: 상품 줄마다 'Qty 1 ▾' 드롭다운을 두고, 열면 1부터 19 넘게 이어지는 긴 목록이 상품 위를 덮습니다.",
+        "오른쪽 카드에 품목 수, 할인, 배송, 세금, 'Your Total: $1,020.62'를 세로로 쌓아 둡니다.",
+        "Baymard는 이 목록이 길어 참가자가 1에서 2로 바꾸는 것도 찾기 어려웠다고 적고, 버튼이나 버튼과 입력칸을 함께 쓰라고 권합니다(조사한 사이트의 61%가 그렇지 않음).",
+        "구매 확인 창이 아니라 장바구니 화면이며, 사용성 테스트 녹화의 정지 화면입니다."
+      ]
+    },
+    {
+      "id": "r10",
+      "kind": "gallery",
+      "product": "Williams Sonoma",
+      "source": "Baymard Institute 사용성 연구 글",
+      "title": "입력칸과 Update 링크: 누르기 전까지 Total이 그대로",
+      "url": "https://baymard.com/research-articles/auto-update-users-quantity-changes",
+      "checkedOn": "2026-11-30",
+      "evidence": "still",
+      "behavior": [
+        "gamepurchase.quantity",
+        "purchase.total"
+      ],
+      "captures": [
+        "r10-1.jpg"
+      ],
+      "points": [
+        "input: 'Quantity' 옆에 네모 입력칸과 밑줄 'Update' 링크를 두고, 그 아래 'Total $110.00'을 적습니다.",
+        "참가자가 1을 2로 고치려다 기존 1이 남아 '21'이 되었고, Update를 누르기 전이라 Total은 $110.00(1개 값) 그대로입니다.",
+        "Baymard는 입력칸만 두면 일반 입력칸과 같은 입력 실수가 생긴다고 적습니다.",
+        "장바구니 화면이며 사용성 테스트 녹화의 정지 화면입니다."
+      ]
+    }
+  ],
+  "selection": null,
+  "status": "collected"
+}
