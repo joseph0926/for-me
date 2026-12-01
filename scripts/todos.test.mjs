@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
@@ -37,6 +38,27 @@ test("문서의 할 일을 모으고 생성물 폴더는 건너뛴다", () => {
       ["끝난 일", true, "apps/a/docs/scope.md", 4],
     ],
   );
+});
+
+test("문서 링크는 건너뛰고 기록 경로가 링크여도 읽은 할 일은 보인다", { skip: process.platform === "win32" }, () => {
+  const repo = join(root, "copy");
+  file("copy/docs/tasks.md", "- [ ] 사진 편집");
+  file("outside/private.md", "- [ ] 읽지 않을 항목");
+  symlinkSync(join(root, "outside/private.md"), join(repo, "docs/linked.md"));
+  mkdirSync(join(repo, "apps/journal"), { recursive: true });
+  symlinkSync(join(root, "outside"), join(repo, "apps/journal/data"));
+  mkdirSync(join(repo, "scripts"));
+  const script = join(repo, "scripts/todos.mjs");
+  copyFileSync(new URL("./todos.mjs", import.meta.url), script);
+  const result = spawnSync(process.execPath, [script, "--json"], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.todos.map((item) => item.title), ["사진 편집"]);
+  assert.match(report.journalError, /대조하지 못했습니다/);
+  const docsOnly = spawnSync(process.execPath, [script, "--docs-only", "--json"], { encoding: "utf8" });
+  assert.equal(docsOnly.status, 0);
+  assert.deepEqual(JSON.parse(docsOnly.stdout).todos, report.todos);
+  assert.equal(JSON.parse(docsOnly.stdout).journalError, undefined);
 });
 
 test("이 머신의 열린 요청이 문서에 없으면 알린다", () => {
