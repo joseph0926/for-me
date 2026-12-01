@@ -1,0 +1,290 @@
+{
+  "id": "2026-12-01-inventory-detail",
+  "date": "2026-12-01",
+  "title": "왼쪽 목록에서 고르고 오른쪽 상세에서 확인하는 게임 보관함과 상점",
+  "platform": "web",
+  "brief": "다른 저장소의 게임 웹뷰 상점을 '왼쪽 상품 목록, 오른쪽 상세(상품 이미지, 이름, 구성품, 가격, 구매 버튼)'로 바꾸라는 피드백을 위해 연 동작 수집입니다. 피드백은 기존 게임의 보관함처럼 왼쪽에서 고르고 오른쪽에서 확인하는 구성을 요구했지만 그 화면은 받지 못해, 게임의 보관함과 상점에서 같은 구성을 모았습니다. 동작 id는 listdetail.view(tastepin 시편 값 side 옆 패널에 더해, 시편에 없는 below 목록 아래, top 목록 위, modal 겹쳐 뜨는 창을 points 첫머리에 적음), invdetail.list(목록 형태와 분류), invdetail.content(상세에 두는 것: 이미지, 구성품, 가진 수, 가격), invdetail.action(구매 버튼과 확인 단계)입니다. 모두 정지 화면이고 누른 것은 없습니다. 구매 확인 창의 수량, 단가, 총액은 2026-11-30-purchase-quantity(r6 개당 가격과 총액)가 이미 다뤄 다시 모으지 않았습니다. 사용자 지정 레퍼런스 사이트 목록(중앙 위키)은 이 클라우드 세션에서 읽지 못해 Interface In Game과 Dribbble을 골랐습니다. 뺀 곳: Game UI Database(보안 확인 페이지라 우회하지 않음), FC 온라인 가이드(이벤트 페이지로 넘어감), EA 도움말(502), eFootball 가이드(404).",
+  "references": [
+    {
+      "id": "r1",
+      "kind": "product",
+      "product": "Gran Turismo 7",
+      "source": "Gran Turismo 7 공식 온라인 매뉴얼",
+      "title": "튜닝 숍: 분류 탭과 부품 격자, 오른쪽 고정 패널, 누르면 뜨는 구매 창",
+      "url": "https://www.gran-turismo.com/gb/gt7/manual/tuningshop/01",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "listdetail.view",
+        "invdetail.list",
+        "invdetail.action"
+      ],
+      "captures": [
+        "r1-1.jpg",
+        "r1-2.jpg"
+      ],
+      "points": [
+        "side: 왼쪽에 위 탭(Sports, Club Sports, Semi-Racing, Racing, Extreme)과 4열 부품 격자, 오른쪽에 좁은 고정 패널을 둡니다. 다만 오른쪽 패널은 고른 부품이 아니라 지금 차의 사양(배기량, 무게, 최대 출력, 상태)을 보여 줍니다(r1-1).",
+        "부품 카드는 그림, 이름, 가격(Cr. 2,000)만 두고, 이미 산 부품은 가격 자리에 빨간 'Purchased' 띠를 둡니다(r1-1).",
+        "부품을 누르면 화면 가운데 창이 떠서 이름, 한 줄 설명, 큰 그림, 가격과 Learn More, Purchase 두 버튼을 보여 줍니다. 오른쪽 패널의 사양 수치는 이 부품을 달았을 때의 값으로 바뀌어 화살표로 비교됩니다(r1-2).",
+        "공식 매뉴얼 화면이며 게시 시점과 현재 버전은 확인하지 않았습니다."
+      ]
+    },
+    {
+      "id": "r2",
+      "kind": "product",
+      "product": "Gran Turismo 7",
+      "source": "Gran Turismo 7 공식 온라인 매뉴얼",
+      "title": "중고차 판매점: 3열 차량 목록과 고르면 위에 겹쳐 뜨는 상세 창",
+      "url": "https://www.gran-turismo.com/gb/gt7/manual/usedcar/01",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "listdetail.view",
+        "invdetail.content",
+        "invdetail.action"
+      ],
+      "captures": [
+        "r2-1.jpg",
+        "r2-2.jpg"
+      ],
+      "points": [
+        "modal: 옆 패널 없이 3열 목록만 두고, 차를 고르면 목록을 어둡게 덮은 큰 창에 상세를 엽니다(r2-1, r2-2).",
+        "목록 칸은 사진, 제조사와 차명, 성능 점수(PP), 구동 방식, 주행 거리, 가격을 한 칸에 담습니다(r2-1).",
+        "상세 창은 왼쪽 큰 사진, 오른쪽 제조사, 차명, 주행 거리, 보유 여부('Not Acquired'), 큰 가격(Cr. 29,500)을 두고, 아래 회색 띠에 사양표, 맨 아래에 Learn More, 채운 Purchase, 'Add to Wish List'를 한 줄로 둡니다(r2-2).",
+        "공식 매뉴얼 화면입니다. 구매 확인 단계는 이 페이지에서 보지 못했습니다."
+      ]
+    },
+    {
+      "id": "r3",
+      "kind": "product",
+      "product": "VALORANT",
+      "source": "Riot 고객지원",
+      "title": "스킨 묶음 상세: 왼쪽 구성품 목록, 가운데 큰 그림, 오른쪽 아래 묶음과 단품 가격 버튼",
+      "url": "https://support.riotgames.com/en-us/valorant/store/guide-to-the-valorant-store",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "invdetail.content",
+        "invdetail.action"
+      ],
+      "captures": [
+        "r3-1.jpg"
+      ],
+      "points": [
+        "contents: 묶음 상세는 가운데에 고른 무기를 크게 두고, 왼쪽에 묶음에 든 단계(LEVEL 2~4)를 작은 그림이 붙은 행 목록으로 둡니다.",
+        "오른쪽 아래에 'SAVE 3,000'을 위에 단 묶음 구매(6,000)와 단품 구매(1,500) 버튼 두 개를 나란히 두어, 버튼 안의 숫자가 곧 내는 값입니다.",
+        "2026-11-27 수집(2026-11-27-game-shop-official r6)에서 받은 같은 캡처를 다시 씁니다. 상점 목록에서 이 화면으로 넘어가는 방식은 이 그림으로 확인하지 못했습니다."
+      ]
+    },
+    {
+      "id": "r4",
+      "kind": "product",
+      "product": "MapleStory",
+      "source": "메이플스토리 공식 가이드",
+      "title": "캐시샵: 왼쪽 상품 격자, 오른쪽 캐릭터 미리보기와 모두 구입",
+      "url": "https://maplestory.nexon.com/guide/n23gameinformation/articles/424",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "listdetail.view",
+        "invdetail.list"
+      ],
+      "captures": [
+        "r4-1.jpg"
+      ],
+      "points": [
+        "side: 왼쪽에 상품 격자, 오른쪽에 고른 상품을 입혀 보는 캐릭터 미리보기를 나란히 둡니다. 오른쪽은 상품 설명이 아니라 착용 미리보기입니다.",
+        "목록 위에 가로로 큰 추천 칸 3개, 그 아래 6열 상품 격자(그림과 이름만)를 두고, 맨 아래 탭으로 분류를 고릅니다.",
+        "오른쪽 미리보기 아래 빈 칸 줄과 '모두 구입' 버튼, 맨 아래 장바구니, 캐시 보관함 버튼이 있어 고른 것을 모아 한 번에 삽니다.",
+        "2026-11-27 수집(2026-11-27-game-shop-official r13)의 같은 캡처입니다. 공식 가이드 그림이라 번호 표시가 덧그려져 있습니다."
+      ]
+    },
+    {
+      "id": "r5",
+      "kind": "gallery",
+      "product": "Genshin Impact",
+      "source": "Interface In Game",
+      "title": "무기 보관함: 왼쪽 5열 격자, 오른쪽 고른 무기의 이름, 그림, 수치, 설명",
+      "url": "https://interfaceingame.com/screenshots/genshin-impact-mobile-weapons-2/",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "listdetail.view",
+        "invdetail.content",
+        "invdetail.list"
+      ],
+      "captures": [
+        "r5-1.png"
+      ],
+      "points": [
+        "side: 왼쪽 세로 아이콘 탭과 5열 무기 격자, 오른쪽 상세 패널을 둡니다. 고른 칸은 격자에서 밝은 테두리로 표시됩니다.",
+        "오른쪽 패널은 맨 위 색 띠에 이름(Sharpshooter's Oath), 그 아래 종류와 수치, 오른쪽에 무기 그림, 그 아래 등급 별, 레벨, 효과 설명, 이야기 문단, 장착한 캐릭터를 차례로 둡니다.",
+        "격자 칸은 그림, 등급 별, 레벨, 'New' 표시만 두고 이름은 넣지 않아 이름은 상세에서만 읽힙니다.",
+        "패널 맨 아래 오른쪽에 'Details' 버튼 하나, 왼쪽 아래에 정렬(Quality)을 둡니다. 휴대폰 화면 캡처입니다."
+      ]
+    },
+    {
+      "id": "r6",
+      "kind": "gallery",
+      "product": "Animal Crossing: New Horizons",
+      "source": "Interface In Game",
+      "title": "레시피 목록: 왼쪽 격자, 오른쪽 이름과 필요한 재료 줄 목록",
+      "url": "https://interfaceingame.com/screenshots/animal-crossing-new-horizons-recipes-inventory/",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "listdetail.view",
+        "invdetail.content"
+      ],
+      "captures": [
+        "r6-1.jpg"
+      ],
+      "points": [
+        "side: 왼쪽 5열 레시피 격자, 오른쪽에 고른 항목(Flimsy axe)의 상세를 둡니다.",
+        "contents: 상세는 이름 아래 크기와 보관 수, 그 아래 필요한 재료를 한 줄씩 그림, 이름, 점선, '0 / 5'처럼 가진 수와 필요한 수로 적습니다. 구성품을 줄 목록으로 보이는 방식입니다.",
+        "위에는 분류 아이콘 줄, 아래 오른쪽에 패드 버튼 안내(Y Sort, X Favorite, B Close)를 둡니다. 가격과 구매 버튼은 없는 화면입니다."
+      ]
+    },
+    {
+      "id": "r7",
+      "kind": "gallery",
+      "product": "Hollow Knight",
+      "source": "Interface In Game",
+      "title": "보관함: 왼쪽 아이템 자리, 오른쪽 이름과 설명",
+      "url": "https://interfaceingame.com/screenshots/hollow-knight-inventory/",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "listdetail.view",
+        "invdetail.content"
+      ],
+      "captures": [
+        "r7-1.jpg"
+      ],
+      "points": [
+        "side: 화면을 세로선으로 나눠 왼쪽에 아이템 자리, 오른쪽에 고른 아이템(Old Nail)의 이름, 누를 버튼, 한 문단 설명을 둡니다.",
+        "고른 칸은 양옆 장식 표시로 가리키고, 위 머리 줄 양 끝에 옆 화면(Map, Charms)으로 가는 버튼 안내를 둡니다.",
+        "가격과 구매가 없는 보관함 화면이라, 상세 영역을 이름과 설명만으로 비워 두는 밀도를 볼 때 씁니다."
+      ]
+    },
+    {
+      "id": "r8",
+      "kind": "gallery",
+      "product": "The Legend of Zelda: Breath of the Wild",
+      "source": "Interface In Game",
+      "title": "상점: 왼쪽 품목, 재고, 가격 행 목록, 오른쪽 상세, 아래 구매 확인 말풍선",
+      "url": "https://interfaceingame.com/screenshots/the-legend-of-zelda-breath-of-the-wild-buy-items/",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "listdetail.view",
+        "invdetail.list",
+        "invdetail.content",
+        "invdetail.action"
+      ],
+      "captures": [
+        "r8-1.jpg",
+        "r8-2.jpg"
+      ],
+      "points": [
+        "side: 왼쪽에 'All Items | Stock | Price' 머리가 붙은 행 목록(그림, 이름, 재고, 가격), 오른쪽에 고른 품목(Arrow x5)의 큰 그림, 가격(30), 보관함에 가진 수(x106 In Inventory), 이름, 설명을 둡니다(r8-1).",
+        "구매를 고르면 아래에 'You want to buy that?' 말풍선과 'Buy.', 'Never mind.' 두 선택지가 뜨고, 목록과 상세는 그대로 남습니다(r8-1).",
+        "다른 상점 화면은 목록 없이 진열된 물건 하나에 다가가면 같은 상세(가격, 가진 수, 이름, 효과 아이콘, 설명)와 'A Buy' 안내가 뜹니다(r8-2).",
+        "확인 말풍선에는 수량과 총액이 없습니다."
+      ]
+    },
+    {
+      "id": "r9",
+      "kind": "gallery",
+      "product": "Monster Hunter: World",
+      "source": "Interface In Game",
+      "title": "보급품 구매: 왼쪽 가격 행 목록과 아래 상세, 오른쪽 아이템 상자",
+      "url": "https://interfaceingame.com/screenshots/monster-hunter-world-buy-provisions/",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "listdetail.view",
+        "invdetail.content",
+        "invdetail.list"
+      ],
+      "captures": [
+        "r9-1.jpg"
+      ],
+      "points": [
+        "below: 왼쪽 행 목록(이름과 가격, '1/6' 쪽 넘김) 바로 아래에 고른 품목(Potion)의 상세를 붙이고, 오른쪽에는 상세가 아니라 아이템 상자(보관함) 격자를 둡니다.",
+        "상세는 이름, 한 줄 효과, 희귀도, 단가(8 z), 들고 있는 수(0/10)와 상자에 있는 수(1107)를 함께 보여, 사기 전에 이미 가진 양을 알 수 있습니다.",
+        "오른쪽 위에 보유 재화(675453 z), 아래에 'A Confirm', 'B Back' 패드 안내와 'Select an item to purchase.' 안내 문장을 둡니다."
+      ]
+    },
+    {
+      "id": "r10",
+      "kind": "gallery",
+      "product": "VALORANT",
+      "source": "Interface In Game",
+      "title": "경기 중 구매 메뉴: 분류별 무기 격자, 오른쪽에 고른 무기 그림과 사양",
+      "url": "https://interfaceingame.com/screenshots/valorant-buy/",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "listdetail.view",
+        "invdetail.content"
+      ],
+      "captures": [
+        "r10-1.png"
+      ],
+      "points": [
+        "side: 가운데 분류별(SIDEARM, SMGS, RIFLES, SNIPER, HEAVY, ARMOR) 무기 격자 오른쪽에 고른 무기(FRENZY)의 큰 그림, 이름, 사양 글(발사 방식, 부위별 피해, 탄창)을 둡니다.",
+        "격자 칸은 무기 그림, 가격, 이름이고, 가진 칸은 'OWNED'와 초록 테두리로 표시합니다.",
+        "경기 안의 구매 화면이라 확인 단계 없이 고르면 바로 삽니다. 상점 확인 창 근거로는 쓰지 않습니다."
+      ]
+    },
+    {
+      "id": "r11",
+      "kind": "gallery",
+      "product": "Earthscar I(시안)",
+      "source": "Dribbble",
+      "title": "판타지 보관함 시안: 왼쪽 3열 격자, 바로 오른쪽에 붙은 상세 카드",
+      "url": "https://dribbble.com/shots/27790698-Dark-Fantasy-Inventory-Game-UI-2",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "listdetail.view",
+        "invdetail.content"
+      ],
+      "captures": [
+        "r11-1.png"
+      ],
+      "points": [
+        "side: 왼쪽 3열 물약 격자 바로 옆에 상세 카드를 붙여, 고른 칸(노란 면)과 상세가 가까이 놓입니다.",
+        "상세 카드는 노란 큰 이름(POTION OF ADVANCED LIGHTING DAMAGE), 두 줄 설명, 아이콘이 붙은 효과 수치(ATK +120 pts)만 둡니다.",
+        "격자 칸은 그림과 개수만 두고, 머리 줄에 탭(QUESTS, INVENTORY, MAP)과 재화 두 개를 둡니다. 실제 게임 화면이 아닌 디자인 시안입니다."
+      ]
+    },
+    {
+      "id": "r12",
+      "kind": "gallery",
+      "product": "Thestrime(시안)",
+      "source": "Dribbble",
+      "title": "웹 게임 상점 시안: 위에 고른 상품의 큰 상세, 아래 상품 카드 줄",
+      "url": "https://dribbble.com/shots/23302972-Game-Marketplace-Platform-Shop-Hero-Inventory-UI",
+      "checkedOn": "2026-12-01",
+      "evidence": "still",
+      "behavior": [
+        "listdetail.view",
+        "invdetail.content",
+        "invdetail.action"
+      ],
+      "captures": [
+        "r12-1.jpg"
+      ],
+      "points": [
+        "top: 왼쪽 메뉴 옆 본문 위쪽에 고른 상품의 이름, 설명, 큰 그림, 사양(수치 세 개), 'Buy $10' 링크를 한 줄로 두고, 아래에 같은 형식의 상품 카드 4개(그림, 이름, 수치, 가격)를 둡니다.",
+        "상세의 구매는 채운 버튼이 아니라 아이콘이 붙은 밑줄 글자 'Buy $10'이라 가격과 동작을 한 덩어리로 읽힙니다.",
+        "웹 화면 비율의 시안이며 실제 서비스가 아닙니다. 고르면 위 상세가 바뀌는지는 그림으로 확인하지 못했습니다."
+      ]
+    }
+  ],
+  "selection": null,
+  "status": "collected"
+}
