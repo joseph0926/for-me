@@ -3,9 +3,9 @@
 // 읽기만 한다. 빌드, 설치, 삭제는 하지 않는다. 판정 기준과 한계는 docs/development.md의 "빌드와 설치본 점검"이 소유한다.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { capturesDir } from "../apps/today-ref/scripts/captures.ts";
 
@@ -149,10 +149,16 @@ function todayRefBuilds(productDir) {
   return builds;
 }
 
+// 저장소의 고정 입력은 링크를 따라가서 다른 파일의 내용을 읽지 않는다.
+function readProjectText(path) {
+  if (realpathSync(path) !== path) throw new Error(`링크된 점검 파일입니다: ${basename(path)}`);
+  return readFileSync(path, "utf8");
+}
+
 export function readSourceVersion(productDir, spec) {
   const file = join(productDir, spec.file);
   if (!existsSync(file)) return null;
-  const text = readFileSync(file, "utf8");
+  const text = readProjectText(file);
   if (spec.jsonKey) return JSON.parse(text)[spec.jsonKey] ?? null;
   return text.match(spec.pattern)?.[1] ?? null;
 }
@@ -161,10 +167,11 @@ export function readSourceVersion(productDir, spec) {
 export function newestSource(productDir, sourcePaths) {
   let newest = null;
   const visit = (path) => {
-    const stat = statSync(path);
+    const stat = lstatSync(path);
+    if (stat.isSymbolicLink()) return;
     if (stat.isDirectory()) {
       for (const entry of readdirSync(path)) {
-        if (!generatedDirs.has(entry)) visit(join(path, entry));
+        if (!generatedDirs.has(entry) && !entry.startsWith(".env")) visit(join(path, entry));
       }
     } else if (!newest || stat.mtimeMs > newest.mtimeMs) {
       newest = { path: relative(productDir, path).replaceAll("\\", "/"), mtimeMs: stat.mtimeMs };
@@ -172,7 +179,10 @@ export function newestSource(productDir, sourcePaths) {
   };
   for (const source of sourcePaths) {
     const path = resolve(productDir, source);
-    if (existsSync(path)) visit(path);
+    if (!existsSync(path)) continue;
+    const physical = realpathSync(path);
+    // 외부 캡처 폴더는 설정이 고른 루트다. 그 안의 파일과 폴더 링크는 visit에서 건너뛴다.
+    if (isAbsolute(source) || physical === path) visit(physical);
   }
   return newest;
 }
@@ -211,10 +221,12 @@ function readArtifact(productDir, build, probes) {
   if (build.kind === "apk") {
     const metadataFile = join(path, "output-metadata.json");
     if (!existsSync(metadataFile)) return null;
-    const metadata = JSON.parse(readFileSync(metadataFile, "utf8"));
+    const metadata = JSON.parse(readProjectText(metadataFile));
     const element = metadata.elements?.[0];
-    const apk = element && join(path, element.outputFile);
-    if (!apk || !existsSync(apk)) return null;
+    const name = element?.outputFile;
+    if (typeof name !== "string" || basename(name) !== name || !name.endsWith(".apk") || name.startsWith(".env")) return null;
+    const apk = join(path, name);
+    if (!existsSync(apk)) return null;
     return { path: apk, version: element.versionName ?? null, mtimeMs: statSync(apk).mtimeMs };
   }
   if (!existsSync(path)) return null;
@@ -335,7 +347,7 @@ export function checkPnpmInstall(productDir, folder) {
 }
 
 export function checkProduct(root, product, probes, platform = process.platform) {
-  const productDir = join(root, product.dir);
+  const productDir = join(realpathSync(root), product.dir);
   const result = { id: product.id, name: product.name, dir: product.dir, version: null, checks: [], note: product.note ?? null };
   if (product.version) result.version = readSourceVersion(productDir, product.version);
   if (product.os && product.os !== platform) {
@@ -360,9 +372,9 @@ export function checkProduct(root, product, probes, platform = process.platform)
 }
 
 export function checkNodeVersion(root, runningVersion = process.versions.node) {
-  const file = join(root, ".node-version");
+  const file = join(realpathSync(root), ".node-version");
   if (!existsSync(file)) return { state: "unchecked", detail: ".node-version 없음" };
-  const wanted = readFileSync(file, "utf8").trim().replace(/^v/, "");
+  const wanted = readProjectText(file).trim().replace(/^v/, "");
   if (wanted !== runningVersion) return { state: "old", detail: `실행 중인 Node ${runningVersion}, .node-version은 ${wanted}` };
   return { state: "ok", detail: `Node ${runningVersion}, .node-version과 같음` };
 }
