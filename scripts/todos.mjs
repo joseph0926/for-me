@@ -3,7 +3,7 @@
 // 읽기만 한다. 할 일의 상태는 Git으로 나뉘는 문서가 소유하고, 기록 도구(apps/journal/data, Git 제외)는 머신마다 따로라서
 // 한 머신에서 끝낸 일이 다른 머신 기록에는 열린 채 남는다. 규칙은 docs/development.md의 "할 일"이 소유한다.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,7 +29,7 @@ export function collectDocTodos(root) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
         if (!skippedDirs.has(entry.name) && !entry.name.startsWith(".")) visit(join(dir, entry.name));
-      } else if (entry.name.endsWith(".md")) {
+      } else if (entry.isFile() && !entry.name.startsWith(".env") && entry.name.endsWith(".md")) {
         const path = join(dir, entry.name);
         readFileSync(path, "utf8").split(/\r?\n/).forEach((line, index) => {
           const todo = parseTodoLine(line);
@@ -74,10 +74,17 @@ export function compare(docTodos, journal) {
 }
 
 function readJournal(root) {
-  const cli = join(root, "apps", "journal", "src", "cli.mjs");
-  if (!existsSync(join(root, "apps", "journal", "data", "journal.json"))) return null;
+  let current = realpathSync(root);
+  for (const name of ["apps", "journal", "data", "journal.json"]) {
+    current = join(current, name);
+    const info = lstatSync(current, { throwIfNoEntry: false });
+    if (!info) return null;
+    if (info.isSymbolicLink()) throw new Error("기록 경로가 링크입니다.");
+  }
+  const cli = join(realpathSync(root), "apps", "journal", "src", "cli.mjs");
+  if (realpathSync(cli) !== cli) throw new Error("기록 조회 명령이 링크입니다.");
   // 기록 전체가 1MiB(execFileSync 기본 한도)를 넘어 2026-11-28에 ENOBUFS로 멈췄다. 기록은 계속 쌓이므로 넉넉히 둔다.
-  return JSON.parse(execFileSync(process.execPath, [cli, "read"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
+  return JSON.parse(execFileSync(process.execPath, [cli, "read"], { cwd: root, encoding: "utf8", stdio: "pipe", maxBuffer: 64 * 1024 * 1024 }));
 }
 
 const problemText = {
@@ -106,26 +113,32 @@ function jsonReport(docTodos, shown, journal, problems) {
 }
 
 function main(args) {
-  const unknown = args.filter((arg) => arg !== "--all" && arg !== "--json");
+  const unknown = args.filter((arg) => !["--all", "--json", "--docs-only"].includes(arg));
   if (unknown.length > 0) {
-    console.error(`알 수 없는 인자: ${unknown.join(" ")}\n사용법: node scripts/todos.mjs [--all] [--json]`);
+    console.error(`알 수 없는 인자: ${unknown.join(" ")}\n사용법: node scripts/todos.mjs [--all] [--json] [--docs-only]`);
     return 2;
   }
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const docTodos = collectDocTodos(root);
   const shown = args.includes("--all") ? docTodos : docTodos.filter((todo) => !todo.done);
-  const journal = readJournal(root);
+  let journal = null;
+  let journalError;
+  try {
+    if (!args.includes("--docs-only")) journal = readJournal(root);
+  } catch {
+    journalError = "이 머신의 기록을 읽지 못해 문서와 대조하지 못했습니다.";
+  }
   const problems = journal ? compare(docTodos, journal) : [];
   if (args.includes("--json")) {
-    console.log(JSON.stringify(jsonReport(docTodos, shown, journal, problems), null, 2));
-    return problems.length > 0 ? 1 : 0;
+    console.log(JSON.stringify({ ...jsonReport(docTodos, shown, journal, problems), journalError }, null, 2));
+    return journalError || problems.length > 0 ? 1 : 0;
   }
   const lines = [`문서의 할 일 ${docTodos.filter((t) => !t.done).length}개 열림, ${docTodos.filter((t) => t.done).length}개 완료`];
   for (const todo of shown) lines.push(`  [${todo.done ? "완료" : "열림"}] ${todo.title} (${todo.file}:${todo.line})`);
   if (!journal) {
-    lines.push("", "이 머신에 기록 도구 데이터가 없어 대조하지 않았습니다.");
+    if (!args.includes("--docs-only")) lines.push("", journalError ?? "이 머신에 기록 도구 데이터가 없어 대조하지 않았습니다.");
     console.log(lines.join("\n"));
-    return 0;
+    return journalError ? 1 : 0;
   }
   lines.push("", problems.length === 0 ? `기록 대조: 어긋남 없음 (revision ${journal.revision})` : `기록 대조: 어긋남 ${problems.length}개`);
   for (const problem of problems) lines.push(`  ${problemText[problem.kind](problem)}`);
