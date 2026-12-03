@@ -58,7 +58,9 @@ export function compare(docTodos, journal) {
   const problems = [];
   const folders = journal.apps.filter((app) => app.folder).sort((a, b) => b.folder.length - a.folder.length);
   const docsByApp = Map.groupBy(docTodos, (doc) => folders.find((app) => doc.file.startsWith(app.folder + "/"))?.id);
-  for (const record of journalTodos(journal)) {
+  // 폴더를 비운 앱은 할 일 문서가 다른 저장소에 있다(2026-12-03 오늘의레퍼런스). 이 저장소에서는 대조할 문서가 없다.
+  const elsewhere = new Set(journal.apps.filter((app) => !app.folder).map((app) => app.id));
+  for (const record of journalTodos(journal).filter((r) => !elsewhere.has(r.appId))) {
     const doc = docsByApp.get(record.appId)?.find((todo) => todo.title === record.title);
     if (!doc) problems.push({ kind: "doc-missing", record });
     else if (doc.done) problems.push({ kind: "journal-behind", record, doc });
