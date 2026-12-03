@@ -56,6 +56,27 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* 첫 화면과 연락 띠는 밝기 설정과 상관없이 늘 어두운 면이다(r2의 어두운 첫 화면). 안의 요소는 같은 토큰 이름을 그대로 쓴다 */
+.band-dark {
+  --surface: #141312;
+  --accent: #d39b6f;
+  --on-accent: #1a120c;
+  --ink: #ecebe8;
+  --muted: #9c978f;
+  --line: #34312d;
+  --danger: #f2a39c;
+  background: var(--surface);
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+/* 명함의 앞뒷면과 그 위에 띄운 층은 뒤집혔을 때 비치지 않게 한다 */
+.card-face,
+.card-face * {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
 /* 마우스로 누른 뒤에는 초점 테두리를 남기지 않고, 키보드로 옮겼을 때만 보인다 */
 :focus {
   outline: none;

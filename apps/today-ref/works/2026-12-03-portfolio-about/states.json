@@ -1,11 +1,23 @@
 {
   "states": [
-    {"id": "home", "label": "첫 화면: 이름, 짧은 소개, 지금 하는 일, 경력 연표, 연락 표", "path": "/"},
+    {"id": "home", "label": "첫 화면: 어두운 띠의 큰 문장, 큰 원 위의 명함", "path": "/", "steps": [{"wait": 1500}]},
+    {"id": "card-tilt", "label": "명함 오른쪽 위에 마우스를 올려 기울고 반사광이 비친 상태", "path": "/", "steps": [
+      {"wait": 1500}, {"hover": {"role": "button", "name": "명함 뒷면 보기"}}, {"wait": 700}
+    ]},
+    {"id": "card-back", "label": "명함을 눌러 뒤집은 상태(뒷면의 이메일)", "path": "/", "steps": [
+      {"wait": 1500}, {"click": {"role": "button", "name": "뒷면 보기", "exact": true}}, {"wait": 1000}
+    ]},
+    {"id": "scrolled", "label": "첫 화면을 반쯤 내려 명함이 뒤로 눕고 원이 커진 상태", "path": "/", "steps": [
+      {"wait": 1500}, {"scroll": 450}, {"wait": 700}
+    ]},
     {"id": "bio-long", "label": "소개를 길게로 바꾼 상태(같은 자리에서 긴 이야기, 밑줄이 길게로 옮겨 감)", "path": "/", "steps": [
       {"wait": 300}, {"click": {"role": "button", "name": "길게"}}, {"wait": 500}
     ]},
     {"id": "bio-long-url", "label": "주소로 바로 연 긴 소개", "path": "/?bio=long"},
-    {"id": "newsletter-open", "label": "연락 표의 소식지 구독 입력 줄이 열린 상태", "path": "/", "steps": [
+    {"id": "career", "label": "경력까지 내려 세로선이 그어지고 점이 차오른 상태", "path": "/", "steps": [
+      {"scroll": 2300}, {"wait": 900}
+    ]},
+    {"id": "newsletter-open", "label": "연락 띠의 소식지 구독 입력 줄이 열린 상태", "path": "/", "steps": [
       {"click": {"role": "button", "name": "구독"}}, {"wait": 400}
     ]},
     {"id": "newsletter-error", "label": "잘못된 이메일로 구독을 누른 상태", "path": "/", "steps": [
