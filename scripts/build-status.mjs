@@ -7,7 +7,6 @@ import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSyn
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { capturesDir } from "../apps/today-ref/scripts/captures.ts";
 
 // 빌드나 설치가 만드는 폴더는 소스의 수정 시각을 셀 때 뺀다.
 const generatedDirs = new Set(["node_modules", "dist", "target", "build", ".gradle", ".kotlin", ".git"]);
@@ -106,13 +105,6 @@ export const products = [
     pnpm: ["."],
   },
   {
-    id: "today-ref",
-    name: "오늘의레퍼런스",
-    dir: "apps/today-ref",
-    builds: todayRefBuilds,
-    pnpm: ["."],
-  },
-  {
     id: "journal",
     name: "사용과 개발 기록",
     dir: "apps/journal",
@@ -127,27 +119,6 @@ export const products = [
     os: "darwin",
   },
 ];
-
-// 갤러리는 주제 파일을 빌드에 묶으므로 topic.ts와 topics/도 갤러리의 소스로 본다.
-function todayRefBuilds(productDir) {
-  const packageSources = ["src", "index.html", "package.json", "vite.config.ts"];
-  const builds = [
-    {
-      label: "갤러리",
-      kind: "dist",
-      path: "gallery/dist",
-      sources: [...packageSources.map((s) => `gallery/${s}`), "topic.ts", "topics", capturesDir(productDir)],
-    },
-    { label: "템플릿", kind: "dist", path: "template/dist", sources: [...packageSources, "public"].map((s) => `template/${s}`) },
-  ];
-  const worksDir = join(productDir, "works");
-  const works = existsSync(worksDir) ? readdirSync(worksDir, { withFileTypes: true }).filter((e) => e.isDirectory()) : [];
-  for (const work of works) {
-    const base = `works/${work.name}`;
-    builds.push({ label: `완성작 ${work.name}`, kind: "dist", path: `${base}/dist`, sources: [...packageSources, "public"].map((s) => `${base}/${s}`) });
-  }
-  return builds;
-}
 
 // 저장소의 고정 입력은 링크를 따라가서 다른 파일의 내용을 읽지 않는다.
 function readProjectText(path) {

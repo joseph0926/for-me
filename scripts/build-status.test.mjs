@@ -195,24 +195,3 @@ test("실행 파일을 그대로 복사한 설치본은 설치 형식 표시가 
   assert.equal(installed.state, "old");
   assert.equal(installed.cause, "content");
 });
-
-test("갤러리 캡처와 완성작 사진 변경 및 빈 템플릿 빌드를 구분한다", (t) => {
-  const product = products.find((p) => p.id === "today-ref");
-  file("apps/today-ref/gallery/dist/index.html", "gallery", 10);
-  file("apps/today-ref/works/demo/dist/index.html", "demo", 10);
-  file("apps/today-ref/works/demo/public/photo.jpg", "photo", 20);
-  file("captures/topic/image.png", "capture", 20);
-  mkdirSync(join(root, "apps/today-ref/template/dist"), { recursive: true });
-  const previous = process.env.TODAY_REF_CAPTURES;
-  process.env.TODAY_REF_CAPTURES = join(root, "captures");
-  t.after(() => {
-    if (previous === undefined) delete process.env.TODAY_REF_CAPTURES;
-    else process.env.TODAY_REF_CAPTURES = previous;
-  });
-  const [gallery, template, work] = checkProduct(root, product, noDevices).checks;
-  assert.equal(gallery.state, "old");
-  assert.match(gallery.detail, /topic\/image\.png/);
-  assert.equal(template.state, "missing");
-  assert.equal(work.state, "old");
-  assert.match(work.detail, /public\/photo\.jpg/);
-});

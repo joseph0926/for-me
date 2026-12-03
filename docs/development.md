@@ -20,8 +20,7 @@ for-me/
 │   ├── screen-gif/         화면 녹화 GIF 생성기(Tauri 2, Rust, React)
 │   ├── termkeys/           터미널 줄 이동 단축키 도구(Swift, macOS)
 │   ├── screen-note/        개인용 이미지 편집기(Tauri 2, Rust, React, Konva)
-│   ├── journal/            사용과 개발 기록 로컬 웹과 CLI(Node, 외부 패키지 없음)
-│   └── today-ref/          주제별 UI 레퍼런스 수집과 조합 구현(React, Vite, pnpm 작업 공간)
+│   └── journal/            사용과 개발 기록 로컬 웹과 CLI(Node, 외부 패키지 없음)
 ├── scripts/                여러 앱을 함께 점검하는 스크립트(Node, 외부 패키지 없음)
 ├── docs/                   모든 앱에 공통인 개발 절차와 QA 절차
 ├── .docs/                  Git 규칙
@@ -87,7 +86,6 @@ node scripts/build-status.mjs --json
 
 - 대조 대상과 경로는 스크립트 위쪽의 `products`가 정합니다. 제품, 산출물 경로나 설치 위치가 바뀌면 그 표를 함께 고칩니다.
 - 빌드 뒤 소스 변경은 파일 수정 시각으로 판정합니다. `git pull`이나 브랜치 이동처럼 내용 없이 수정 시각만 바뀐 경우에도 오래됨으로 나옵니다.
-- 오늘의레퍼런스는 빌드 폴더에 `index.html`이 있어야 산출물로 셉니다. 갤러리는 설정된 캡처 폴더를, 템플릿과 완성작은 각자의 `public` 폴더를 빌드 입력에 포함합니다.
 - 의존성은 pnpm이 설치할 때 남기는 `node_modules/.pnpm/lock.yaml`과 `pnpm-lock.yaml`의 수정 시각을 비교합니다. pnpm은 한 번 설치할 때 두 파일을 순서 없이 쓰므로 `pnpm-lock.yaml`이 5초 안에서 늦은 것은 같은 설치로 봅니다. 두 파일은 내용이 원래 달라 내용으로는 비교하지 않습니다. Cargo와 Gradle 의존성은 빌드할 때 받으므로 따로 보지 않습니다.
 - Windows 설치본은 실행 파일의 제품 버전과 SHA-256을 릴리스 빌드와 비교합니다. Screen Note는 설치 프로그램의 기본 경로, screen-gif는 실행 파일을 복사해 둔 `%LOCALAPPDATA%\Programs\screen-gif`를 봅니다.
 - Tauri 설치 파일은 실행 파일 안의 설치 형식 표시 `__TAURI_BUNDLE_TYPE_VAR_UNK`의 끝 세 글자를 바꿔 담습니다(NSIS는 `NSS`). 그래서 Screen Note처럼 설치 파일로 설치하는 제품은 `products`의 `tauriBundleType`에 그 값을 두고, 빌드 결과의 표시를 같은 값으로 바꾼 뒤 비교합니다. 실행 파일을 그대로 복사하는 screen-gif는 파일 전체를 비교합니다.
@@ -119,14 +117,15 @@ node scripts/todos.mjs --json
 
 - 진행 중(`in_progress`)과 다른 대기 요청, QA 이슈의 상태는 대조하지 않습니다. QA 이슈는 각 앱의 `qa-issues.md`가 소유합니다.
 - 기록 도구 데이터가 없는 머신에서는 문서의 할 일만 보여 줍니다.
+- 기록 도구에서 폴더를 비운 앱은 할 일 문서가 다른 저장소에 있어 대조하지 않습니다. 오늘의레퍼런스는 2026-12-03 비공개 저장소 `~/dev/p/today-ref`로 옮겼고, 그 할 일은 그 저장소의 `docs/scope.md`가 소유합니다.
 - 테스트는 `node --test scripts/*.test.mjs`입니다.
 
 ### Node와 pnpm 버전
 
-- Node.js 버전은 `.node-version`이 정합니다. 저장소 루트와 Node를 쓰는 앱 폴더(`screen-gif`, `journal`, `today-ref`)에 같은 값을 둡니다.
+- Node.js 버전은 `.node-version`이 정합니다. 저장소 루트와 Node를 쓰는 앱 폴더(`screen-gif`, `journal`)에 같은 값을 둡니다.
 - `engines.node`는 최소 버전 기준으로만 둡니다.
 - pnpm 버전은 각 앱 `package.json`의 `packageManager`가 정합니다. 어떤 도구로 pnpm을 실행하든 이 버전이 실행되어야 합니다.
-- 버전을 올릴 때는 `.node-version` 네 개와 `packageManager` 두 개를 한 변경에서 함께 바꾸고, pnpm을 쓰는 앱마다 설치와 자동 검사를 실행합니다. lockfile에서는 pnpm 버전 부분만 바뀌어야 합니다.
+- 버전을 올릴 때는 `.node-version` 세 개와 각 앱의 `packageManager`를 한 변경에서 함께 바꾸고, pnpm을 쓰는 앱마다 설치와 자동 검사를 실행합니다. lockfile에서는 pnpm 버전 부분만 바뀌어야 합니다.
 - 새 Node 버전은 개발 머신마다 직접 설치합니다.
 
 Node와 pnpm을 실행하는 도구는 머신마다 다릅니다. 그 머신이 쓰는 도구의 항목을 따릅니다.

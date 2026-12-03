@@ -22,7 +22,8 @@
 | [TermKeys](apps/termkeys/README.md) | `apps/termkeys` | macOS | 0.5.0. 기본 터미널에서 줄의 처음과 끝으로 이동하고 링크를 엽니다. Ghostty 1.4.0에서는 한영 전환 직후 첫 한글 음절 입력을 보완합니다. |
 | [Screen Note](apps/screen-note/README.md) | `apps/screen-note` | macOS, Windows | 이미지를 보기 모드로 열고 GIF를 재생합니다. Stillfold에서 편집을 선택하면 정지 이미지에 바로 메모하거나 자른 뒤 복사본을 저장할 수 있습니다. |
 | [사용과 개발 기록](apps/journal/README.md) | `apps/journal` | 로컬 웹과 개발 AI | 요청, 사용 경험, 변경, 검증과 버전을 연결합니다. 개인 기록은 로컬 파일에 보관합니다. |
-| [오늘의레퍼런스](apps/today-ref/README.md) | `apps/today-ref` | 로컬 웹과 개발 AI | 레퍼런스를 수집하고 화면을 만듭니다. 사용자가 피드백한 영어 학습 앱 ‘밑줄’은 Lineglow 화면에 쓰였습니다. |
+
+UI 레퍼런스를 수집하고 화면을 만드는 오늘의레퍼런스는 남의 제품 화면 캡처를 다뤄 2026-12-03 비공개 저장소로 옮겼습니다. Lineglow, Trackfold와 Stillfold 문서에 남은 완성작 이름은 그 저장소의 완성작을 가리킵니다.
 
 폐기한 도구는 폴더를 지우고 기록만 남깁니다. 이미지 생성으로 UI 레퍼런스를 만들던 Viewgrain은 2026-11-18에 폐기했고 이유는 [폐기 기록](docs/retired-viewgrain.md)에 있습니다.
 
