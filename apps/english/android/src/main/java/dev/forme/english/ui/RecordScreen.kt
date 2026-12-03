@@ -214,7 +214,7 @@ private fun WeekBars(summary: RecordSummary, today: LocalDate) {
             .height(ChartHeight)
             .semantics { contentDescription = summary.week.joinToString { "${it.date.dayOfMonth}일 ${it.minutes}분" } }
             .drawBehind {
-                // 목표 30분 점선
+                // 하루 목표 점선
                 val y = size.height - size.height * GOAL_MINUTES / maxMinutes
                 drawLine(muted.copy(alpha = 0.6f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
             },
@@ -224,7 +224,7 @@ private fun WeekBars(summary: RecordSummary, today: LocalDate) {
                 val isToday = day.date == today
                 val color = when {
                     isToday -> colors.ink
-                    day.minutes >= GOAL_MINUTES -> colors.ink.copy(alpha = 0.42f)
+                    day.reachedGoal -> colors.ink.copy(alpha = 0.42f)
                     else -> colors.ink.copy(alpha = 0.14f)
                 }
                 val height = maxOf(ChartHeight * day.minutes / maxMinutes, 4.dp)

@@ -56,7 +56,6 @@ import dev.forme.english.R
 import dev.forme.english.study.TaskKind
 import dev.forme.english.study.TodayPlan
 import dev.forme.english.study.ReadingOption
-import dev.forme.english.study.SHORTS_WITH_LONG
 import dev.forme.english.study.UNLOCK_PASSAGES
 import dev.forme.english.study.UNLOCK_SCORE
 import dev.forme.english.study.TodayTask
@@ -260,7 +259,7 @@ private fun TaskSlab(task: TodayTask, tone: SlabTone, isLast: Boolean, onClick: 
                     )
                 }
                 Text(
-                    taskTitle(task.kind),
+                    taskTitle(task),
                     modifier = Modifier.padding(top = 2.dp),
                     style = TextStyle(
                         fontSize = 26.sp,
@@ -284,11 +283,11 @@ private fun TaskSlab(task: TodayTask, tone: SlabTone, isLast: Boolean, onClick: 
             }
         }
         val option = task.readingOption
-        if (option != null) {
+        if (option != null && !task.done) {
             val label = when (option) {
                 is ReadingOption.Locked -> "잠김  짧은 글 ${option.passages}/${UNLOCK_PASSAGES}편\n최근 정답 ${option.correct}개 (해제 기준 ${UNLOCK_SCORE}개)"
-                ReadingOption.Optional -> "선택하면 오늘 짧은 글은 ${SHORTS_WITH_LONG}편"
-                ReadingOption.ShortDay -> "오늘은 짧은 글 코스예요. 내일 선택할 수 있어요."
+                ReadingOption.Optional -> "선택한 긴 글도 독해 시간에 포함돼요"
+                ReadingOption.TimeReached -> "오늘 독해를 마쳤어요"
             }
             Text(label, style = TextStyle(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = slab.content))
         } else if (task.done) {
@@ -310,16 +309,18 @@ private fun TaskSlab(task: TodayTask, tone: SlabTone, isLast: Boolean, onClick: 
     }
 }
 
-private fun taskTitle(kind: TaskKind) = when (kind) {
-    TaskKind.Review -> "단어 복습"
+private fun taskTitle(task: TodayTask) = when (task.kind) {
+    TaskKind.Review -> if (task.done) "단어" else "단어 복습"
     TaskKind.Short -> "짧은 글"
     TaskKind.Reading -> "오늘의 지문"
-    TaskKind.Learn -> "새 단어 익히기"
+    TaskKind.Learn -> if (task.done) "단어" else "새 단어 익히기"
 }
 
-private fun remainingLabel(task: TodayTask) = when (task.kind) {
-    TaskKind.Review, TaskKind.Learn -> "${task.remaining}개"
-    // 묶음의 지문을 모두 읽었으면 지난 지문을 다시 읽게 한다(docs/scope.md 첫 버전)
-    TaskKind.Reading -> if (task.reread) "다시 읽기" else "${task.remaining}문제"
-    TaskKind.Short -> if (task.reread) "다시 읽기" else "${task.remaining}편"
+private fun remainingLabel(task: TodayTask): String {
+    val minutesLeft = (task.secondsLeft + 59) / 60
+    return when (task.kind) {
+        TaskKind.Review, TaskKind.Learn -> "${task.remaining}개 연습  /  단어 ${minutesLeft}분 남음"
+        TaskKind.Short -> "${if (task.reread) "다시 읽기" else "한 편 읽기"}  /  독해 ${minutesLeft}분 남음"
+        TaskKind.Reading -> if (task.reread) "다시 읽기" else "${task.remaining}문제"
+    }
 }

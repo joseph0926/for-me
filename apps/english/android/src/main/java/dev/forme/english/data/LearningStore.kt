@@ -2,6 +2,7 @@ package dev.forme.english.data
 
 import androidx.room.withTransaction
 import dev.forme.english.pack.Pack
+import dev.forme.english.study.StudyTime
 import dev.forme.english.study.TaskKind
 import dev.forme.english.study.TodayTask
 import dev.forme.english.study.readingTasks
@@ -38,8 +39,12 @@ private fun sessionRecords(rows: List<SessionRow>) = LearningRecords(
         val day = row.finishedEpochDay ?: return@mapNotNull null
         FinishedSession(kind, LocalDate.ofEpochDay(day), row.passageId, row.score)
     },
-    longReadingStartedOn = rows.filter { it.kind == SessionKind.Reading.code }
-        .map { LocalDate.ofEpochDay(it.epochDay) }.toSet(),
+    studyTime = rows.groupBy { LocalDate.ofEpochDay(it.epochDay) }.mapValues { (_, sessions) ->
+        StudyTime(
+            wordSeconds = sessions.filter { it.kind == SessionKind.Learn.code || it.kind == SessionKind.Review.code }.sumOf { it.seconds },
+            readingSeconds = sessions.filter { it.kind == SessionKind.Short.code || it.kind == SessionKind.Reading.code }.sumOf { it.seconds },
+        )
+    },
 )
 
 /**
@@ -62,15 +67,13 @@ class LearningStore(private val database: LearningDatabase) {
         dao.progress(),
         dao.wordbook(),
         dao.planningSessions(),
-        dao.secondsByDay(),
         dao.reviewedByDay(),
-    ) { progress, wordbook, sessions, seconds, reviewed ->
+    ) { progress, wordbook, sessions, reviewed ->
         sessionRecords(sessions).copy(
             words = progress.map {
                 WordProgress(it.wordId, it.stage, it.dueEpochDay?.let(LocalDate::ofEpochDay), LocalDate.ofEpochDay(it.introducedEpochDay), it.reservedRecallSentence)
             },
             wordbook = wordbook.map { it.wordId },
-            studySeconds = seconds.associate { LocalDate.ofEpochDay(it.epochDay) to it.seconds },
             reviewedByDay = reviewed.associate { LocalDate.ofEpochDay(it.epochDay) to it.count },
         )
     }

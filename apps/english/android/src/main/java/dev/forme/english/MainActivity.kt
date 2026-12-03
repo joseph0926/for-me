@@ -79,7 +79,8 @@ private fun AppRoot(viewModel: AppViewModel = viewModel()) {
     var today by remember { mutableStateOf(LocalDate.now()) }
     LifecycleResumeEffect(Unit) {
         today = LocalDate.now()
-        onPauseOrDispose { }
+        viewModel.setForeground(true)
+        onPauseOrDispose { viewModel.setForeground(false) }
     }
 
     val loaded = packState as? PackState.Loaded
@@ -134,7 +135,7 @@ private fun MainTabs(pack: Pack, records: LearningRecords, today: LocalDate, vie
             when (tab) {
                 Tab.Today -> HomeScreen(
                     plan = todayPlan(pack, records, today),
-                    onStart = { task -> viewModel.start(task, pack, records, LocalDate.now()) },
+                    onStart = { task -> viewModel.start(task, pack) },
                 )
                 Tab.Record -> RecordScreen(recordSummary(records, today), today) {
                     if (BuildConfig.DEBUG) ExportRecordsButton(viewModel)

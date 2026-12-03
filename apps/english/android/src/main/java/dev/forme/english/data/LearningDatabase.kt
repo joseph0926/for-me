@@ -79,14 +79,12 @@ data class DayCount(val epochDay: Long, val count: Int)
 
 data class DayRecall(val epochDay: Long, val attempted: Int, val recalled: Int, val unrated: Int)
 
-data class DaySeconds(val epochDay: Long, val seconds: Int)
-
 /** 지문에서 단어장에 넣었고 아직 익히기를 시작하지 않은 단어. 넣은 순서대로 새 단어로 내준다. */
 @Entity(tableName = "wordbook")
 @Serializable
 data class WordbookRow(@PrimaryKey val wordId: String, val addedAtMillis: Long)
 
-private const val PLANNING_SESSIONS = "SELECT * FROM sessions WHERE finishedAtMillis IS NOT NULL OR kind = 'reading' ORDER BY id"
+private const val PLANNING_SESSIONS = "SELECT * FROM sessions ORDER BY id"
 
 @Dao
 interface LearningDao {
@@ -114,9 +112,6 @@ interface LearningDao {
     @Query(PLANNING_SESSIONS)
     suspend fun currentPlanningSessions(): List<SessionRow>
 
-    @Query("SELECT epochDay, SUM(seconds) AS seconds FROM sessions GROUP BY epochDay")
-    fun secondsByDay(): Flow<List<DaySeconds>>
-
     @Query("SELECT answeredEpochDay AS epochDay, COUNT(*) AS count FROM answers WHERE scheduled = 1 GROUP BY answeredEpochDay")
     fun reviewedByDay(): Flow<List<DayCount>>
 
@@ -133,7 +128,7 @@ interface LearningDao {
     suspend fun finishSession(sessionId: Long, finishedAtMillis: Long, epochDay: Long, seconds: Int, score: Int?)
 
     /** 마치지 않고 닫은 학습은 공부한 초만 남긴다. */
-    @Query("UPDATE sessions SET seconds = :seconds WHERE id = :sessionId AND finishedAtMillis IS NULL")
+    @Query("UPDATE sessions SET seconds = MAX(seconds, :seconds) WHERE id = :sessionId AND finishedAtMillis IS NULL")
     suspend fun closeSession(sessionId: Long, seconds: Int)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)

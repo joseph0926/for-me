@@ -3,6 +3,7 @@ package dev.forme.english
 import android.app.Application
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import android.os.SystemClock
 import java.io.IOException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -22,13 +23,17 @@ import dev.forme.english.study.SessionMode
 import dev.forme.english.study.TaskKind
 import dev.forme.english.study.TodayTask
 import dev.forme.english.study.WordSession
+import dev.forme.english.study.dueWords
+import dev.forme.english.study.todayPlan
 import dev.forme.english.study.newWordQueue
 import dev.forme.english.study.sessionRandom
 import java.time.LocalDate
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -45,12 +50,10 @@ sealed interface PackState {
 /** 지금 열린 학습. sessionId는 기록에 학습 한 번을 만든 뒤의 번호다. */
 sealed interface ActiveSession {
     val sessionId: Long
-    val startedAtMillis: Long
 }
 
 data class WordRun(
     override val sessionId: Long,
-    override val startedAtMillis: Long,
     val state: WordSession,
     // 선택지를 연 시각. 즉답(4초 안) 판정에 쓴다.
     val choicesOpenedAtMillis: Long = 0,
@@ -59,7 +62,6 @@ data class WordRun(
 /** added는 이번 지문에서 단어장에 넣은 단어 id다(결과 화면에 보여 줌). short가 참이면 오늘의 지문이 아니라 짧은 글이다. */
 data class ReadRun(
     override val sessionId: Long,
-    override val startedAtMillis: Long,
     val run: ReadingRun,
     val added: List<String> = emptyList(),
     val short: Boolean = false,
@@ -131,57 +133,79 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun now() = System.currentTimeMillis()
 
-    private fun secondsSince(run: ActiveSession) = ((now() - run.startedAtMillis) / 1000).toInt()
+    private var foreground = false
+    private var elapsedMillis = 0L
+    private var runningSince: Long? = null
 
-    /** 홈의 할 일 판을 눌렀을 때. 열 수 있는 것이 없으면(복습할 단어가 그사이 없어짐 등) 아무것도 하지 않는다. */
-    fun start(task: TodayTask, pack: Pack, records: LearningRecords, today: LocalDate) {
-        if (activeState.value != null || !task.canStart) return
+    private fun pauseClock() {
+        runningSince?.let { elapsedMillis += SystemClock.elapsedRealtime() - it }
+        runningSince = null
+    }
+
+    fun setForeground(visible: Boolean) {
+        foreground = visible
+        val run = activeState.value ?: return
+        val atSummary = when (run) {
+            is ReadRun -> run.run.phase == ReadingPhase.Summary
+            is WordRun -> run.state.finished
+        }
+        if (visible && !atSummary && runningSince == null) runningSince = SystemClock.elapsedRealtime()
+        if (!visible) {
+            pauseClock()
+            val seconds = (elapsedMillis / 1000).toInt()
+            viewModelScope.launch { store.closeSession(run.sessionId, seconds) }
+        }
+    }
+
+    private var lastSessionWrite: Job? = null
+    private var openingSession = false
+    fun start(task: TodayTask, pack: Pack) {
+        if (activeState.value != null || openingSession || !task.canStart) return
+        openingSession = true
+        viewModelScope.launch {
+            try {
+                lastSessionWrite?.join()
+                val records = store.records.first()
+                val today = LocalDate.now()
+                val current = todayPlan(pack, records, today).tasks.firstOrNull { it.kind == task.kind }
+                if (current == null || !current.canStart || current.passage?.id != task.passage?.id) return@launch
+                activeState.value = startRound(current, pack, records, today)
+                elapsedMillis = 0L
+                runningSince = if (foreground && activeState.value != null) SystemClock.elapsedRealtime() else null
+            } finally {
+                openingSession = false
+            }
+        }
+    }
+
+    private suspend fun startRound(task: TodayTask, pack: Pack, records: LearningRecords, today: LocalDate): ActiveSession? {
         val words = pack.words.associateBy { it.id }
         val started = now()
-        when (task.kind) {
+        return when (task.kind) {
             TaskKind.Review -> {
-                val due = records.words
-                    .filter { progress -> progress.due?.let { it <= today } ?: false }
-                    .sortedWith(compareBy({ it.due }, { it.wordId }))
-                    .filter { it.wordId in words }
-                if (due.isEmpty()) return
+                val due = dueWords(pack, records, today).take(task.remaining)
+                if (due.isEmpty()) return null
                 val session = WordSession.review(
                     due.map { words.getValue(it.wordId) },
                     due.associate { it.wordId to it.stage },
                     sessionRandom(today),
                     records.words.filter { it.stage >= FILLER_MIN_STAGE && (it.due == null || it.due > today) }.mapNotNull { words[it.wordId] },
                 )
-                open({ store.startSession(SessionKind.Review, started, today) }) { WordRun(it, started, session) }
+                WordRun(store.startSession(SessionKind.Review, started, today), session)
             }
             TaskKind.Learn -> {
                 val ids = newWordQueue(pack, records).take(task.remaining)
-                if (ids.isEmpty()) return
+                if (ids.isEmpty()) return null
                 val known = records.words.filter { it.stage >= FILLER_MIN_STAGE }.mapNotNull { words[it.wordId] }
                 val familiar = listOf("bus", "bread", "phone", "book", "desk", "bag", "door", "chair", "train").mapNotNull(words::get)
                 val fillers = known.shuffled(sessionRandom(today)).take(ids.size + 4) + familiar
                 val session = WordSession.learn(ids.map(words::getValue), fillers, sessionRandom(today))
-                open({ store.startSession(SessionKind.Learn, started, today) }) { WordRun(it, started, session) }
+                WordRun(store.startSession(SessionKind.Learn, started, today), session)
             }
             TaskKind.Short, TaskKind.Reading -> {
-                val passage = task.passage ?: return
-                open({ store.startReadingSession(task, pack, started, today) }) {
-                    ReadRun(it, started, ReadingRun(passage), short = task.kind == TaskKind.Short)
-                }
-            }
-        }
-    }
-
-    private var openingSession = false
-
-    private fun open(createSession: suspend () -> Long?, run: (Long) -> ActiveSession) {
-        if (openingSession) return
-        openingSession = true
-        viewModelScope.launch {
-            try {
-                val id = createSession() ?: return@launch
-                activeState.value = run(id)
-            } finally {
-                openingSession = false
+                val passage = task.passage ?: return null
+                val id = store.startReadingSession(task, pack, started, today) ?: return null
+                ReadRun(id, ReadingRun(passage), short = task.kind == TaskKind.Short)
             }
         }
     }
@@ -244,14 +268,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun nextWord() = updateWord { it.copy(state = it.state.next()) }
+    fun nextWord() = updateWord {
+        val next = it.state.next()
+        if (next.finished) pauseClock()
+        it.copy(state = next)
+    }
 
     /** 결과 화면의 확인. 복습은 마침만, 새 단어 익히기는 익힌 단어를 첫 간격에 넣고 마친다. */
     fun finishWords() {
         val run = activeState.value as? WordRun ?: return
         activeState.value = null
-        val seconds = secondsSince(run)
-        viewModelScope.launch {
+        pauseClock()
+        val seconds = (elapsedMillis / 1000).toInt()
+        lastSessionWrite = viewModelScope.launch {
             val today = LocalDate.now()
             if (run.state.mode == SessionMode.Learn) {
                 store.finishLearning(run.sessionId, run.state.words.map { it.id }, run.state.recalledWordIds, now(), today, seconds)
@@ -265,14 +294,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun choose(choice: Int) = updateReading { it.copy(run = it.run.choose(choice)) }
 
-    fun nextQuestion() = updateReading { it.copy(run = it.run.next()) }
+    fun nextQuestion() = updateReading {
+        val next = it.run.next()
+        if (next.phase == ReadingPhase.Summary) pauseClock()
+        it.copy(run = next)
+    }
 
     fun finishReading() {
         val read = activeState.value as? ReadRun ?: return
         if (read.run.phase != ReadingPhase.Summary) return
         activeState.value = null
-        val seconds = secondsSince(read)
-        viewModelScope.launch { store.finishSession(read.sessionId, now(), LocalDate.now(), seconds, read.run.score) }
+        val seconds = (elapsedMillis / 1000).toInt()
+        lastSessionWrite = viewModelScope.launch { store.finishSession(read.sessionId, now(), LocalDate.now(), seconds, read.run.score) }
     }
 
     fun setInWordbook(wordId: String, add: Boolean) {
@@ -287,8 +320,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val run = activeState.value ?: return
         activeState.value = null
         speech.stop()
-        val seconds = secondsSince(run)
-        viewModelScope.launch { store.closeSession(run.sessionId, seconds) }
+        pauseClock()
+        val seconds = (elapsedMillis / 1000).toInt()
+        lastSessionWrite = viewModelScope.launch { store.closeSession(run.sessionId, seconds) }
     }
 
     override fun onCleared() {

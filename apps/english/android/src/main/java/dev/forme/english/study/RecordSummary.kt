@@ -7,13 +7,16 @@ import java.time.YearMonth
 // 진행은 실제 학습 결과로만 센다(완성작 README "기록").
 
 /** 하루 학습 목표(주제 brief "하루 30분 안쪽")와 일주일 목표. */
-const val GOAL_MINUTES = 30
+const val GOAL_MINUTES = WORD_MINUTES + READING_MINUTES
 const val WEEK_GOAL_MINUTES = GOAL_MINUTES * 7
 
 /** 1주 간격(4단계)에 이른 단어부터 "1주 넘게 기억"으로 센다. */
 private const val LASTING_STAGE = 4
 
-data class DayActivity(val date: LocalDate, val minutes: Int, val reviewed: Int, val passages: Int)
+data class DayActivity(val date: LocalDate, val seconds: Int, val reviewed: Int, val passages: Int) {
+    val minutes: Int get() = (seconds + 59) / 60
+    val reachedGoal: Boolean get() = seconds >= GOAL_MINUTES * 60
+}
 
 data class MemoryCounts(val learning: Int, val lasting: Int, val graduated: Int) {
     val total: Int get() = learning + lasting + graduated
@@ -47,7 +50,7 @@ data class RecordSummary(
     val weekMinutes: Int get() = week.sumOf { it.minutes }
     val weekReviewed: Int get() = week.sumOf { it.reviewed }
     val weekPassages: Int get() = week.sumOf { it.passages }
-    val goalDays: Int get() = week.count { it.minutes >= GOAL_MINUTES }
+    val goalDays: Int get() = week.count { it.reachedGoal }
 
     /** 이번 주 목표 원의 비율. 목표를 넘기면 가득 찬 원이다. */
     val weekRatio: Float get() = (weekMinutes.toFloat() / WEEK_GOAL_MINUTES).coerceAtMost(1f)
@@ -60,8 +63,8 @@ fun recordSummary(records: LearningRecords, today: LocalDate): RecordSummary {
     val week = (6 downTo 0).map { back ->
         val date = today.minusDays(back.toLong())
         // 분은 올림한다. 1초라도 공부한 날이 0분으로 보이지 않게 한다.
-        val minutes = (records.studySeconds[date] ?: 0).let { (it + 59) / 60 }
-        DayActivity(date, minutes, records.reviewedByDay[date] ?: 0, readByDay[date] ?: 0)
+        val seconds = records.studyTime[date]?.totalSeconds ?: 0
+        DayActivity(date, seconds, records.reviewedByDay[date] ?: 0, readByDay[date] ?: 0)
     }
     val studiedDays = records.sessions.map { it.on }.toSet()
     val month = YearMonth.from(today)

@@ -7,11 +7,14 @@ import java.time.LocalDate
 // 홈의 "오늘 할 일"을 묶음과 학습 기록으로 계산한다. 화면과 저장 방식을 모르는 순수 계산이라 JVM 테스트로 규칙을 고정한다.
 // 규칙의 근거와 사용자 결정은 docs/scope.md의 첫 버전 절과 README의 UI 결정 절에 있다.
 
-/** 하루에 새로 내주는 단어 수(2026-11-29 사용자 확정 "제안대로", 연구 근거 없는 시작값). */
-const val DAILY_NEW_WORDS = 5
+const val WORD_MINUTES = 10
+const val READING_MINUTES = 15
+private const val WORDS_PER_ROUND = 5
 
-const val DAILY_SHORTS = 4
-const val SHORTS_WITH_LONG = 2
+data class StudyTime(val wordSeconds: Int = 0, val readingSeconds: Int = 0) {
+    val totalSeconds: Int get() = wordSeconds + readingSeconds
+}
+
 const val UNLOCK_PASSAGES = 6
 const val UNLOCK_SCORE = 9
 
@@ -26,14 +29,13 @@ data class FinishedSession(val kind: SessionKind, val on: LocalDate, val passage
 /**
  * 홈과 기록 화면이 읽는 학습 기록. 날짜는 그때의 기기 시간대 날짜다(docs/research.md "오늘의 경계").
  * wordbook은 지문에서 단어장에 넣었고 아직 익히기를 시작하지 않은 단어 id를 넣은 순서대로 둔다.
- * studySeconds는 날마다 공부한 초(마치지 않고 닫은 학습 포함), reviewedByDay는 날마다 일정에 센 복습 답 수다.
+ * studyTime은 날마다 공부한 초(마치지 않고 닫은 학습 포함), reviewedByDay는 날마다 일정에 센 복습 답 수다.
  */
 data class LearningRecords(
     val words: List<WordProgress> = emptyList(),
     val wordbook: List<String> = emptyList(),
     val sessions: List<FinishedSession> = emptyList(),
-    val longReadingStartedOn: Set<LocalDate> = emptySet(),
-    val studySeconds: Map<LocalDate, Int> = emptyMap(),
+    val studyTime: Map<LocalDate, StudyTime> = emptyMap(),
     val reviewedByDay: Map<LocalDate, Int> = emptyMap(),
     val recallByDay: Map<LocalDate, RecallCounts> = emptyMap(),
 )
@@ -43,7 +45,7 @@ enum class TaskKind { Review, Short, Reading, Learn }
 sealed interface ReadingOption {
     data class Locked(val passages: Int, val correct: Int) : ReadingOption
     data object Optional : ReadingOption
-    data object ShortDay : ReadingOption
+    data object TimeReached : ReadingOption
 }
 
 /** 완료 기록을 저장된 순서로 읽어 처음 통과한 시점도 보존한다. 다시 읽으면 같은 글의 최신 점수만 쓴다. */
@@ -71,20 +73,20 @@ data class TodayTask(
     val passage: Passage? = null,
     val reread: Boolean = false,
     val readingOption: ReadingOption? = null,
+    val secondsLeft: Int = 0,
 ) {
-    val canStart: Boolean get() = !done && readingOption !is ReadingOption.Locked && readingOption != ReadingOption.ShortDay
+    val canStart: Boolean get() = !done && readingOption !is ReadingOption.Locked && readingOption != ReadingOption.TimeReached
 }
 
 data class TodayPlan(val tasks: List<TodayTask>, val streakDays: Int, val studiedToday: Boolean) {
-    val doneCount: Int get() = tasks.count { it.done }
+    val doneCount: Int get() = tasks.count { it.done && it.readingOption == null }
     val goalCount: Int get() = tasks.count { it.readingOption == null }
 }
 
 fun todayPlan(pack: Pack, records: LearningRecords, today: LocalDate): TodayPlan {
     val tasks = buildList {
-        reviewTask(records, today)?.let(::add)
+        wordTask(pack, records, today)?.let(::add)
         addAll(readingTasks(pack, records, today))
-        learnTask(pack, records, today)?.let(::add)
     }
     val studiedDays = records.sessions.map { it.on }.toSet()
     return TodayPlan(tasks, streakDays(studiedDays, today), today in studiedDays)
@@ -94,17 +96,15 @@ fun readingTasks(pack: Pack, records: LearningRecords, today: LocalDate): List<T
     val shorts = records.sessions.filter { it.kind == SessionKind.Short }
     val shortsToday = shorts.filter { it.on == today }
     val locked = if (pack.shorts.isEmpty()) null else lockedProgress(shorts)
-    val longFinished = finishedToday(records, SessionKind.Reading, today)
-    val longSelected = longFinished || (locked == null && today in records.longReadingStartedOn)
+    val secondsLeft = (READING_MINUTES * 60 - (records.studyTime[today]?.readingSeconds ?: 0)).coerceAtLeast(0)
     val readingOption = when {
-        longFinished || pack.shorts.isEmpty() -> null
+        pack.shorts.isEmpty() -> null
         locked != null -> locked
-        longSelected -> null
-        shortsToday.size > SHORTS_WITH_LONG -> ReadingOption.ShortDay
+        secondsLeft == 0 -> ReadingOption.TimeReached
         else -> ReadingOption.Optional
     }
     return listOfNotNull(
-        shortTask(pack, shorts, shortsToday, if (longSelected) SHORTS_WITH_LONG else DAILY_SHORTS),
+        shortTask(pack, shorts, shortsToday, secondsLeft),
         readingTask(pack, records, today, readingOption),
     )
 }
@@ -112,11 +112,23 @@ fun readingTasks(pack: Pack, records: LearningRecords, today: LocalDate): List<T
 private fun finishedToday(records: LearningRecords, kind: SessionKind, today: LocalDate) =
     records.sessions.any { it.kind == kind && it.on == today }
 
-/** 복습할 단어가 없고 오늘 복습도 하지 않았으면 판을 두지 않는다. 복습을 마쳐도 남은 단어가 있으면 마친 것으로 보지 않는다. */
-private fun reviewTask(records: LearningRecords, today: LocalDate): TodayTask? {
-    val due = records.words.count { progress -> progress.due?.let { it <= today } ?: false }
-    val done = due == 0 && finishedToday(records, SessionKind.Review, today)
-    return if (due > 0 || done) TodayTask(TaskKind.Review, due, done) else null
+/** 한 판에서 복습을 먼저 내고, 남은 시간에는 새 단어를 한 묶음씩 낸다. */
+private fun wordTask(pack: Pack, records: LearningRecords, today: LocalDate): TodayTask? {
+    val studied = records.studyTime[today]?.wordSeconds ?: 0
+    val secondsLeft = (WORD_MINUTES * 60 - studied).coerceAtLeast(0)
+    val due = dueWords(pack, records, today).size
+    val kind = if (due > 0) TaskKind.Review else TaskKind.Learn
+    val available = if (due > 0) due else newWordQueue(pack, records).size
+    if (available == 0 && studied == 0 && !finishedToday(records, SessionKind.Review, today) &&
+        !finishedToday(records, SessionKind.Learn, today)) return null
+    val done = secondsLeft == 0 || available == 0
+    return TodayTask(kind, if (done) 0 else available.coerceAtMost(WORDS_PER_ROUND), done, secondsLeft = secondsLeft)
+}
+
+fun dueWords(pack: Pack, records: LearningRecords, today: LocalDate): List<WordProgress> {
+    val available = pack.words.mapTo(mutableSetOf()) { it.id }
+    return records.words.filter { it.wordId in available && it.due != null && it.due <= today }
+        .sortedWith(compareBy({ it.due }, { it.wordId }))
 }
 
 /**
@@ -124,10 +136,10 @@ private fun reviewTask(records: LearningRecords, today: LocalDate): TodayTask? {
  * 모두 읽었으면 가장 오래전에 읽은 지문을 다시 읽게 한다(docs/scope.md 첫 버전). 다음 묶음은 앱 업데이트로 들어온다.
  */
 private fun readingTask(pack: Pack, records: LearningRecords, today: LocalDate, option: ReadingOption?): TodayTask {
-    if (option is ReadingOption.Locked || option == ReadingOption.ShortDay) {
+    if (finishedToday(records, SessionKind.Reading, today)) return TodayTask(TaskKind.Reading, 0, done = true, readingOption = option)
+    if (option is ReadingOption.Locked || option == ReadingOption.TimeReached) {
         return TodayTask(TaskKind.Reading, 0, done = false, readingOption = option)
     }
-    if (finishedToday(records, SessionKind.Reading, today)) return TodayTask(TaskKind.Reading, 0, done = true)
     val lastRead = records.sessions
         .filter { it.kind == SessionKind.Reading && it.passageId != null }
         .groupBy { it.passageId!! }
@@ -140,24 +152,15 @@ private fun readingTask(pack: Pack, records: LearningRecords, today: LocalDate, 
 }
 
 /** 오늘 덜 읽은 종류를 우선하고, 같은 종류에서는 안 읽은 글부터, 다시 읽을 때는 가장 오래된 글부터 낸다. */
-private fun shortTask(pack: Pack, shorts: List<FinishedSession>, shortsToday: List<FinishedSession>, quota: Int): TodayTask? {
+private fun shortTask(pack: Pack, shorts: List<FinishedSession>, shortsToday: List<FinishedSession>, secondsLeft: Int): TodayTask? {
     if (pack.shorts.isEmpty()) return null
-    val remaining = (quota - shortsToday.size).coerceAtLeast(0)
-    if (remaining == 0) return TodayTask(TaskKind.Short, 0, done = true)
+    if (secondsLeft == 0) return TodayTask(TaskKind.Short, 0, done = true)
 
     val byId = pack.shorts.associateBy { it.id }
     val byKind = shortsToday.mapNotNull { byId[it.passageId]?.kind }.groupingBy { it }.eachCount()
     val lastRead = shorts.mapIndexed { index, session -> session.passageId to index }.toMap()
     val next = pack.shorts.minWith(compareBy({ byKind[it.kind] ?: 0 }, { lastRead[it.id] ?: -1 }))
-    return TodayTask(TaskKind.Short, remaining, done = false, passage = next, reread = next.id in lastRead)
-}
-
-/** 오늘 새로 익힐 단어 수는 하루 몫에서 오늘 이미 익힌 수를 뺀 값이고, 내줄 단어가 모자라면 그만큼만이다. */
-private fun learnTask(pack: Pack, records: LearningRecords, today: LocalDate): TodayTask? {
-    val learnedToday = records.words.count { it.introducedOn == today }
-    val remaining = newWordQueue(pack, records).size.coerceAtMost((DAILY_NEW_WORDS - learnedToday).coerceAtLeast(0))
-    val done = learnedToday > 0 && remaining == 0
-    return if (remaining > 0 || done) TodayTask(TaskKind.Learn, remaining, done) else null
+    return TodayTask(TaskKind.Short, 1, done = false, passage = next, reread = next.id in lastRead, secondsLeft = secondsLeft)
 }
 
 /**
