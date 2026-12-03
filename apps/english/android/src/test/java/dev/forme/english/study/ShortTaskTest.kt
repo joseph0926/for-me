@@ -46,27 +46,27 @@ class ShortTaskTest {
         todayPlan(pack, LearningRecords(sessions = sessions.toList()), day).tasks.first { it.kind == TaskKind.Short }
 
     @Test
-    fun `짧은 글 판은 복습 다음, 오늘의 지문 앞에 네 편으로 놓인다`() {
+    fun `짧은 글 판은 복습 다음, 오늘의 지문 앞에 15분으로 놓인다`() {
         val plan = todayPlan(pack, LearningRecords(), today)
         assertEquals(listOf(TaskKind.Short, TaskKind.Reading), plan.tasks.map { it.kind })
         val task = shortTask()
-        assertEquals(4, task.remaining)
+        assertEquals(900, task.secondsLeft)
         assertEquals("short01-a", task.passage?.id)
         assertFalse(task.done)
     }
 
     @Test
-    fun `한 편을 읽으면 같은 날의 다음 글이 남고 네 편을 읽으면 마친다`() {
+    fun `한 편씩 다음 글을 열고 네 편을 읽어도 시간이 남으면 계속한다`() {
         val one = shortTask(read("short01-a", today))
-        assertEquals(3, one.remaining)
+        assertEquals(1, one.remaining)
         assertEquals("short01-b", one.passage?.id)
-        assertTrue(shortTask(*pack.shorts.map { read(it.id, today) }.toTypedArray()).done)
+        assertFalse(shortTask(*pack.shorts.map { read(it.id, today) }.toTypedArray()).done)
     }
 
     @Test
-    fun `다음 날에는 읽지 않은 글부터 다시 네 편을 낸다`() {
+    fun `다음 날에는 읽지 않은 글부터 다시 15분을 시작한다`() {
         val task = shortTask(read("short01-a", today), read("short01-b", today), day = today.plusDays(1))
-        assertEquals(4, task.remaining)
+        assertEquals(900, task.secondsLeft)
         assertEquals("short02-a", task.passage?.id)
     }
 
@@ -92,8 +92,8 @@ class ShortTaskTest {
         FinishedSession(SessionKind.Short, today.minusDays(2), "passage-$index", score)
     }
 
-    private fun plan(history: List<FinishedSession>, chosen: Set<LocalDate> = emptySet()) =
-        todayPlan(pack, LearningRecords(sessions = history, longReadingStartedOn = chosen), today)
+    private fun plan(history: List<FinishedSession>, readingSeconds: Int = 0) =
+        todayPlan(pack, LearningRecords(sessions = history, studyTime = mapOf(today to StudyTime(readingSeconds = readingSeconds))), today)
 
     private val TodayPlan.long get() = tasks.single { it.kind == TaskKind.Reading }
     private val TodayPlan.short get() = tasks.single { it.kind == TaskKind.Short }
@@ -123,24 +123,19 @@ class ShortTaskTest {
     }
 
     @Test
-    fun `긴 글을 고른 날에만 짧은 글 두 편과 긴 글 한 편을 목표로 센다`() {
-        val history = scored(List(6) { 2 })
-        val two = history + pack.shorts.take(2).map { read(it.id, today) }
-        val chosen = plan(two, setOf(today))
-        assertTrue(chosen.short.done)
-        assertTrue(chosen.long.canStart)
-        assertEquals(2, chosen.goalCount)
-        assertEquals(1, chosen.doneCount)
-        val finished = plan(two + FinishedSession(SessionKind.Reading, today, "day01", 4))
+    fun `남은 독해 시간에 긴 글을 선택할 수 있고 15분부터 다음 글을 열지 않는다`() {
+        val history = scored(List(6) { 2 }) + pack.shorts.map { read(it.id, today) }
+        val lastSecond = plan(history, 899)
+        assertTrue(lastSecond.short.canStart)
+        assertEquals(ReadingOption.Optional, lastSecond.long.readingOption)
+        assertEquals(1, lastSecond.goalCount)
+        val finished = plan(history + FinishedSession(SessionKind.Reading, today, "day01", 4), 900)
         assertTrue(finished.long.done)
-        assertEquals(2, finished.doneCount)
-        val optional = plan(two, setOf(today.minusDays(1)))
-        assertEquals(ReadingOption.Optional, optional.long.readingOption)
-        assertEquals(2, optional.short.remaining)
-        val shortDay = plan(two + read("short02-a", today))
-        assertEquals(ReadingOption.ShortDay, shortDay.long.readingOption)
-        assertFalse(shortDay.long.canStart)
-        assertEquals(1, shortDay.goalCount)
+        assertTrue(finished.short.done)
+        assertEquals(1, finished.doneCount)
+        val over = plan(history, 930)
+        assertFalse(over.long.canStart)
+        assertFalse(over.short.canStart)
     }
 
     @Test
@@ -154,6 +149,6 @@ class ShortTaskTest {
         }
         assertEquals(2, selected.count { it == PassageKind.Tech })
         assertEquals(2, selected.count { it == PassageKind.Daily })
-        assertTrue(plan(history).short.done)
+        assertFalse(plan(history).short.done)
     }
 }

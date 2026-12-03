@@ -35,7 +35,7 @@ class RecordAndReadingTest {
     @Test
     fun `기록의 7일은 오늘로 끝나고 공부한 초는 분으로 올림한다`() {
         val records = LearningRecords(
-            studySeconds = mapOf(today to 61, today.minusDays(6) to 1_800, today.minusDays(7) to 3_000),
+            studyTime = mapOf(today to StudyTime(61), today.minusDays(6) to StudyTime(1_800), today.minusDays(7) to StudyTime(3_000)),
             reviewedByDay = mapOf(today to 8),
             sessions = listOf(FinishedSession(SessionKind.Reading, today, "day01")),
         )
@@ -50,11 +50,11 @@ class RecordAndReadingTest {
     }
 
     @Test
-    fun `이번 주 목표 원은 210분을 넘기면 가득 차고 백분율은 그대로 적는다`() {
-        val records = LearningRecords(studySeconds = (0..6).associate { today.minusDays(it.toLong()) to 40 * 60 })
+    fun `이번 주 목표 원은 175분을 넘기면 가득 차고 백분율은 그대로 적는다`() {
+        val records = LearningRecords(studyTime = (0..6).associate { today.minusDays(it.toLong()) to StudyTime(40 * 60) })
         val summary = recordSummary(records, today)
         assertEquals(1f, summary.weekRatio)
-        assertEquals(133, summary.weekPercent)
+        assertEquals(160, summary.weekPercent)
     }
 
     @Test

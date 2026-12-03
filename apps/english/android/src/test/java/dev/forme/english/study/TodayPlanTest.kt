@@ -44,7 +44,7 @@ class TodayPlanTest {
     @Test
     fun `아무것도 하지 않은 첫날은 첫 지문과 새 단어 다섯 개를 내주고 복습 판은 없다`() {
         val plan = plan()
-        assertEquals(listOf(TaskKind.Reading, TaskKind.Learn), plan.tasks.map { it.kind })
+        assertEquals(listOf(TaskKind.Learn, TaskKind.Reading), plan.tasks.map { it.kind })
         assertEquals("day01", plan.task(TaskKind.Reading)?.passage?.id)
         assertEquals(4, plan.task(TaskKind.Reading)?.remaining)
         assertEquals(5, plan.task(TaskKind.Learn)?.remaining)
@@ -72,8 +72,10 @@ class TodayPlanTest {
         val finished = FinishedSession(SessionKind.Review, today)
         val clear = LearningRecords(words = listOf(WordProgress("t1", 2, today.plusDays(3), yesterday)), sessions = listOf(finished))
         val left = clear.copy(words = clear.words + WordProgress("t2", 1, today, yesterday))
-        assertEquals(true, plan(clear).task(TaskKind.Review)?.done)
+        assertNull(plan(clear).task(TaskKind.Review))
+        assertTrue(plan(clear).task(TaskKind.Learn)!!.canStart)
         assertEquals(false, plan(left).task(TaskKind.Review)?.done)
+        assertNull(plan(left).task(TaskKind.Learn))
     }
 
     @Test
@@ -110,12 +112,25 @@ class TodayPlanTest {
     }
 
     @Test
-    fun `오늘 이미 익힌 수만큼 새 단어 판의 남은 수가 줄고 다섯 개를 채우면 마친 것이다`() {
-        val three = LearningRecords(words = listOf("t1", "g1", "t2").map { WordProgress(it, 0, today.plusDays(1), today) })
-        assertEquals(2, plan(three).task(TaskKind.Learn)?.remaining)
+    fun `다섯 개를 익혀도 시간이 남으면 다음 묶음을 열고 단어 10분에서 멈춘다`() {
+        val five = LearningRecords(
+            words = listOf("t1", "g1", "t2", "g2", "t3").map { WordProgress(it, 0, today.plusDays(1), today) },
+            studyTime = mapOf(today to StudyTime(wordSeconds = 107, readingSeconds = 171)),
+        )
+        assertEquals(2, plan(five).task(TaskKind.Learn)?.remaining)
+        assertEquals(493, plan(five).task(TaskKind.Learn)?.secondsLeft)
+        assertTrue(plan(five.copy(studyTime = mapOf(today to StudyTime(599)))).task(TaskKind.Learn)!!.canStart)
+        assertTrue(plan(five.copy(studyTime = mapOf(today to StudyTime(600)))).task(TaskKind.Learn)!!.done)
+    }
 
-        val five = LearningRecords(words = listOf("t1", "g1", "t2", "g2", "t3").map { WordProgress(it, 0, today.plusDays(1), today) })
-        assertEquals(true, plan(five).task(TaskKind.Learn)?.done)
+    @Test
+    fun `복습이 많이 밀려도 한 묶음씩 풀고 10분을 넘기면 남은 복습은 다음 날로 이어진다`() {
+        val due = pack.words.map { WordProgress(it.id, 1, yesterday, yesterday) }
+        val records = LearningRecords(words = due, studyTime = mapOf(today to StudyTime(620)))
+        assertTrue(plan(records).task(TaskKind.Review)!!.done)
+        val tomorrow = todayPlan(pack, records, today.plusDays(1)).task(TaskKind.Review)!!
+        assertEquals(5, tomorrow.remaining)
+        assertEquals(600, tomorrow.secondsLeft)
     }
 
     @Test
