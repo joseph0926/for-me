@@ -1,0 +1,195 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans-kr/400.css";
+@import "@fontsource/ibm-plex-sans-kr/600.css";
+
+/*
+ * 이 완성작의 시각 정체성(topics/2026-12-03-blog/topic.json identity).
+ * 바탕은 흰색, 강조는 교정 펜의 초록 하나다. 초록은 지금 읽는 목차 줄, 고친 정도 표시, 링크, 주 버튼, 고친 자국에만 쓴다.
+ * 서체는 IBM Plex Sans KR 한 벌이고 650 굵기가 없어 제목은 600이다.
+ */
+:root {
+  --surface: #ffffff;
+  --sunken: #f3f4f3;
+  --ink: #161917;
+  --muted: #5d625f;
+  /* 보조 글자. 흰 바탕에서 4.5:1을 넘기도록 명도만 낮췄다(어두운 화면 값은 따로 재어 4.6:1로 둔다) */
+  --faint: #6f7471;
+  --line: #e3e5e3;
+  --accent: #167a52;
+  --accent-soft: #e4f1ea;
+  --on-accent: #ffffff;
+  --struck: #a3483a;
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.06);
+  --radius: 6px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #121413;
+    --sunken: #1c1f1d;
+    --ink: #e8ebe9;
+    --muted: #a3a9a5;
+    --faint: #7b817d;
+    --line: #2a2e2b;
+    --accent: #4cc48f;
+    --accent-soft: #183326;
+    --on-accent: #0c1410;
+    --struck: #e08a7c;
+    --shadow: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+  }
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans KR", system-ui, sans-serif;
+  --font-title: var(--font-sans);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-struck: var(--struck);
+  --radius-work: var(--radius);
+}
+
+html,
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  /* 한글은 낱말 중간에서 줄을 바꾸지 않는다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* 키보드 초점은 강조색 2px 선. 마우스로 누를 때는 남지 않는다. */
+  :where(button, a, input, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  input:focus:not(:focus-visible),
+  select:focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 홈 첫머리 소개 문장. 이름만 600이고 나머지는 400이다. */
+.lede {
+  font-size: clamp(30px, 4.2vw, 44px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.post-title {
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+/* 글 본문. 줄 길이는 한글 기준 약 38자에서 끊긴다. */
+.prose-body {
+  font-size: 18px;
+  line-height: 1.8;
+}
+
+.prose-body > * + * {
+  margin-top: 1.4em;
+}
+
+.prose-body h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  margin-top: 2.6em;
+  scroll-margin-top: 88px;
+}
+
+.prose-body h3 {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-top: 2em;
+  scroll-margin-top: 88px;
+}
+
+/* 인용은 왼쪽 막대 없이 들여쓰기와 낮춘 글자색으로 나눈다(tastepin surface-grouping). */
+.prose-body blockquote {
+  padding-left: 1.6em;
+  color: var(--muted);
+}
+
+.prose-body blockquote cite {
+  display: block;
+  margin-top: 0.4em;
+  font-size: 15px;
+  font-style: normal;
+  color: var(--faint);
+}
+
+.select-box {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238a8f8c' stroke-width='1.5'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+/* 누르면 살짝 줄어든다. 가리키면 120ms에 밝기만 바뀐다. */
+.press {
+  transition:
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 120ms ease-out,
+    color 120ms ease-out,
+    opacity 120ms ease-out;
+}
+
+button.press:active {
+  transform: scale(0.95);
+}
+
+/* 움직임 줄이기를 켠 사람에게는 CSS 전환도 바로 끝낸다. motion 쪽은 main.tsx의 MotionConfig가 맡는다. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 입력 칸: 초점에서 테두리가 강조색 2px로 바뀐다. 두께가 늘어도 글자가 밀리지 않게 안쪽 그림자로 더한다 */
+.field:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.field[aria-invalid="true"]:focus-visible {
+  border-color: var(--struck);
+  box-shadow: inset 0 0 0 1px var(--struck);
+}
