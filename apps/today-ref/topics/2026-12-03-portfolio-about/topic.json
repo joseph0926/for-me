@@ -1,0 +1,304 @@
+{
+  "id": "2026-12-03-portfolio-about",
+  "date": "2026-12-03",
+  "title": "포트폴리오 about 페이지: 첫머리 소개, 사진, 경력, 지금 하는 일, 연락",
+  "platform": "web",
+  "brief": "개인 포트폴리오의 about 쪽이 자기를 어떻게 소개하는지 모은 수집입니다. 일곱 동작을 봅니다. (1) 첫머리 소개 방식(about.intro), (2) 사진의 자리와 유무(about.photo), (3) 경력과 연표(about.career), (4) 지금 하는 일(about.now), (5) 숫자 카드, 고객 로고 같은 실적 증명(about.proof), (6) 소개의 길이를 고르거나 길게 쓰기(about.length), (7) 연락과 소식 받기(about.contact). 쪽의 배치(about.layout), 일과 글로 가는 목록(about.links), 사실 칸(about.facts)도 붙였습니다. tastepin에 about 쪽 시편이 없어 동작 id는 이 주제에서 정했습니다. 실제 개인 사이트 여덟 곳과 Dribbble 시안 네 개입니다. 실제 사이트에는 숫자 카드와 고객 로고가 하나도 없고, 시안 넷 중 둘에만 있었습니다. Siteinspire는 Vercel 보안 확인(429), Lapa Ninja는 Cloudflare 확인(403)이 나와 우회하지 않고 뺐고, Godly는 포트폴리오 거르기가 적용되지 않아 뺐습니다. 클라우드 세션의 화면 없는 Chromium(Playwright)으로 찍었습니다.",
+  "references": [
+    {
+      "id": "r1",
+      "kind": "product",
+      "product": "Maggie Appleton",
+      "source": "공식 사이트",
+      "title": "직함 한 줄 아래 짧은 맥락 글, 오른쪽 사진, 역할별 연표",
+      "url": "https://maggieappleton.com/about",
+      "checkedOn": "2026-12-03",
+      "evidence": "still",
+      "behavior": [
+        "about.intro",
+        "about.photo",
+        "about.career"
+      ],
+      "captures": [
+        "r1-1.jpg",
+        "r1-2.jpg"
+      ],
+      "points": [
+        "첫머리: 작은 'ABOUT' 머리말, 큰 이름, 회색 한 줄 직함(디자이너, 인류학자, 평범한 개발자) 뒤 바로 본문이 시작합니다.",
+        "본문은 '조금의 맥락', '조금의 이력' 두 절로 나뉘고 절 머리마다 작은 화살표 표시가 붙습니다. 숫자 카드나 기술 목록은 없습니다.",
+        "사진은 첫 절 오른쪽에 세로 사진 하나뿐이고 본문 단보다 좁습니다.",
+        "경력은 세로선 위 점으로 이은 연표입니다. 줄마다 '직함 at 회사'(회사만 강조색 링크), 기간, 두 줄 설명이고 최신이 위입니다.",
+        "맨 아래에는 연락 칸 대신 '소식 받기'(RSS)와 사이트 지도가 있습니다."
+      ]
+    },
+    {
+      "id": "r2",
+      "kind": "product",
+      "product": "Josh W. Comeau",
+      "source": "공식 사이트",
+      "title": "인사 문장과 사진 아래, 사실 하나씩 담은 작은 칸 묶음",
+      "url": "https://www.joshwcomeau.com/about-josh/",
+      "checkedOn": "2026-12-03",
+      "evidence": "still",
+      "behavior": [
+        "about.intro",
+        "about.photo",
+        "about.facts"
+      ],
+      "captures": [
+        "r2-1.jpg",
+        "r2-2.jpg"
+      ],
+      "points": [
+        "첫머리: 어두운 띠에 'Hi there! I'm Josh.' 인사, 경력 요약 세 문단, 오른쪽에 무대에서 말하는 사진. 띠 아래 끝은 구름 모양으로 잘립니다.",
+        "그 아래 경력 연표 대신 크기가 다른 칸 열 개 남짓을 엇갈려 쌓았습니다. 칸마다 사실 하나(사는 곳과 지금 방문자와의 거리, 이름 발음 듣기, 키, 만든 패키지와 월 내려받기 수, 손 부상과 음성 코딩, 발표 목록)를 그림과 함께 둡니다.",
+        "숫자는 고정폭 글씨로 강조합니다('485.9 miles', '~600,000 times per month'). 숫자 카드 띠가 아니라 문장 속 값입니다.",
+        "이름 발음 칸에는 소리를 듣는 아이콘이 있습니다. 눌러 보지는 않았습니다."
+      ]
+    },
+    {
+      "id": "r3",
+      "kind": "product",
+      "product": "Derek Sivers",
+      "source": "공식 사이트",
+      "title": "긴 한 쪽 자기소개와 연도별 연표, 별도의 /now 쪽",
+      "url": "https://sive.rs/about",
+      "checkedOn": "2026-12-03",
+      "evidence": "still",
+      "behavior": [
+        "about.intro",
+        "about.career",
+        "about.now",
+        "about.length"
+      ],
+      "captures": [
+        "r3-1.jpg",
+        "r3-2.jpg"
+      ],
+      "points": [
+        "첫머리: 'About:' 아래 '여기는 쓸모를 따지지 않고 나에 대해 다 쓰는 쪽'이라는 두 문장과 마지막 수정일(2026-05-13).",
+        "'맥락을 위한 연표'는 1969년부터 2025년까지 한 해 한 줄의 글머리 목록이고, 줄마다 이사와 일, 책을 링크로 이어 둡니다.",
+        "그 뒤로 '창작에 집중한다', '혼자 12시간 일한다' 같은 소제목 절이 길게 이어지는 한 단 글입니다. 사진, 숫자 카드, 버튼이 없습니다.",
+        "r3-2는 /now 쪽입니다. '지금 하는 일'과 갱신일(2026-12-01, 사는 곳), 쓰는 도구 쪽 링크, 최근 소식 세 절이고, 맨 위 작은 글로 /now 쪽이 무엇인지 알립니다."
+      ]
+    },
+    {
+      "id": "r4",
+      "kind": "product",
+      "product": "Brittany Chiang",
+      "source": "공식 사이트",
+      "title": "왼쪽 고정 단의 이름, 직함, 목차, 오른쪽에 소개와 경력이 이어지는 한 쪽",
+      "url": "https://brittanychiang.com/",
+      "checkedOn": "2026-12-03",
+      "evidence": "state",
+      "behavior": [
+        "about.layout",
+        "about.intro",
+        "about.career",
+        "about.contact"
+      ],
+      "captures": [
+        "r4-1.jpg",
+        "r4-2.jpg"
+      ],
+      "points": [
+        "왼쪽 단: 큰 이름, 직함, 한 줄 소개, 'ABOUT, EXPERIENCE, PROJECTS' 목차(앞에 가로선), 맨 아래 소셜 아이콘 다섯.",
+        "오른쪽 단은 소개 세 문단 뒤 경력, 프로젝트, 글이 한 단으로 이어집니다. 따로 About 쪽이 없고 첫 화면이 곧 소개입니다.",
+        "경력 줄은 왼쪽 작은 기간('2024 — PRESENT'), 오른쪽 '직함 · 회사' 링크, 설명, 기술 이름 알약 묶음입니다. 마지막에 'View Full Résumé' 링크.",
+        "r4-2는 경력까지 내린 상태입니다. 왼쪽 단은 그대로 고정돼 있습니다. 이 캡처에서는 목차 표시가 ABOUT에 남아 있었습니다."
+      ]
+    },
+    {
+      "id": "r5",
+      "kind": "product",
+      "product": "Frank Chimero",
+      "source": "공식 사이트",
+      "title": "어두운 왼쪽 단의 이름과 대표 작업, 오른쪽 회색 면의 고정폭 소개와 연락 표",
+      "url": "https://frankchimero.com/about/",
+      "checkedOn": "2026-12-03",
+      "evidence": "still",
+      "behavior": [
+        "about.layout",
+        "about.intro",
+        "about.contact"
+      ],
+      "captures": [
+        "r5-1.jpg"
+      ],
+      "points": [
+        "화면을 어두운 왼쪽 면과 회색 오른쪽 면으로 나눕니다. 왼쪽 위에는 이름과 '뉴욕의 디자이너', 대표 작업 둘(스튜디오, 책)의 링크만 있습니다.",
+        "오른쪽 소개는 고정폭 글씨 네 문단입니다. 일한 회사 이름을 문장 안에 늘어놓고, 책과 강연은 본문 링크로 둡니다.",
+        "'Contact' 아래 표: 줄마다 왼쪽 항목(Email, Newsletter), 오른쪽 값이나 구독 링크, 줄 사이 가는 선.",
+        "사진, 경력 연표, 숫자는 없습니다."
+      ]
+    },
+    {
+      "id": "r6",
+      "kind": "product",
+      "product": "Rauno Freiberg",
+      "source": "공식 사이트",
+      "title": "소개 문장 한 칸에서 시작해 옆으로 넘기는 큰 글자 칸",
+      "url": "https://rauno.me/",
+      "checkedOn": "2026-12-03",
+      "evidence": "still",
+      "behavior": [
+        "about.intro",
+        "about.layout"
+      ],
+      "captures": [
+        "r6-1.jpg"
+      ],
+      "points": [
+        "첫 화면은 흰 칸 하나에 '에스토니아 출신 인터랙션 디자이너, Vercel에서 일함'이라는 큰 문장과 그 위 노란 원입니다.",
+        "오른쪽으로 다음 칸('DD', 'Craft', 'Proj')이 잘린 채 이어져 옆으로 넘기는 쪽임을 보여 줍니다. 전체 화면 캡처에서도 칸들이 한 줄로 이어졌습니다.",
+        "메뉴나 연락 버튼이 첫 화면에 없고, 소개 문장 자체가 첫 칸입니다. 넘겨 보는 조작은 하지 않았습니다."
+      ]
+    },
+    {
+      "id": "r7",
+      "kind": "product",
+      "product": "Paco Coursey",
+      "source": "공식 사이트",
+      "title": "이름과 두 문장 소개, 세 열 목록, '지금', 연락 한 줄",
+      "url": "https://paco.me/",
+      "checkedOn": "2026-12-03",
+      "evidence": "still",
+      "behavior": [
+        "about.intro",
+        "about.links",
+        "about.now",
+        "about.contact"
+      ],
+      "captures": [
+        "r7-1.jpg"
+      ],
+      "points": [
+        "가운데 좁은 단의 작은 글씨 한 쪽입니다. 맨 위 이름, 기울인 'Crafting interfaces.'로 시작하는 두 문장, 예전 일 한 문장.",
+        "'Building, Projects, Writing' 세 열에 항목마다 링크 이름과 두 줄 설명을 둡니다. 바깥 링크에만 화살표가 붙습니다.",
+        "'Now' 절은 지금 관심사 세 문단이고, 'Connect'는 '@pacocoursey 또는 p@paco.me로' 한 줄입니다.",
+        "사진, 경력 연표, 버튼이 없습니다."
+      ]
+    },
+    {
+      "id": "r8",
+      "kind": "product",
+      "product": "Lee Robinson",
+      "source": "공식 사이트",
+      "title": "짧은 소개와 긴 소개를 고르는 Bio 줄, 노트와 글 목록",
+      "url": "https://leerob.com/",
+      "checkedOn": "2026-12-03",
+      "evidence": "state",
+      "behavior": [
+        "about.intro",
+        "about.length",
+        "about.links"
+      ],
+      "captures": [
+        "r8-1.jpg",
+        "r8-2.jpg"
+      ],
+      "points": [
+        "'@leerob' 아래 'Bio' 줄 오른쪽에 'Default, Long' 두 글자 고르기가 있고 고른 쪽에 밑줄이 붙습니다.",
+        "Default는 두 문단(지금 하는 일, 이전 회사, 가족과 관심사)입니다. r8-2는 Long을 누른 상태로, 같은 자리에 어린 시절부터의 긴 이야기와 사진, 접힌 '스포일러' 줄이 나옵니다. 본문 글자 수가 약 1천에서 5천5백으로 늘었습니다.",
+        "아래 'Notes'는 두 열 글머리 목록, 'Blogs'는 줄마다 제목과 오른쪽 날짜, 줄 사이 가는 선입니다.",
+        "오른쪽에 세로 그림 하나가 있고 사진은 없습니다."
+      ]
+    },
+    {
+      "id": "r9",
+      "kind": "gallery",
+      "product": "Florian Steinle",
+      "source": "Dribbble",
+      "title": "About me 제목, 사진, 연락 버튼 아래 고객 로고 격자와 도구 격자",
+      "url": "https://dribbble.com/shots/13974926--Portfolio-Redesign-About-Page",
+      "checkedOn": "2026-12-03",
+      "evidence": "still",
+      "behavior": [
+        "about.intro",
+        "about.photo",
+        "about.proof",
+        "about.contact"
+      ],
+      "captures": [
+        "r9-1.jpg"
+      ],
+      "points": [
+        "왼쪽 'About me'와 나이, 사는 곳, 하는 일 문단, 'Contact me' 주 버튼과 'Learn more' 보조 버튼, 오른쪽 사진.",
+        "'Clients & Partners'는 로고 열두 개를 네 열 격자로 놓고 로고마다 한두 줄 설명을 붙입니다.",
+        "오른쪽 이어진 화면에 추천사 인용, 'Tools' 아이콘 격자(이름과 쓰는 이유), 프로젝트를 묻는 파란 띠와 바닥글이 있습니다.",
+        "연락 버튼이 첫머리, 고객 칸, 파란 띠 세 곳에 나옵니다. 시안입니다."
+      ]
+    },
+    {
+      "id": "r10",
+      "kind": "gallery",
+      "product": "Lalig Aghasarkissian",
+      "source": "Dribbble",
+      "title": "왼쪽 작은 메뉴와 편지처럼 기울인 'Greetings' 카드 소개",
+      "url": "https://dribbble.com/shots/24961527-Designer-portfolio-website-about-page",
+      "checkedOn": "2026-12-03",
+      "evidence": "still",
+      "behavior": [
+        "about.intro",
+        "about.layout",
+        "about.contact"
+      ],
+      "captures": [
+        "r10-1.jpg"
+      ],
+      "points": [
+        "왼쪽 좁은 단: 작은 얼굴 그림, 세 줄 소개, 'Case studies, Side quests, About, Contact' 메뉴(지금 쪽에 테두리 알약), 맨 아래 '9월에 갱신'.",
+        "오른쪽은 살짝 기울인 흰 카드 하나에 'Greetings 👋'와 네 문단 자기소개, 'Get in touch' 밑줄 링크.",
+        "카드 아래 'Check my work →' 한 줄 버튼이 작업으로 넘깁니다. 사진, 경력, 숫자가 없습니다. 시안입니다."
+      ]
+    },
+    {
+      "id": "r11",
+      "kind": "gallery",
+      "product": "Aathif Thajudeen (Cathan 템플릿)",
+      "source": "Dribbble",
+      "title": "제목 문장과 소개, 사진 아래 숫자 세 칸과 일하는 순서",
+      "url": "https://dribbble.com/shots/27293247-Cathan-Minimal-Portfolio-Framer-Template-About-Page",
+      "checkedOn": "2026-12-03",
+      "evidence": "still",
+      "behavior": [
+        "about.intro",
+        "about.photo",
+        "about.proof"
+      ],
+      "captures": [
+        "r11-1.jpg"
+      ],
+      "points": [
+        "위 가운데 알약 메뉴, 왼쪽 명조 제목 문장('Designing modern websites with clarity and intention.')과 두 문단 소개, 'Start a Project' 버튼, 오른쪽 그림자 진 사진.",
+        "그 아래 가는 선으로 나눈 숫자 세 칸(32+ 프로젝트, 10+ 년, 26+ 브랜드)이 있습니다.",
+        "'My Process'는 01, 02처럼 번호 붙은 단계 칸입니다. 판매용 Framer 템플릿 시안입니다."
+      ]
+    },
+    {
+      "id": "r12",
+      "kind": "gallery",
+      "product": "Jilles (BoldCreatives)",
+      "source": "Dribbble",
+      "title": "큰 문장 하나와 아래 작은 소개, 오른쪽 아래 사진 세 장",
+      "url": "https://dribbble.com/shots/24213383-Designer-portfolio-about-page",
+      "checkedOn": "2026-12-03",
+      "evidence": "still",
+      "behavior": [
+        "about.intro",
+        "about.photo",
+        "about.contact"
+      ],
+      "captures": [
+        "r12-1.jpg"
+      ],
+      "points": [
+        "첫 화면 대부분을 큰 문장 하나('Discover our story…')가 차지하고 이름과 소개는 왼쪽 아래 작은 글씨 한 문단입니다.",
+        "위 줄 오른쪽에 '2024년 6월부터 작업 가능' 상태 점과 검은 'Contact us today!' 버튼.",
+        "오른쪽 아래 같은 사람의 사진 세 장을 기울여 겹쳐 둡니다(가운데만 색). 시안입니다."
+      ]
+    }
+  ],
+  "status": "collected",
+  "selection": null
+}
