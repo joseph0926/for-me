@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useFrameReady } from "lastframe/react";
 
 import { ContextMenu, type MenuState } from "./components/ContextMenu";
 import { FilterBar } from "./components/FilterBar";
@@ -63,14 +64,21 @@ import {
 } from "./library";
 import { isNear } from "./palette";
 import { usePalettes } from "./usePalettes";
+import { useVisibleThumbsReady } from "./useVisibleThumbsReady";
 
 const wideLayout = () => window.innerWidth >= 1100;
+const noItems: MediaItem[] = [];
 
 export function App() {
   const [items, dispatchItems] = useReducer(libraryReducer, [] as MediaItem[]);
   const [folderViews, setFolderViews] = useState<FolderView[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const palettes = usePalettes(items);
+  const thumbsReady = useVisibleThumbsReady(loaded);
+  useFrameReady(thumbsReady);
+  // 측정용 빌드(VITE_DEFER_PALETTES=1)에서만 색 추출을 저장 화면이 걷힌 뒤로 미룬다.
+  // 원본 해독이 보이는 썸네일의 decode() 대기와 겹치는지 가르는 실험이다(../docs/mac-verification.md).
+  const deferPalettes = import.meta.env.VITE_DEFER_PALETTES === "1" && !thumbsReady;
+  const palettes = usePalettes(deferPalettes ? noItems : items);
   const [place, setPlace] = useState<Place>({ type: "all" });
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [sort, setSort] = useState<SortKey>("taken");
