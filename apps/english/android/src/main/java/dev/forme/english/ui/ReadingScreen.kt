@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +50,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import dev.forme.english.pack.Passage
 import dev.forme.english.pack.QuestionKind
 import dev.forme.english.pack.tokenRanges
@@ -58,6 +61,9 @@ import dev.forme.english.study.ReadingPhase
 import dev.forme.english.study.ReadingRun
 
 // 오늘의 지문. 완성작 "밑줄" screens/ReadingSession.tsx를 옮긴다(r4 독해: 낱말을 누르면 아래 시트로 뜻, 소리, 단어장 넣기).
+
+private val PassageTitleStyle = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em)
+private val PassageBodyStyle = TextStyle(fontSize = 17.sp, lineHeight = 27.sp)
 
 class ReadingActions(
     val onStartQuestions: () -> Unit,
@@ -125,7 +131,7 @@ private fun ReadPhase(passage: Passage, wordbook: Set<String>, started: Set<Stri
                     .verticalScroll(rememberScrollState())
                     .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
             ) {
-                Text(passage.title, style = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em))
+                Text(passage.title, style = PassageTitleStyle)
                 // 본문의 모든 낱말에 뜻이 있어 낱말마다 표시하지 않고, 누를 수 있다는 사실만 한 줄로 알린다
                 Text("모르는 낱말을 누르면 뜻을 볼 수 있어요", modifier = Modifier.padding(top = 8.dp), style = TextStyle(fontSize = 14.sp, color = colors.muted))
                 PassageText(passage, wordbook, openToken, onTap = { openToken = it }, modifier = Modifier.padding(top = 16.dp))
@@ -187,7 +193,7 @@ private fun PassageText(passage: Passage, wordbook: Set<String>, openToken: Stri
                 drawRoundRect(accent, Offset(left, top), Size(right - left, bottom - top), CornerRadius(3.dp.toPx()), style = Stroke(2.dp.toPx()))
             }
         },
-        style = TextStyle(fontSize = 17.sp, lineHeight = 27.sp),
+        style = PassageBodyStyle,
         onTextLayout = { layout = it },
     )
 }
@@ -241,7 +247,8 @@ private fun kindLabel(kind: QuestionKind) = when (kind) {
 private fun QuestionPhase(run: ReadingRun, phase: ReadingPhase.Question, short: Boolean, actions: ReadingActions) {
     val colors = EnglishTheme.colors
     var confirmingClose by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = !confirmingClose) { confirmingClose = true }
+    var showingPassage by rememberSaveable(run.passage.id) { mutableStateOf(false) }
+    BackHandler(enabled = !confirmingClose && !showingPassage) { confirmingClose = true }
     val question = run.passage.questions[phase.index]
     val answered = phase.picked != null
     val right = phase.picked == question.answer
@@ -262,7 +269,9 @@ private fun QuestionPhase(run: ReadingRun, phase: ReadingPhase.Question, short: 
     ) {
         Box(Modifier.fillMaxSize().background(colors.surface).statusBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
-                SessionTop(phase.index, run.passage.questions.size, null) { confirmingClose = true }
+                SessionTop(phase.index, run.passage.questions.size, null, onClose = { confirmingClose = true }) {
+                    SecondaryButton("글 보기", { showingPassage = true })
+                }
                 AnimatedContent(
                     targetState = phase.index,
                     modifier = Modifier.weight(1f),
@@ -315,6 +324,23 @@ private fun QuestionPhase(run: ReadingRun, phase: ReadingPhase.Question, short: 
                 BandText("“${question.evidence}”", muted = true)
                 BandText(question.explain)
             }
+        }
+    }
+    if (showingPassage) PassagePreview(run.passage, onDismiss = { showingPassage = false })
+}
+
+@Composable
+private fun PassagePreview(passage: Passage, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxSize().background(EnglishTheme.colors.surface).safeDrawingPadding()) {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
+            ) {
+                Text(passage.title, style = PassageTitleStyle)
+                Text(passage.text, modifier = Modifier.padding(top = 16.dp), style = PassageBodyStyle)
+            }
+            PrimaryButton("문제로 돌아가기", onDismiss, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp))
         }
     }
 }

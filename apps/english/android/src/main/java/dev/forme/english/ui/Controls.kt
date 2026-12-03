@@ -165,7 +165,7 @@ fun SpeakButton(text: String, label: String, speech: Speech) {
 
 /** 문제 화면 맨 위: 닫기, 진행 막대, 진행 수. label을 주면 진행 수 자리에 대신 보인다(같은 날 다시 묻기). */
 @Composable
-fun SessionTop(done: Int, total: Int, label: String?, onClose: () -> Unit) {
+fun SessionTop(done: Int, total: Int, label: String?, onClose: () -> Unit, endAction: @Composable () -> Unit = {}) {
     val colors = EnglishTheme.colors
     val ratio = if (total == 0) 0f else (done.toFloat() / total).coerceAtMost(1f)
     val filled by animateFloatAsState(ratio, tween(Motion.BAND_MS, easing = Motion.Settle), label = "progress")
@@ -206,6 +206,7 @@ fun SessionTop(done: Int, total: Int, label: String?, onClose: () -> Unit) {
                 textAlign = androidx.compose.ui.text.style.TextAlign.End,
             ),
         )
+        endAction()
     }
 }
 
