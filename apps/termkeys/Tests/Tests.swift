@@ -12,6 +12,26 @@ struct Tests {
             }
             checks += 1
         }
+        expect(GhosttyTrial.permits(bundle: "com.mitchellh.ghostty", version: "1.4.0"), "검사 대상 Ghostty만 허용")
+        for version in ["1.4.1", "1.4.0-main", "1.5.0", "2.0.0", "", nil] as [String?] {
+            expect(!GhosttyTrial.permits(bundle: "com.mitchellh.ghostty", version: version), "새 버전과 미확인 버전 차단")
+        }
+        for otherApp in ["com.apple.Terminal", "com.googlecode.iterm2", "com.apple.Safari", "com.google.Chrome", nil] as [String?] {
+            expect(!GhosttyTrial.permits(bundle: otherApp, version: "1.4.0"), "다른 앱의 버전이 같아도 차단")
+        }
+        let abc = "com.apple.keylayout.ABC"
+        let korean = "com.apple.inputmethod.Korean.2SetKorean"
+        expect(GhosttyTrial.shouldPrime(previous: abc, current: korean), "ABC에서 두벌식으로 전환")
+        expect(GhosttyTrial.classify("abc한글".decomposedStringWithCanonicalMapping) == 0, "정준 분해형 한글도 같은 음절로 판정")
+        expect(GhosttyTrial.classify("abcㅎㅏㄴ글") == 2, "낱자 분리는 그대로 구분")
+        expect(GhosttyTrial.classify("abc 한글") == 3 && GhosttyTrial.classify("abc한글 ") == 7, "중간 공백과 끝 공백 구분")
+        for pair: (String?, String?) in [(nil, korean), (korean, korean), (korean, abc), (abc, nil)] {
+            expect(!GhosttyTrial.shouldPrime(previous: pair.0, current: pair.1), "초점 복귀와 역방향 전환 제외")
+        }
+        let priming = GhosttyInput.primingEvents() ?? []
+        expect(priming.map(\.type) == [.keyDown, .keyUp, .keyDown, .keyUp], "두 키의 누름과 뗌을 한 쌍씩 전달")
+        expect(priming.map { $0.getIntegerValueField(.keyboardEventKeycode) } == [5, 5, 51, 51],
+               "두벌식 ㅎ 다음에 Backspace만 보내고 F16은 제외")
         let terminal = InputFocus(pid: 10, bundle: "com.apple.Terminal", role: "AXTextArea", windowSubrole: "AXStandardWindow", menuOpen: false)
         expect(terminal.allowsShortcuts, "Terminal input allowed")
         for focus in [
