@@ -63,7 +63,7 @@ private val weekdayNames = listOf("일", "월", "화", "수", "목", "금", "토
 private fun weekdayIndex(day: DayOfWeek) = day.value % 7
 
 @Composable
-fun RecordScreen(summary: RecordSummary, today: LocalDate, modifier: Modifier = Modifier) {
+fun RecordScreen(summary: RecordSummary, today: LocalDate, modifier: Modifier = Modifier, footer: @Composable () -> Unit = {}) {
     val colors = EnglishTheme.colors
     Column(
         modifier = modifier
@@ -135,6 +135,7 @@ fun RecordScreen(summary: RecordSummary, today: LocalDate, modifier: Modifier = 
             append("일")
         })
         MonthCalendar(summary, today)
+        footer()
     }
 }
 

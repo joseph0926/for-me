@@ -15,6 +15,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
 
 // 학습 기록(learning.db). 묶음의 단어 id와 지문 id만 가리키고 묶음 내용은 복사하지 않는다(docs/research.md "묶음 읽기").
 // 날짜는 그때 기기 시간대의 날짜를 epoch day로, 시각은 epoch 밀리초로 둔다(docs/research.md "오늘의 경계").
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.Flow
 
 /** 익히기를 시작한 단어 하나의 복습 상태. dueEpochDay가 null이면 졸업이다. */
 @Entity(tableName = "word_progress")
+@Serializable
 data class WordProgressRow(
     @PrimaryKey val wordId: String,
     val stage: Int,
@@ -36,6 +38,7 @@ data class WordProgressRow(
  * scheduled가 거짓인 답(같은 날 다시 묻기, 새 단어 익히기, 사이 채우기)은 기억의 근거로 세지 않는다.
  */
 @Entity(tableName = "answers", indices = [Index("wordId"), Index("sessionId")])
+@Serializable
 data class AnswerRow(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val sessionId: Long,
@@ -58,6 +61,7 @@ data class AnswerRow(
  * epochDay는 시작한 날이며 하루 공부한 시간을 이 날짜로 센다. score는 지문 문제를 맞힌 수다(지문 난이도 조정의 근거).
  */
 @Entity(tableName = "sessions", indices = [Index("epochDay")])
+@Serializable
 data class SessionRow(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     // SessionKind.code: review, learn, reading
@@ -79,18 +83,36 @@ data class DaySeconds(val epochDay: Long, val seconds: Int)
 
 /** 지문에서 단어장에 넣었고 아직 익히기를 시작하지 않은 단어. 넣은 순서대로 새 단어로 내준다. */
 @Entity(tableName = "wordbook")
+@Serializable
 data class WordbookRow(@PrimaryKey val wordId: String, val addedAtMillis: Long)
+
+private const val PLANNING_SESSIONS = "SELECT * FROM sessions WHERE finishedAtMillis IS NOT NULL OR kind = 'reading' ORDER BY id"
 
 @Dao
 interface LearningDao {
+    @Query("SELECT * FROM sessions ORDER BY id")
+    suspend fun sessionsForExport(): List<SessionRow>
+
+    @Query("SELECT * FROM answers ORDER BY id")
+    suspend fun answersForExport(): List<AnswerRow>
+
+    @Query("SELECT * FROM word_progress ORDER BY wordId")
+    suspend fun progressForExport(): List<WordProgressRow>
+
+    @Query("SELECT * FROM wordbook ORDER BY addedAtMillis, wordId")
+    suspend fun wordbookForExport(): List<WordbookRow>
+
     @Query("SELECT * FROM word_progress")
     fun progress(): Flow<List<WordProgressRow>>
 
     @Query("SELECT * FROM wordbook ORDER BY addedAtMillis, wordId")
     fun wordbook(): Flow<List<WordbookRow>>
 
-    @Query("SELECT * FROM sessions WHERE finishedAtMillis IS NOT NULL")
-    fun finishedSessions(): Flow<List<SessionRow>>
+    @Query(PLANNING_SESSIONS)
+    fun planningSessions(): Flow<List<SessionRow>>
+
+    @Query(PLANNING_SESSIONS)
+    suspend fun currentPlanningSessions(): List<SessionRow>
 
     @Query("SELECT epochDay, SUM(seconds) AS seconds FROM sessions GROUP BY epochDay")
     fun secondsByDay(): Flow<List<DaySeconds>>

@@ -1,6 +1,10 @@
 package dev.forme.english.data
 
 import androidx.room.withTransaction
+import dev.forme.english.pack.Pack
+import dev.forme.english.study.TaskKind
+import dev.forme.english.study.TodayTask
+import dev.forme.english.study.readingTasks
 import dev.forme.english.study.Answered
 import dev.forme.english.study.Grade
 import dev.forme.english.study.FIRST_REVIEW_SENTENCE
@@ -28,6 +32,16 @@ val SessionKind.code: String
 
 private fun sessionKindOf(code: String): SessionKind? = SessionKind.entries.firstOrNull { it.code == code }
 
+private fun sessionRecords(rows: List<SessionRow>) = LearningRecords(
+    sessions = rows.mapNotNull { row ->
+        val kind = sessionKindOf(row.kind) ?: return@mapNotNull null
+        val day = row.finishedEpochDay ?: return@mapNotNull null
+        FinishedSession(kind, LocalDate.ofEpochDay(day), row.passageId, row.score)
+    },
+    longReadingStartedOn = rows.filter { it.kind == SessionKind.Reading.code }
+        .map { LocalDate.ofEpochDay(it.epochDay) }.toSet(),
+)
+
 /**
  * 학습 기록을 읽고 쓰는 곳. 화면은 records로 기록을 보고, 학습 화면은 아래 함수로 답과 마침을 남긴다.
  * 답과 단어장 넣기는 할 때마다 바로 저장하므로 중간에 그만두거나 앱이 닫혀도 남는다.
@@ -35,24 +49,27 @@ private fun sessionKindOf(code: String): SessionKind? = SessionKind.entries.firs
 class LearningStore(private val database: LearningDatabase) {
     private val dao = database.dao()
 
+    suspend fun exportSnapshot(): LearningExport = database.withTransaction {
+        LearningExport(
+            sessions = dao.sessionsForExport(),
+            answers = dao.answersForExport(),
+            wordProgress = dao.progressForExport(),
+            wordbook = dao.wordbookForExport(),
+        )
+    }
+
     private val activity = combine(
         dao.progress(),
         dao.wordbook(),
-        dao.finishedSessions(),
+        dao.planningSessions(),
         dao.secondsByDay(),
         dao.reviewedByDay(),
     ) { progress, wordbook, sessions, seconds, reviewed ->
-        LearningRecords(
+        sessionRecords(sessions).copy(
             words = progress.map {
                 WordProgress(it.wordId, it.stage, it.dueEpochDay?.let(LocalDate::ofEpochDay), LocalDate.ofEpochDay(it.introducedEpochDay), it.reservedRecallSentence)
             },
             wordbook = wordbook.map { it.wordId },
-            // 알 수 없는 종류(나중 버전이 쓴 기록)는 건너뛰고 나머지는 그대로 읽는다.
-            sessions = sessions.mapNotNull { row ->
-                val kind = sessionKindOf(row.kind) ?: return@mapNotNull null
-                val day = row.finishedEpochDay ?: return@mapNotNull null
-                FinishedSession(kind, LocalDate.ofEpochDay(day), row.passageId)
-            },
             studySeconds = seconds.associate { LocalDate.ofEpochDay(it.epochDay) to it.seconds },
             reviewedByDay = reviewed.associate { LocalDate.ofEpochDay(it.epochDay) to it.count },
         )
@@ -93,6 +110,17 @@ class LearningStore(private val database: LearningDatabase) {
 
     suspend fun startSession(kind: SessionKind, nowMillis: Long, today: LocalDate, passageId: String? = null): Long =
         dao.insertSession(SessionRow(kind = kind.code, startedAtMillis = nowMillis, epochDay = today.toEpochDay(), passageId = passageId))
+
+    /** 홈 표시 뒤에 날짜나 분량이 달라졌으면 이전 판을 눌러도 새 회차를 시작하지 않는다. */
+    suspend fun startReadingSession(task: TodayTask, pack: Pack, nowMillis: Long, today: LocalDate): Long? =
+        database.withTransaction {
+            val records = sessionRecords(dao.currentPlanningSessions())
+            val current = readingTasks(pack, records, today).firstOrNull { it.kind == task.kind }
+            val passage = current?.passage ?: return@withTransaction null
+            if (!current.canStart || task.passage?.id != passage.id) return@withTransaction null
+            val kind = if (task.kind == TaskKind.Short) SessionKind.Short else SessionKind.Reading
+            startSession(kind, nowMillis, today, passage.id)
+        }
 
     /** 답 하나를 남기고, 일정에 세는 답이면 그 단어의 복습 단계와 다음 날짜를 바꾼다. */
     suspend fun recordAnswer(sessionId: Long, answered: Answered, nowMillis: Long, today: LocalDate,

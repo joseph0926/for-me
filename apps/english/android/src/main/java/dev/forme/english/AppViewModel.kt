@@ -2,6 +2,8 @@ package dev.forme.english
 
 import android.app.Application
 import android.database.sqlite.SQLiteException
+import android.net.Uri
+import java.io.IOException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.forme.english.data.LearningDatabase
@@ -31,6 +33,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+enum class ExportStatus { Idle, Saving, Saved, Failed }
 
 sealed interface PackState {
     data object Loading : PackState
@@ -75,6 +79,38 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val store = LearningStore(LearningDatabase.open(application))
     val records: StateFlow<LearningRecords?> = store.records.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private val exportState = MutableStateFlow(ExportStatus.Idle)
+    val exportStatus = exportState.asStateFlow()
+
+    fun beginExportSelection() {
+        if (exportState.value != ExportStatus.Saving) exportState.value = ExportStatus.Idle
+    }
+
+    fun exportRecords(destination: Uri) {
+        if (!BuildConfig.DEBUG || exportState.value == ExportStatus.Saving) return
+        exportState.value = ExportStatus.Saving
+        viewModelScope.launch {
+            exportState.value = try {
+                withContext(Dispatchers.IO) {
+                    val snapshot = store.exportSnapshot()
+                    val resolver = getApplication<Application>().contentResolver
+                    val stream = resolver.openOutputStream(destination, "wt") ?: throw IOException()
+                    stream.use { snapshot.writeTo(it) }
+                }
+                ExportStatus.Saved
+            } catch (_: IOException) {
+                ExportStatus.Failed
+            } catch (_: SecurityException) {
+                ExportStatus.Failed
+            } catch (_: SQLiteException) {
+                ExportStatus.Failed
+            } catch (_: IllegalArgumentException) {
+                // 문서 제공자가 사라졌거나 선택한 위치를 더 이상 열 수 없다.
+                ExportStatus.Failed
+            }
+        }
+    }
+
     val speech = Speech(application)
 
     private val activeState = MutableStateFlow<ActiveSession?>(null)
@@ -99,7 +135,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 홈의 할 일 판을 눌렀을 때. 열 수 있는 것이 없으면(복습할 단어가 그사이 없어짐 등) 아무것도 하지 않는다. */
     fun start(task: TodayTask, pack: Pack, records: LearningRecords, today: LocalDate) {
-        if (activeState.value != null || task.done) return
+        if (activeState.value != null || !task.canStart) return
         val words = pack.words.associateBy { it.id }
         val started = now()
         when (task.kind) {
@@ -115,7 +151,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     sessionRandom(today),
                     records.words.filter { it.stage >= FILLER_MIN_STAGE && (it.due == null || it.due > today) }.mapNotNull { words[it.wordId] },
                 )
-                open(SessionKind.Review, started, today) { WordRun(it, started, session) }
+                open({ store.startSession(SessionKind.Review, started, today) }) { WordRun(it, started, session) }
             }
             TaskKind.Learn -> {
                 val ids = newWordQueue(pack, records).take(task.remaining)
@@ -124,27 +160,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val familiar = listOf("bus", "bread", "phone", "book", "desk", "bag", "door", "chair", "train").mapNotNull(words::get)
                 val fillers = known.shuffled(sessionRandom(today)).take(ids.size + 4) + familiar
                 val session = WordSession.learn(ids.map(words::getValue), fillers, sessionRandom(today))
-                open(SessionKind.Learn, started, today) { WordRun(it, started, session) }
+                open({ store.startSession(SessionKind.Learn, started, today) }) { WordRun(it, started, session) }
             }
-            TaskKind.Reading -> {
+            TaskKind.Short, TaskKind.Reading -> {
                 val passage = task.passage ?: return
-                open(SessionKind.Reading, started, today, passage.id) { ReadRun(it, started, ReadingRun(passage)) }
-            }
-            TaskKind.Short -> {
-                val passage = task.passage ?: return
-                open(SessionKind.Short, started, today, passage.id) { ReadRun(it, started, ReadingRun(passage), short = true) }
+                open({ store.startReadingSession(task, pack, started, today) }) {
+                    ReadRun(it, started, ReadingRun(passage), short = task.kind == TaskKind.Short)
+                }
             }
         }
     }
 
     private var openingSession = false
 
-    private fun open(kind: SessionKind, started: Long, today: LocalDate, passageId: String? = null, run: (Long) -> ActiveSession) {
+    private fun open(createSession: suspend () -> Long?, run: (Long) -> ActiveSession) {
         if (openingSession) return
         openingSession = true
         viewModelScope.launch {
             try {
-                val id = store.startSession(kind, started, today, passageId)
+                val id = createSession() ?: return@launch
                 activeState.value = run(id)
             } finally {
                 openingSession = false

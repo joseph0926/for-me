@@ -47,6 +47,7 @@ import dev.forme.english.study.recordSummary
 import dev.forme.english.study.todayPlan
 import dev.forme.english.ui.EnglishIcons
 import dev.forme.english.ui.EnglishTheme
+import dev.forme.english.ui.ExportRecordsButton
 import dev.forme.english.ui.HomeScreen
 import dev.forme.english.ui.ReadingActions
 import dev.forme.english.ui.ReadingScreen
@@ -135,7 +136,9 @@ private fun MainTabs(pack: Pack, records: LearningRecords, today: LocalDate, vie
                     plan = todayPlan(pack, records, today),
                     onStart = { task -> viewModel.start(task, pack, records, LocalDate.now()) },
                 )
-                Tab.Record -> RecordScreen(recordSummary(records, today), today)
+                Tab.Record -> RecordScreen(recordSummary(records, today), today) {
+                    if (BuildConfig.DEBUG) ExportRecordsButton(viewModel)
+                }
             }
         }
         HorizontalDivider(color = colors.line)

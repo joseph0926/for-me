@@ -55,6 +55,10 @@ import androidx.compose.ui.zIndex
 import dev.forme.english.R
 import dev.forme.english.study.TaskKind
 import dev.forme.english.study.TodayPlan
+import dev.forme.english.study.ReadingOption
+import dev.forme.english.study.SHORTS_WITH_LONG
+import dev.forme.english.study.UNLOCK_PASSAGES
+import dev.forme.english.study.UNLOCK_SCORE
 import dev.forme.english.study.TodayTask
 
 // 홈(오늘). 완성작 "밑줄" screens/Home.tsx의 배치와 값을 옮긴다(r7 오늘 학습 홈).
@@ -108,7 +112,7 @@ fun HomeScreen(plan: TodayPlan, onStart: (TodayTask) -> Unit, modifier: Modifier
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            ProgressRing(done = plan.doneCount, total = plan.tasks.size)
+            ProgressRing(done = plan.doneCount, total = plan.goalCount)
             Streak(days = plan.streakDays, studiedToday = plan.studiedToday)
         }
         TaskSlabs(plan.tasks, onStart, Modifier.padding(top = 28.dp))
@@ -181,7 +185,8 @@ private enum class SlabTone { Next, Ink, Paper, Done }
 private fun slabTones(tasks: List<TodayTask>): List<SlabTone> {
     var undoneSeen = 0
     return tasks.map { task ->
-        if (task.done) return@map SlabTone.Done
+        if (!task.canStart) return@map SlabTone.Done
+        if (task.readingOption == ReadingOption.Optional) return@map SlabTone.Paper
         undoneSeen += 1
         when {
             undoneSeen == 1 -> SlabTone.Next
@@ -241,7 +246,7 @@ private fun TaskSlab(task: TodayTask, tone: SlabTone, isLast: Boolean, onClick: 
             }
             .shadow(10.dp, SlabShape, clip = false, spotColor = Color.Black.copy(alpha = 0.45f))
             .background(background, SlabShape)
-            .clickable(interaction, indication = null, enabled = !task.done, role = Role.Button, onClick = onClick)
+            .clickable(interaction, indication = null, enabled = task.canStart, role = Role.Button, onClick = onClick)
             .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 20.dp + extra),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -266,7 +271,7 @@ private fun TaskSlab(task: TodayTask, tone: SlabTone, isLast: Boolean, onClick: 
                     ),
                 )
             }
-            if (!task.done) {
+            if (task.canStart) {
                 Icon(
                     EnglishIcons.Arrow,
                     contentDescription = null,
@@ -278,7 +283,15 @@ private fun TaskSlab(task: TodayTask, tone: SlabTone, isLast: Boolean, onClick: 
                 )
             }
         }
-        if (task.done) {
+        val option = task.readingOption
+        if (option != null) {
+            val label = when (option) {
+                is ReadingOption.Locked -> "잠김  짧은 글 ${option.passages}/${UNLOCK_PASSAGES}편\n최근 정답 ${option.correct}개 (해제 기준 ${UNLOCK_SCORE}개)"
+                ReadingOption.Optional -> "선택하면 오늘 짧은 글은 ${SHORTS_WITH_LONG}편"
+                ReadingOption.ShortDay -> "오늘은 짧은 글 코스예요. 내일 선택할 수 있어요."
+            }
+            Text(label, style = TextStyle(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = slab.content))
+        } else if (task.done) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(EnglishIcons.Check, contentDescription = null, tint = EnglishTheme.colors.right, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.size(8.dp))
