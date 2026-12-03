@@ -1,0 +1,22 @@
+{
+  "states": [
+    {"id": "home", "label": "첫 화면: 이름, 짧은 소개, 지금 하는 일, 경력 연표, 연락 표", "path": "/"},
+    {"id": "bio-long", "label": "소개를 길게로 바꾼 상태(같은 자리에서 긴 이야기, 밑줄이 길게로 옮겨 감)", "path": "/", "steps": [
+      {"wait": 300}, {"click": {"role": "button", "name": "길게"}}, {"wait": 500}
+    ]},
+    {"id": "bio-long-url", "label": "주소로 바로 연 긴 소개", "path": "/?bio=long"},
+    {"id": "newsletter-open", "label": "연락 표의 소식지 구독 입력 줄이 열린 상태", "path": "/", "steps": [
+      {"click": {"role": "button", "name": "구독"}}, {"wait": 400}
+    ]},
+    {"id": "newsletter-error", "label": "잘못된 이메일로 구독을 누른 상태", "path": "/", "steps": [
+      {"click": {"role": "button", "name": "구독"}}, {"wait": 300},
+      {"fill": {"role": "textbox", "name": "받을 이메일"}, "value": "haewon"},
+      {"press": "Enter"}, {"wait": 300}
+    ]},
+    {"id": "newsletter-done", "label": "구독을 마친 상태", "path": "/", "steps": [
+      {"click": {"role": "button", "name": "구독"}}, {"wait": 300},
+      {"fill": {"role": "textbox", "name": "받을 이메일"}, "value": "reader@example.com"},
+      {"press": "Enter"}, {"wait": 400}
+    ]}
+  ]
+}

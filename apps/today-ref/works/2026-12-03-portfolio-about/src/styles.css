@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@fontsource/gowun-dodum/400.css";
+@import "@fontsource/gowun-batang/400.css";
+@import "@fontsource/gowun-batang/700.css";
+
+/*
+ * 이 완성작의 시각 정체성(topic.json identity).
+ * 자기소개 편지 같은 쪽이라 이름과 절 제목은 고운바탕, 본문은 고운돋움으로 나눈다.
+ * 강조는 만년필 세피아 잉크 하나이고, 고른 밑줄과 주 버튼, 링크에만 쓴다.
+ */
+:root {
+  --surface: #ffffff;
+  --accent: #8a4b22;
+  --on-accent: #ffffff;
+  --ink: #1d1b19;
+  --muted: #6f6a64;
+  --line: #e6e3df;
+  --danger: #b3261e;
+  --radius: 4px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #141312;
+    --accent: #d39b6f;
+    --on-accent: #1a120c;
+    --ink: #ecebe8;
+    --muted: #9c978f;
+    --line: #2e2c29;
+    --danger: #f2a39c;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --font-sans: "Gowun Dodum", sans-serif;
+  --font-title: "Gowun Batang", serif;
+  --color-accent: var(--accent);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --radius-work: var(--radius);
+  /* CSS 전환(색 바뀜, 누름 배율)도 motion.ts와 같은 감속 곡선 하나를 쓴다. 두지 않으면 Tailwind 기본 곡선(0.4, 0, 0.2, 1)이 섞인다 */
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html,
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  /* 한글 낱말 중간에서 줄이 바뀌지 않게 한다(5단계 확인: '일어날/지', '맡습니/다') */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 마우스로 누른 뒤에는 초점 테두리를 남기지 않고, 키보드로 옮겼을 때만 보인다 */
+:focus {
+  outline: none;
+}
+/* 키보드 초점은 1px 강조색 선과 그 바깥의 옅은 번짐(tastepin 버튼 focus: halo) */
+:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: var(--radius);
+}
+/* 입력 칸은 테두리 자체가 강조색 2px로 바뀌므로 따로 선을 두르지 않는다(tastepin 입력 필드) */
+input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* 시스템의 움직임 줄이기 설정이면 CSS 전환(누름 배율, 색 바뀜)도 끈다. motion 쪽은 main.tsx의 MotionConfig가 맡는다 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+  }
+}
