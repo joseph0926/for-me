@@ -1,0 +1,59 @@
+@import "tailwindcss";
+@import "@fontsource/black-han-sans/400.css";
+@import "@fontsource/nanum-gothic/400.css";
+@import "@fontsource/nanum-gothic/700.css";
+
+/*
+ * 정체성(topic.json identity): 인쇄 교정지. 흰 바탕에 인쇄 4원색의 마젠타 하나를 재단선, '보기' 원,
+ * 지금 쪽 표시, 링크에만 쓴다. 제목은 Black Han Sans(한 굵기라 크기로만 층을 나눔), 본문은 나눔고딕.
+ */
+:root {
+  --surface: #ffffff;
+  --accent: #d0006f;
+  --on-accent: #ffffff;
+  --ink: #16151a;
+  --muted: #6b6870;
+  --line: #e4e2e6;
+  --backdrop: #f4f3f5;
+  --radius: 5px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #111113;
+    --accent: #ff4fa3;
+    --on-accent: #111113;
+    --ink: #f2f0f3;
+    --muted: #9a96a0;
+    --line: #2a292e;
+    --backdrop: #1a191d;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --font-sans: "Nanum Gothic", sans-serif;
+  --font-title: "Black Han Sans", "Nanum Gothic", sans-serif;
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-backdrop: var(--backdrop);
+  --color-surface: var(--surface);
+  --radius-work: var(--radius);
+}
+
+html,
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

@@ -1,0 +1,21 @@
+{
+  "states": [
+    {"id": "home", "label": "첫 화면: 작업 판 여섯 장이 조립을 마치고 큰 이름이 올라온 상태", "path": "/", "steps": [{"wait": 1800}]},
+    {"id": "hero-scrolled", "label": "첫 화면을 900px 내려 앞쪽 판들이 다가와 옆으로 지나간 상태", "path": "/", "steps": [
+      {"wait": 1800}, {"scroll": 900}, {"wait": 900}
+    ]},
+    {"id": "work", "label": "작업 목록: 가는 선으로 나눈 큰 글자 작업 줄 여섯", "path": "/#/work", "steps": [{"wait": 800}]},
+    {"id": "work-hover", "label": "오늘장 줄에 마우스를 올려 이름이 흐려지고 미리보기와 '보기' 원이 따라온 상태", "path": "/#/work", "steps": [
+      {"wait": 800}, {"hover": {"role": "link", "name": "오늘장"}}, {"wait": 600}
+    ]},
+    {"id": "case", "label": "작업 상세: 왼쪽 사실 표와 오른쪽 첫 화면", "path": "/#/work/today-market", "steps": [{"wait": 800}]},
+    {"id": "case-scrolled", "label": "작업 상세를 1200px 내려 왼쪽 단은 고정되고 오른쪽 화면만 지나간 상태", "path": "/#/work/today-market", "steps": [
+      {"wait": 800}, {"scroll": 1200}, {"wait": 500}
+    ]},
+    {"id": "return-row", "label": "오늘장 상세에서 '← 모든 작업'으로 돌아와 그 줄이 가운데에 오고 옅은 면이 깔린 상태", "path": "/#/work", "steps": [
+      {"wait": 800}, {"click": {"role": "link", "name": "오늘장"}}, {"wait": 800}, {"click": {"role": "link", "name": "← 모든 작업"}}, {"wait": 400}
+    ]},
+    {"id": "contact", "label": "연락: 큰 질문과 가는 선 위 네 칸", "path": "/#/contact", "steps": [{"wait": 800}]},
+    {"id": "missing-case", "label": "없는 작업 주소로 들어온 상태", "path": "/#/work/none", "steps": [{"wait": 600}]}
+  ]
+}
