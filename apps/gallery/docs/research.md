@@ -100,7 +100,7 @@ GPL 코드를 가져오면 이 앱도 GPL을 따라야 합니다. 구조와 동�
 
 ## 화면 레퍼런스
 
-[오늘의레퍼런스](../../today-ref/README.md)의 `2026-11-28-gallery-app` 주제에 휴대폰 갤러리 완성작이 있습니다. Apple 사진, Google 포토, Amazon Photos, Ente, Immich와 Dribbble 시안 3개를 모아 만들었고 같은 날 사용자가 확정했습니다. 웹 시안이므로 실제 휴대폰 터치와 동작 속도는 확인하지 않았습니다.
+오늘의레퍼런스의 `2026-11-28-gallery-app` 주제에 휴대폰 갤러리 완성작이 있습니다. Apple 사진, Google 포토, Amazon Photos, Ente, Immich와 Dribbble 시안 3개를 모아 만들었고 같은 날 사용자가 확정했습니다. 웹 시안이므로 실제 휴대폰 터치와 동작 속도는 확인하지 않았습니다.
 
 ## 출처의 한계
 

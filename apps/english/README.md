@@ -42,7 +42,7 @@
 - [학습 묶음](docs/pack.md): 묶음 파일 배치, 지문과 단어 작성 규칙, 첫 묶음 주제
 - [검증 기록](docs/verification.md): 빌드 구성, 첫 묶음, 홈, 학습 화면과 기록 확인
 
-화면은 오늘의레퍼런스 완성작 [밑줄](../today-ref/works/2026-11-29-english-app/README.md)을 따릅니다.
+화면은 오늘의레퍼런스 완성작 밑줄을 따릅니다.
 
 ## 개발 환경
 
@@ -129,7 +129,7 @@ Spoqa Han Sans Neo의 Regular, Medium, Bold(`res/font/spoqa_han_sans_neo_*.ttf`,
 
 ### 정체성
 
-오늘의레퍼런스 완성작 [밑줄](../today-ref/works/2026-11-29-english-app/README.md)의 값입니다. 이 앱을 위해 만든 완성작이라 그 정체성을 그대로 이 앱의 토큰으로 씁니다. 토큰은 `ui/EnglishTheme.kt` 한 곳에 있습니다.
+오늘의레퍼런스 완성작 밑줄의 값입니다. 이 앱을 위해 만든 완성작이라 그 정체성을 그대로 이 앱의 토큰으로 씁니다. 토큰은 `ui/EnglishTheme.kt` 한 곳에 있습니다.
 
 Lineglow 로고는 ImageGen으로 만든 [밑줄 심볼 원본](docs/lineglow-mark-source.png)과 앱 이름을 나란히 씁니다. Android 리소스에는 밝은 화면과 어두운 화면의 로고, 홈 화면과 앱 목록에서 기기 모양에 맞게 잘리는 아이콘, 기기 색상에 맞춰 칠하는 단색 아이콘을 넣었습니다.
 

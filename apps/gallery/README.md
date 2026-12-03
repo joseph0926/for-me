@@ -8,7 +8,7 @@ Stillfold는 Android와 Mac에서 사진과 동영상을 보는 개인 갤러리
 
 ![Stillfold의 Android 날짜별 사진 보관함과 데스크톱에서 두 사진을 나란히 비교하는 화면](docs/images/overview.webp)
 
-왼쪽은 Android 0.5.1에서 예시 사진을 연 화면입니다. 오른쪽은 Mac 0.3.3의 사진 비교 화면을 같은 앱 코드로 시험 창에 띄운 모습입니다. [견본 사진 출처](../today-ref/works/2026-11-24-sns/README.md#견본-사진-출처)
+왼쪽은 Android 0.5.1에서 예시 사진을 연 화면입니다. 오른쪽은 Mac 0.3.3의 사진 비교 화면을 같은 앱 코드로 시험 창에 띄운 모습입니다. [견본 사진 출처](../../docs/sample-photos.md)
 
 ## 현재 상태
 
@@ -105,7 +105,7 @@ cd desktop && bash scripts/build-mac.sh
 
 ### 정체성
 
-오늘의레퍼런스 완성작 [낱장](../today-ref/works/2026-11-28-gallery-app/README.md)의 값입니다. 토큰은 `ui/NatjangTheme.kt` 한 곳에 있습니다.
+오늘의레퍼런스 완성작 낱장의 값입니다. 토큰은 `ui/NatjangTheme.kt` 한 곳에 있습니다.
 
 - 서체: SUIT 하나. 굵기만 나눕니다. 화면 제목 30sp 700 자간 -0.025em, 사진 위 날짜 26sp 700, 연 카드 40sp. 장수, 재생 길이는 고정폭 숫자. 영문 대문자 머리말은 쓰지 않습니다.
 - 바탕과 강조색: 무채색 바탕 `#f5f5f4`, 면 `#ffffff`와 `#e8e8e6`, 강조색 코발트 `#2f5bd8` 하나. 어두운 화면은 바탕 `#0e0e0f`, 강조색 `#7f9dff`. 사진 보기는 테마와 관계없이 검은 바탕.
