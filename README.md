@@ -1,6 +1,6 @@
 # for-me
 
-![장면의 재생기, Screen Note 편집기, TermKeys 도움말, screen-gif 녹화 조작부와 오늘의레퍼런스 완성작](docs/images/for-me.webp)
+![Lineglow의 오늘 할 일, Trackfold의 여러 곡 고르기, Stillfold의 사진 비교 화면](docs/images/for-me.webp)
 
 ## 목적
 
@@ -14,15 +14,15 @@
 
 | 앱 | 폴더 | 대상 | 상태 |
 |---|---|---|---|
-| [장면(동영상 앱)](apps/video/README.md) | `apps/video` | Android, 이후 Windows와 macOS | 개발 중. 홈과 보관함, 터치 재생과 화면 잠금 구현. 실제 기기 재생은 미검증 |
-| [Trackfold](apps/music/README.md) | `apps/music` | Android | 개발 중. 0.1.0에서 곡 목록, 재생 목록, 화면 밖 재생, 이어듣기 구현(Media3), 0.2.0에서 이름과 아이콘, 0.3.0에서 화면을 "속지"대로 다시 만듦(묶어 찾기, 여러 곡 담기). Android 14와 17 가상 기기에서 확인했고 실제 휴대폰은 미검증 |
-| [Stillfold](apps/gallery/README.md) | `apps/gallery` | Android, macOS, Windows | 개발 중. Windows 앱 0.1.0은 2026-11-29에 `~/dev/comfyui/gallery`에서 `apps/gallery/windows`로 옮김. 0.1.0에서 보관함(연, 월, 일, 전체 단위와 권한별 안내), 0.2.0에서 사진 보기(넘기기, 확대, 끌어 닫기, 동영상 재생), 0.3.0에서 화면을 "낱장"대로 다시 만듦(SUIT, 어두운 화면, 칸에서 커지는 사진 보기), 0.4.0에서 즐겨찾기, 정보, 휴지통과 최근 삭제됨, 여러 장 고르기, 앨범, 검색. Android 14 가상 기기에서 확인했고 실제 휴대폰은 미검증 |
-| [Lineglow(영어 학습 앱)](apps/english/README.md) | `apps/english` | Android | 개발 중. 2026-11-29 0.3.0에서 영어 이름과 로고, 앱 아이콘을 적용함. 단어 복습, 기기 음성 읽기, 독해, 학습 기록을 제공함. 첫 학습 묶음은 지문 28편, 단어 1075개. Android 17 가상 기기에서 학습 흐름과 백업 복원을 확인했고 실제 휴대폰은 미검증 |
-| [screen-gif](apps/screen-gif/README.md) | `apps/screen-gif` | Windows, 이후 macOS | 화면의 일부를 녹화해 GIF로 저장. Windows 시제품에서 영역 녹화와 저장 확인 |
-| [TermKeys](apps/termkeys/README.md) | `apps/termkeys` | macOS | 개발 중. 0.2.1에서 보안 입력 중 줄 이동 확인. 메뉴 입력 제외와 실제 응답 지연 조건은 미검증 |
-| [Screen Note](apps/screen-note/README.md) | `apps/screen-note` | macOS, Windows | 이미지를 보기 모드로 열고 GIF를 재생. 정지 이미지에 메모하거나 자른 뒤 복사본 저장 |
-| [사용과 개발 기록](apps/journal/README.md) | `apps/journal` | 로컬 웹과 개발 AI | 요청, 사용 경험, 변경, 검증과 버전을 연결. 개인 기록은 로컬 파일에 보관 |
-| [오늘의레퍼런스](apps/today-ref/README.md) | `apps/today-ref` | 로컬 웹과 개발 AI | 개발 중. 갤러리와 템플릿 구현. 대시보드 웹과 숙소 예약 웹 등 완성작을 갤러리에서 확인 가능. 사용자의 실제 사용 전 |
+| [장면](apps/video/README.md) | `apps/video` | Android, 이후 Windows와 macOS | 0.8.1. 영상과 자막을 열고 보던 위치에서 이어봅니다. 사용자가 휴대폰에서 보관함 탭과 첫 재생 대기 문제 해결을 확인했고, 재생바를 띄울 때의 끊김 개선은 가상 기기에서 확인했습니다. |
+| [Trackfold](apps/music/README.md) | `apps/music` | Android | 0.3.0. 음악을 묶어 찾고 여러 곡을 재생 목록에 담습니다. 사용자가 휴대폰에서 사용했습니다. 이어폰과 블루투스 분리 동작은 미확인입니다. |
+| [Stillfold](apps/gallery/README.md) | `apps/gallery` | Android, macOS, Windows | Android 0.5.1은 날짜별 보관함과 앨범을 제공합니다. 사용자가 휴대폰 확인을 마쳤다고 알렸습니다. Mac 0.3.3과 Windows Gallery 0.1.1에서는 폴더의 사진을 훑고 두 장을 비교할 수 있습니다. |
+| [Lineglow](apps/english/README.md) | `apps/english` | Android | 0.11.0. 단어를 복습하고 짧은 글부터 독해를 연습합니다. 사용자가 휴대폰에서 긴 글 잠금, 문제 도중 원문 보기, 학습 기록 내보내기를 확인했습니다. |
+| [screen-gif](apps/screen-gif/README.md) | `apps/screen-gif` | Windows, macOS | 선택한 영역이나 창을 GIF로 저장합니다. Windows 개발 빌드에서 녹화와 저장을 확인했고, Mac에서는 사용자가 취소와 정지를 번갈아 조작해 GIF 세 개를 저장했습니다. |
+| [TermKeys](apps/termkeys/README.md) | `apps/termkeys` | macOS | 0.5.0. 기본 터미널에서 줄의 처음과 끝으로 이동하고 링크를 엽니다. Ghostty 1.4.0에서는 한영 전환 직후 첫 한글 음절 입력을 보완합니다. |
+| [Screen Note](apps/screen-note/README.md) | `apps/screen-note` | macOS, Windows | 이미지를 보기 모드로 열고 GIF를 재생합니다. Stillfold에서 편집을 선택하면 정지 이미지에 바로 메모하거나 자른 뒤 복사본을 저장할 수 있습니다. |
+| [사용과 개발 기록](apps/journal/README.md) | `apps/journal` | 로컬 웹과 개발 AI | 요청, 사용 경험, 변경, 검증과 버전을 연결합니다. 개인 기록은 로컬 파일에 보관합니다. |
+| [오늘의레퍼런스](apps/today-ref/README.md) | `apps/today-ref` | 로컬 웹과 개발 AI | 레퍼런스를 수집하고 화면을 만듭니다. 사용자가 피드백한 영어 학습 앱 ‘밑줄’은 Lineglow 화면에 쓰였습니다. |
 
 폐기한 도구는 폴더를 지우고 기록만 남깁니다. 이미지 생성으로 UI 레퍼런스를 만들던 Viewgrain은 2026-11-18에 폐기했고 이유는 [폐기 기록](docs/retired-viewgrain.md)에 있습니다.
 
