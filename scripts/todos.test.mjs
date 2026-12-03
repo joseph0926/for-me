@@ -66,6 +66,13 @@ test("이 머신의 열린 요청이 문서에 없으면 알린다", () => {
   assert.deepEqual(problems.map((p) => [p.kind, p.record.title]), [["doc-missing", "블로그 다시 진행"]]);
 });
 
+test("다른 저장소로 옮겨 폴더가 없는 앱의 요청은 대조하지 않는다", () => {
+  const moved = [{ id: "today-ref", folder: "" }, { id: "music", folder: "apps/player" }];
+  const records = [request("할 일: 블로그 다시 진행", "open"), { ...request("할 일: 검색", "open"), appId: "music" }];
+  const problems = compare([], { apps: moved, records });
+  assert.deepEqual(problems.map((p) => [p.kind, p.record.appId]), [["doc-missing", "music"]]);
+});
+
 test("문서에서 끝난 할 일이 이 머신 기록에 열려 있으면 기록이 뒤처졌다고 알린다", () => {
   const docs = [{ title: "블로그 다시 진행", done: true, file: "apps/today-ref/docs/scope.md", line: 1 }];
   const problems = compare(docs, { apps, records: [request("할 일: 블로그 다시 진행", "open")] });
