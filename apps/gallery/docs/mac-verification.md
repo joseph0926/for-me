@@ -671,3 +671,23 @@ lastframe을 붙인 뒤 위 기준값과 비교할 지표와 기준이다. AI가
 
 - 며칠 직접 사용. 이제부터 사용자가 한다.
 - 색 추출(`palette.ts`)은 여전히 `crossorigin` 없이 원본을 읽는다. 썸네일과 요청 방식이 달라 같은 원본을 따로 받을 수 있으며, 앞 절의 확인대로 색이 비어 있을 수 있다. 이번 결정의 범위 밖이라 확인하지 않았다.
+
+## 2026-12-04 lastframe 다시 받기 비용 측정 0.3.3 측정용 빌드
+
+lastframe의 할 일 "다른 출처 이미지의 픽셀을 읽을 수 없을 때의 처리"에서, `crossorigin` 없는 썸네일을 lastframe이 CORS로 다시 받아 사본을 만들 때의 비용을 이 앱에서 쟀다. 사용자 요청은 "측정부터 해줘"다. 결과와 측정 코드는 `~/dev/p/lastframe/bench/refetch-cost/README.md`의 "Follow-up in the real app, 2026-12-04" 절과 `results/2026-12-04-stillfold-wkwebview.jsonl`에 있다.
+
+### 바꾼 코드 (`desktop/`, 측정 뒤 되돌림)
+
+- 임시 파일 `src/refetchProbe.ts`와 `useVisibleThumbsReady.ts`의 호출, `Thumb.tsx`의 조건부 `crossOrigin`을 빌드 환경 변수 `VITE_REFETCH_PROBE`(`direct`, `image`)로 넣었다. 준비 신호 4초 뒤 화면 안 썸네일 25장의 사본을 만들고 결과를 앱 localStorage에 남겼다.
+- 측정 뒤 세 곳을 되돌리고 임시 파일은 휴지통으로 옮겼다. `git status`에 변경이 없다.
+
+### 설치와 복원
+
+- 평소 빌드(`ad237027…`)를 `~/dev/p/lastframe-measure/stillfold-mac/backup/Stillfold-0.3.3-daily-crossorigin.zip`으로 보관하고 휴지통으로 옮긴 뒤, `direct` 빌드(`98873eab…`)와 `image` 빌드(`be8b5164…`)를 차례로 설치해 각각 10회, 14회 켜고 껐다(기록된 것은 9회, 12회). 두 빌드 모두 서명 검증을 통과했다.
+- 끝난 뒤 보관한 평소 빌드를 다시 설치했다. 실행 파일 SHA-256 `ad2370275e43054ea2818f7b13b07831aae8370deeef351febe4959e3cbf6cd2`, 번들 식별자 `dev.forme.gallery`, 서명 검증 통과.
+- `image` 빌드가 썸네일을 주소로 저장해 두었으므로 평소 빌드를 한 번 켜고 껐다. 저장 기록에 사본 25장, `asset://` 주소 0을 확인했다.
+
+### 남은 것
+
+- 앱 localStorage에 측정 결과 키 `refetch-probe-results`(21건)가 남아 있다. 앱은 이 키를 읽지 않는다.
+- `src-tauri/target.noindex`의 빌드 결과물과 `dist/`는 마지막 측정용 빌드(`image`)의 것이다. 다음 평소 빌드가 덮어쓴다.
