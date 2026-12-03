@@ -646,3 +646,28 @@ lastframe을 붙인 뒤 위 기준값과 비교할 지표와 기준이다. AI가
 ### 측정 뒤 설치본 복원
 
 - (B) 빌드를 정상 종료하고 휴지통으로 옮긴 뒤 `backup/Stillfold-0.3.3-completed.zip`의 완료본을 설치했다. 실행 파일 SHA-256 `9ff502f0fae32576195aca1eb3997aee5c9d4591b378587bbfa8f22564cbd558`, 번들 식별자 `dev.forme.gallery`, 서명 검증 통과, 앱 검색 결과는 `/Applications/Stillfold.app` 한 곳이다.
+
+## 2026-12-03 썸네일 crossorigin을 평소 빌드로 옮겨 설치 0.3.3
+
+사용자 결정("썸네일 crossorigin을 평소 빌드로 옮겨 직접 써 볼까요?"에 "네")에 따라, 측정용 플래그로만 있던 썸네일 `crossOrigin="anonymous"`를 평소 코드로 옮기고 평소 빌드를 설치했다. 며칠 직접 쓰는 단계의 시작이다.
+
+### 바꾼 코드 (`desktop/`, 커밋 전)
+
+- `src/components/Thumb.tsx`: `VITE_THUMB_CROSSORIGIN` 플래그를 없애고 썸네일 `<img>`에 항상 `crossOrigin="anonymous"`를 준다. `tsc --noEmit` 통과.
+- 다른 측정용 플래그(`VITE_LASTFRAME_MARK`, `VITE_DEFER_PALETTES`, `VITE_LASTFRAME_EXCLUDE_IMAGES`)는 코드에 남아 있고, 이 빌드에서는 꺼져 있다.
+
+### 설치
+
+- 측정용 환경 변수를 모두 지운 셸에서 `bash scripts/build-mac.sh`로 빌드했다. 번들에 색 점 스타일이 없고, 색 추출은 미루지 않으며(`색추출(항목)`), lastframe 정책의 `exclude`는 알림, 대화상자, 메뉴 셋이고 `images: "copy"`다.
+- 완료본(`9ff502f0…`)을 정상 종료 상태에서 휴지통으로 옮기고 설치했다. 서명 검증 통과, 실행 파일 SHA-256 `ad2370275e43054ea2818f7b13b07831aae8370deeef351febe4959e3cbf6cd2`로 빌드 결과와 같다. 완료본 복원용 압축은 `~/dev/p/lastframe-measure/stillfold-mac/backup/`에 그대로 있다.
+
+### 확인
+
+- 설치 직후 저장 기록은 측정용 빌드가 남긴 것이라 색 점 스타일(`rgb(255, 0, 255)`, `data-stage`)이 들어 있었다. 앱 버전이 같아 평소 빌드도 이 기록을 쓰므로, 한 번 켜고 끄며 바꿨다. 바뀐 기록에는 색 점 스타일이 없고 `imageCopies` 26, 화면 안 썸네일 25장이 사본, 원본 주소는 0이다.
+- 같은 녹화 도구로 2회 켰다(`daily-build-check`). 2회차는 창이 뜸 380ms, 사진 격자 647ms, 퇴행 프레임 0이다. 1회차는 녹화 중 사용자의 Chrome 창이 앞에 있어 Stillfold 창을 가려 무효다(macOS 권한 창은 아니다).
+- 이 빌드에는 색 점이 없어 조작 가능 시각은 재지 않았다.
+
+### 실행하지 못한 검사
+
+- 며칠 직접 사용. 이제부터 사용자가 한다.
+- 색 추출(`palette.ts`)은 여전히 `crossorigin` 없이 원본을 읽는다. 썸네일과 요청 방식이 달라 같은 원본을 따로 받을 수 있으며, 앞 절의 확인대로 색이 비어 있을 수 있다. 이번 결정의 범위 밖이라 확인하지 않았다.

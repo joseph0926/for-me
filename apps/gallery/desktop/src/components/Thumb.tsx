@@ -2,20 +2,18 @@
 // 원본 파일을 그대로 읽으므로 원본에는 아무것도 쓰지 않는다. 사진이 많을 때의 메모리와 속도는 아직 재지 않았다.
 import type { MediaItem } from "../library";
 
-// 측정용 빌드(VITE_THUMB_CROSSORIGIN=1)에서만 썸네일을 CORS로 받는다. 페이지(tauri://localhost)와 출처가 다른
-// asset:// 이미지는 이 속성이 없으면 캔버스로 픽셀을 읽을 수 없어, lastframe이 저장 화면에 작은 사본을 남기지 못한다.
-// 2026-12-03 실험이며 결과는 ../../docs/mac-verification.md에 있다.
-const crossOrigin = import.meta.env.VITE_THUMB_CROSSORIGIN === "1" ? "anonymous" : undefined;
-
 export function Thumb({ item, className, eager = false }: { item: MediaItem; className?: string; eager?: boolean }) {
   if (item.kind === "video") {
     return <video src={`${item.src}#t=0.1`} preload="metadata" muted playsInline tabIndex={-1} className={className} />;
   }
+  // 페이지(tauri://localhost)와 출처가 다른 asset:// 썸네일은 CORS로 받아야 캔버스로 픽셀을 읽을 수 있다.
+  // 그래야 lastframe이 저장 화면에 원본 주소 대신 작은 사본을 남긴다. Tauri 자산 프로토콜은 허락 헤더를 보낸다.
+  // 근거는 ../../docs/mac-verification.md의 2026-12-03 crossorigin 측정.
   return (
     <img
       src={item.src}
       alt=""
-      crossOrigin={crossOrigin}
+      crossOrigin="anonymous"
       loading={eager ? "eager" : "lazy"}
       decoding="async"
       draggable={false}
