@@ -6,6 +6,7 @@ final class Agent {
     private static let signature: OSType = 0x544B4559 // TKEY
     private let locations: Locations
     private let accessibility: AccessibilityClient
+    private let ghosttyNotice = GhosttyNotice()
     private lazy var links = LinkClicks(resolve: { [weak self] pid, point in
         self?.webAddress(pid: pid, point: point)
     }, open: { url in NSWorkspace.shared.open(url) })
@@ -87,12 +88,19 @@ final class Agent {
     }
 
     private func refresh() {
-        if !suspended, setupError == nil, AXIsProcessTrusted(),
-           let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier == GhosttyTrial.bundleID {
+        let frontApp = NSWorkspace.shared.frontmostApplication
+        let inGhostty = !suspended && frontApp?.bundleIdentifier == "com.mitchellh.ghostty"
+        let secureInput = IsSecureEventInputEnabled()
+        ghosttyNotice.update(secureInput: secureInput, ghosttyFocused: inGhostty)
+        if inGhostty {
             links.stop()
             shortcuts.clear()
             removeObserver()
-            report("ghostty", "Ghostty가 한영 전환과 한글 조합을 처리합니다.")
+            if secureInput {
+                report("ghostty-secure-input", "Ghostty 사용 중 보안 키보드 입력이 켜져 있습니다.")
+            } else {
+                report("ghostty", "Ghostty 사용 중. 보안 키보드 입력이 꺼져 있습니다.")
+            }
             return
         }
         if let setupError {
@@ -105,7 +113,7 @@ final class Agent {
             links.stop()
             shortcuts.clear()
             removeObserver()
-            if !didPrompt {
+            if !didPrompt, !suspended, frontApp?.bundleIdentifier == "com.apple.Terminal" {
                 didPrompt = true
                 let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
                 _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
@@ -113,7 +121,7 @@ final class Agent {
             report("permission-required", "시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 TermKeys를 허용하세요.")
             return
         }
-        guard !suspended, let app = NSWorkspace.shared.frontmostApplication,
+        guard !suspended, let app = frontApp,
               app.bundleIdentifier == "com.apple.Terminal" else {
             links.stop()
             shortcuts.clear()

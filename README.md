@@ -19,7 +19,7 @@
 | [Stillfold](apps/gallery/README.md) | `apps/gallery` | Android, macOS, Windows | Android 0.5.1은 날짜별 보관함과 앨범을 제공합니다. 사용자가 휴대폰 확인을 마쳤다고 알렸습니다. Mac 0.3.3과 Windows Gallery 0.1.1에서는 폴더의 사진을 훑고 두 장을 비교할 수 있습니다. |
 | [Lineglow](apps/english/README.md) | `apps/english` | Android | 0.11.0. 단어를 복습하고 짧은 글부터 독해를 연습합니다. 사용자가 휴대폰에서 긴 글 잠금, 문제 도중 원문 보기, 학습 기록 내보내기를 확인했습니다. |
 | [screen-gif](apps/screen-gif/README.md) | `apps/screen-gif` | Windows, macOS | 선택한 영역이나 창을 GIF로 저장합니다. Windows 개발 빌드에서 녹화와 저장을 확인했고, Mac에서는 사용자가 취소와 정지를 번갈아 조작해 GIF 세 개를 저장했습니다. |
-| [TermKeys](apps/termkeys/README.md) | `apps/termkeys` | macOS | 0.5.1. 기본 터미널에서 줄의 처음과 끝으로 이동하고 링크를 엽니다. Ghostty의 한영 전환은 입력기에 맡깁니다. |
+| [TermKeys](apps/termkeys/README.md) | `apps/termkeys` | macOS | 0.6.0. 기본 터미널에서 줄의 처음과 끝으로 이동하고 링크를 엽니다. 보안 키보드 입력이 켜져 있으면 Ghostty에서 한 번 알려 줍니다. |
 | [Screen Note](apps/screen-note/README.md) | `apps/screen-note` | macOS, Windows | 이미지를 보기 모드로 열고 GIF를 재생합니다. Stillfold에서 편집을 선택하면 정지 이미지에 바로 메모하거나 자른 뒤 복사본을 저장할 수 있습니다. |
 | [사용과 개발 기록](apps/journal/README.md) | `apps/journal` | 로컬 웹과 개발 AI | 요청, 사용 경험, 변경, 검증과 버전을 연결합니다. 개인 기록은 로컬 파일에 보관합니다. |
 

@@ -7,14 +7,6 @@ struct TermKeys {
         umask(0o077)
         do {
             let arguments = Array(CommandLine.arguments.dropFirst())
-            if arguments == ["ghostty-trial-check"] {
-                let bytes = try FileHandle.standardInput.read(upToCount: 1024) ?? Data()
-                exit(GhosttyTrial.classify(String(decoding: bytes, as: UTF8.self)))
-            }
-            if arguments.count == 2, arguments.first == "ghostty-trial-input" {
-                try GhosttyTrial.receive(in: URL(fileURLWithPath: arguments[1], isDirectory: true))
-                return
-            }
             guard arguments.count <= 1 else { throw TermKeysError("명령어는 하나만 지정하세요. termkeys help") }
             let command = arguments.first ?? "help"
             let locations = Locations()
@@ -27,17 +19,15 @@ struct TermKeys {
                   on        켜기 + 다음 로그인부터 자동 실행
                   off       끄기 + 자동 실행 해제
                   status    실행 상태와 권한, 마지막 링크 클릭 결과 확인
-                  ghostty-test  별도의 Ghostty 1.4.0 창에서 첫 한글 음절 입력 시험
                   version   버전 출력
 
-                최초 실행에는 TermKeys의 손쉬운 사용 권한이 필요합니다.
+                Ghostty 사용 중 보안 키보드 입력이 켜져 있으면 한 번 알려 줍니다.
+                기본 터미널의 줄 이동과 링크 클릭에는 손쉬운 사용 권한이 필요합니다.
                 웹 주소를 판별할 때 클릭 주변의 글자를 잠시 읽으며 내용은 저장하지 않습니다.
                 Vim, tmux 등에서는 Ctrl+A/E가 다른 동작일 수 있습니다.
                 """)
             case "version", "--version": print(appVersion)
             case "status": try showStatus(locations)
-            case "ghostty-test": try GhosttyTrial.run()
-            case "ghostty-delete-test": try GhosttyTrial.run(useDeletion: true)
             case "on", "off", "install":
                 guard getuid() != 0 else { throw TermKeysError("sudo 없이 로그인한 사용자로 실행하세요.") }
                 try privateDirectory(locations.data)
