@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import dev.forme.gallery.R
 
 /**
- * 오늘의레퍼런스 완성작 "낱장"(apps/today-ref/works/2026-11-28-gallery-app/src/styles.css)의 색.
+ * 오늘의레퍼런스 완성작 "낱장"(today-ref 저장소의 works/2026-11-28-gallery-app/src/styles.css)의 색.
  * 사진이 화면의 색을 정하므로 바탕과 면은 무채색 단계만 쓰고 색은 코발트 강조색 하나에만 둔다.
  * 사진 보기는 테마와 관계없이 검은 바탕이다.
  */

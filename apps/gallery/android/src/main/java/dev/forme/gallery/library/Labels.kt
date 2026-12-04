@@ -6,7 +6,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * 날짜, 개수, 재생 길이 표기. 화면 레퍼런스 "낱장"(apps/today-ref/works/2026-11-28-gallery-app/src/format.ts)과 같은 규칙이다.
+ * 날짜, 개수, 재생 길이 표기. 화면 레퍼런스 "낱장"(today-ref 저장소의 works/2026-11-28-gallery-app/src/format.ts)과 같은 규칙이다.
  * 올해 날짜는 연도를 빼고 쓴다. [today]를 받아 검사에서 날짜를 고정할 수 있게 한다.
  */
 class Labels(private val today: LocalDate) {

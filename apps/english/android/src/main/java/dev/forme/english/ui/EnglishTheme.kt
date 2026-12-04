@@ -15,7 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import dev.forme.english.R
 
-// 화면 레퍼런스 "밑줄"(apps/today-ref/works/2026-11-29-english-app)의 정체성. 이 앱을 위해 만든 완성작이라 그 값이 이 앱의 토큰이다.
+// 화면 레퍼런스 "밑줄"(today-ref 저장소의 works/2026-11-29-english-app)의 정체성. 이 앱을 위해 만든 완성작이라 그 값이 이 앱의 토큰이다.
 // 색 이름은 완성작 styles.css의 변수 이름을 따른다.
 @Immutable
 data class EnglishColors(
