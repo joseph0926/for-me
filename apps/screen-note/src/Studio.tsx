@@ -24,6 +24,40 @@ export function StudioHeader({ name, onOpen, children }: {
 const toolOrder: Tool[] = ["select", "crop", "pen", "memo", "cover", "highlight"];
 const shortcuts: Record<Tool, string> = { select: "V", crop: "C", pen: "P", memo: "T", cover: "R", highlight: "H" };
 
+const isMac = /Mac/i.test(navigator.platform);
+export const undoShortcut = {
+  label: isMac ? "⌘Z" : "Ctrl+Z",
+  aria: isMac ? "Meta+Z" : "Control+Z",
+};
+
+export function useEditorShortcuts(disabled: boolean, onSelect: (tool: Tool) => void, onUndo?: () => void) {
+  useEffect(() => {
+    if (disabled) return;
+    function keydown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229 ||
+          event.altKey || event.shiftKey) return;
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
+      if (document.querySelector(".replacement")) return;
+
+      if (event.metaKey || event.ctrlKey) {
+        const primaryOnly = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+        if (primaryOnly && event.key.toLowerCase() === "z" && onUndo) {
+          event.preventDefault();
+          onUndo();
+        }
+        return;
+      }
+      const tool = toolOrder.find(tool => shortcuts[tool] === event.key.toUpperCase());
+      if (tool) {
+        event.preventDefault();
+        onSelect(tool);
+      }
+    }
+    document.addEventListener("keydown", keydown);
+    return () => document.removeEventListener("keydown", keydown);
+  }, [disabled, onSelect, onUndo]);
+}
+
 export function ToolRail({ active, disabled, onSelect }: {
   active?: Tool;
   disabled?: boolean;
@@ -38,22 +72,6 @@ export function ToolRail({ active, disabled, onSelect }: {
     setHint(null);
   }
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  useEffect(() => {
-    if (disabled || !onSelect) return;
-    function keydown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229 ||
-          event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], .replacement")) return;
-      if (document.querySelector(".replacement")) return;
-      const tool = toolOrder.find(tool => shortcuts[tool] === event.key.toUpperCase());
-      if (tool) {
-        event.preventDefault();
-        onSelect?.(tool);
-      }
-    }
-    document.addEventListener("keydown", keydown);
-    return () => document.removeEventListener("keydown", keydown);
-  }, [disabled, onSelect]);
   return (
     <div className="tool-rail" role="group" aria-label="편집 도구" onPointerLeave={dismiss}>
       {toolOrder.map(tool => (

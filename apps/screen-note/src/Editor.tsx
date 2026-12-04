@@ -3,7 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import type Konva from "konva";
 import { Group, Image as CanvasImage, Layer, Stage } from "react-konva";
 import { Icon } from "./Icon";
-import { StudioHeader, ToolRail } from "./Studio";
+import { StudioHeader, ToolRail, undoShortcut, useEditorShortcuts } from "./Studio";
 import { saveCopy } from "./save";
 import { copyImage } from "./copy";
 import type { CopyResult } from "./copy";
@@ -241,6 +241,19 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
   }
 
   const toolBusy = Boolean(memo || exporting);
+  function selectTool(value: Tool) {
+    setDrag(null);
+    setSelectedId(null);
+    setTool(value);
+    setMessage("");
+  }
+  function undo() {
+    setEdits(history => history.slice(0, -1));
+    setSelectedId(null);
+    setMessage("");
+  }
+  useEditorShortcuts(!editing || toolBusy || !!drag, selectTool, edits.length ? undo : undefined);
+
   return (
     <section className={editing ? "studio" : "studio view-studio"} aria-label={editing ? "이미지 편집" : "이미지 보기"}>
       <StudioHeader name={name} onOpen={onOpen}>
@@ -253,12 +266,9 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
           <Icon name={editing ? "picture" : "pen"} />{editing ? "보기로" : "편집"}
         </button>
         {editing && <>
-          <button className="undo" title="되돌리기" aria-label="되돌리기" disabled={!edits.length || toolBusy || !!drag}
-            onClick={() => {
-              setEdits(history => history.slice(0, -1));
-              setSelectedId(null);
-              setMessage("");
-            }}><Icon name="undo" /></button>
+          <button className="undo" title={`되돌리기 (${undoShortcut.label})`} aria-label="되돌리기"
+            aria-keyshortcuts={undoShortcut.aria} disabled={!edits.length || toolBusy || !!drag}
+            onClick={undo}><Icon name="undo" /></button>
           <button disabled={toolBusy || !!drag} onClick={() => exportImage("copy")}><Icon name="copy" />이미지 복사</button>
           <button className="primary" disabled={toolBusy || !!drag} onClick={() => exportImage("save")}>
             <Icon name="save" />복사본 저장
@@ -266,12 +276,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
         </>}
       </StudioHeader>
       {editing && <>
-        <ToolRail active={tool} disabled={toolBusy || !!drag} onSelect={value => {
-          setDrag(null);
-          setSelectedId(null);
-          setTool(value);
-          setMessage("");
-        }} />
+        <ToolRail active={tool} disabled={toolBusy || !!drag} onSelect={selectTool} />
         <div className="option-bar" aria-label="도구 설정">
           {tool === "pen" ? (
             <PenSettings style={penStyle} disabled={toolBusy || !!drag} onChange={setPenStyle} />
