@@ -14,7 +14,9 @@ const generatedDirs = new Set(["node_modules", "dist", "target", "build", ".grad
 // 대조 대상. 새 제품이나 산출물 경로가 생기면 여기에 더한다.
 // builds의 kind: apk(output-metadata.json의 versionName), exe(실행 파일의 제품 버전), nsis(설치 파일 이름의 버전), dist(버전 없이 수정 시각만).
 // os가 있는 항목은 그 운영체제에서만 점검한다.
+// installs의 kind: android(adb로 기기마다), exe(Windows 실행 파일), app(macOS 앱 번들. path의 ~는 홈 폴더).
 // installs의 tauriBundleType: Tauri 설치 파일로 설치하는 제품에 둔다. 설치 파일이 실행 파일에 써 넣는 설치 형식이다(NSIS는 NSS).
+// app의 bundleId는 앱 검색에서 같은 앱의 다른 사본을 찾는 데 쓴다. sameAs는 설치에 쓰는 빌드 결과의 번들이다.
 export const products = [
   {
     id: "video",
@@ -53,6 +55,22 @@ export const products = [
     installs: [{ kind: "android", packageId: "dev.forme.gallery" }],
   },
   {
+    id: "gallery-mac",
+    name: "Stillfold Mac",
+    dir: "apps/gallery",
+    version: { file: "desktop/src-tauri/tauri.conf.json", jsonKey: "version" },
+    os: "darwin",
+    installs: [
+      {
+        kind: "app",
+        label: "Mac 설치본",
+        path: "/Applications/Stillfold.app",
+        bundleId: "dev.forme.gallery",
+        sameAs: "desktop/src-tauri/target.noindex/release/bundle/macos/Stillfold.app",
+      },
+    ],
+  },
+  {
     id: "english",
     name: "Lineglow",
     dir: "apps/english",
@@ -79,6 +97,14 @@ export const products = [
         sameAs: "target/release/screen-gif.exe",
         os: "win32",
       },
+      {
+        kind: "app",
+        label: "Mac 설치본",
+        path: "/Applications/screen-gif.app",
+        bundleId: "dev.forme.screengif",
+        sameAs: "target/release/bundle/macos/screen-gif.app",
+        os: "darwin",
+      },
     ],
     pnpm: ["."],
   },
@@ -101,6 +127,14 @@ export const products = [
         tauriBundleType: "NSS",
         os: "win32",
       },
+      {
+        kind: "app",
+        label: "Mac 설치본",
+        path: "/Applications/Screen Note.app",
+        bundleId: "dev.forme.screennote",
+        sameAs: "src-tauri/target/release/bundle/macos/Screen Note.app",
+        os: "darwin",
+      },
     ],
     pnpm: ["."],
   },
@@ -117,6 +151,15 @@ export const products = [
     dir: "apps/termkeys",
     version: { file: "Info.plist", pattern: /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/ },
     os: "darwin",
+    installs: [
+      {
+        kind: "app",
+        label: "Mac 설치본",
+        path: "~/Applications/TermKeys.app",
+        bundleId: "dev.for-me.termkeys",
+        sameAs: "build/TermKeys.app",
+      },
+    ],
   },
 ];
 
@@ -233,7 +276,7 @@ export function checkBuild(productDir, build, sourceVersion, productSources, pro
 }
 
 function checkExeInstall(productDir, install, sourceVersion, probes) {
-  const path = expandEnv(install.path);
+  const path = expandPath(install.path);
   if (!path) return [{ label: install.label, state: "unchecked", detail: `${install.path}의 환경 변수를 읽지 못함` }];
   if (!existsSync(path)) return [{ label: install.label, state: "missing", detail: `${path}에 설치본 없음` }];
   const version = probes.exeVersion(path);
@@ -271,6 +314,80 @@ function expectedInstall(buildPath, tauriBundleType) {
   const typeOffset = at + tauriBundleMarker.length - 3;
   content.write(tauriBundleType, typeOffset, 3, "latin1");
   return content;
+}
+
+// macOS 앱 번들 설치본. 번들 정보를 소스 버전과, 실행 파일을 빌드 결과와 대조하고, 앱 검색에 같은 앱의
+// 다른 사본이 없는지 본다(docs/development.md의 macOS 앱 설치본 관리).
+function checkAppInstall(productDir, install, sourceVersion, probes) {
+  const path = expandPath(install.path);
+  if (!existsSync(path)) return [{ label: install.label, state: "missing", detail: `${path}에 설치본 없음` }];
+  const build = join(productDir, install.sameAs);
+  return [checkAppBundle(install, path, build, sourceVersion, probes), checkAppSearch(install, path, build, probes)];
+}
+
+function checkAppBundle(install, path, build, sourceVersion, probes) {
+  const label = install.label;
+  let installed;
+  try {
+    installed = readAppBundle(path, probes);
+  } catch {
+    return { label, state: "unchecked", detail: `${path}의 Info.plist를 읽지 못함` };
+  }
+  const time = `${formatTime(installed.mtimeMs)} 파일`;
+  if (installed.bundleId !== install.bundleId) {
+    return { label, state: "old", cause: "content", detail: `번들 식별자가 ${installed.bundleId ?? "없음"}, ${install.bundleId}가 아님 (${path})` };
+  }
+  if (sourceVersion && installed.version !== sourceVersion) {
+    return { label, state: "old", cause: "version", detail: `${installed.version ?? "버전 정보 없음"}, 소스는 ${sourceVersion} (${time})` };
+  }
+  let same = "";
+  if (existsSync(build)) {
+    let built;
+    try {
+      built = readAppBundle(build, probes);
+    } catch {
+      return { label, state: "unchecked", detail: `${install.sameAs}의 Info.plist를 읽지 못함 (${time})` };
+    }
+    if (sha256(readFileSync(built.executable)) !== sha256(readFileSync(installed.executable))) {
+      return {
+        label,
+        state: "old",
+        cause: "content",
+        detail: `${installed.version}이지만 ${install.sameAs}와 실행 파일이 다름 (${time}, 빌드 ${formatTime(built.mtimeMs)})`,
+      };
+    }
+    same = `, ${install.sameAs}와 같은 실행 파일`;
+  }
+  if (!sourceVersion) return { label, state: "unchecked", detail: `소스 버전을 읽지 못함 (${time})` };
+  return { label, state: "ok", detail: `${installed.version} (${time})${same}` };
+}
+
+// 번들의 식별자, 버전과 실행 파일. 실행 파일 이름은 번들 밖을 가리키지 않는 파일 이름이어야 한다.
+function readAppBundle(appPath, probes) {
+  const info = probes.appInfo(appPath);
+  const name = info.executable;
+  if (typeof name !== "string" || name === "" || basename(name) !== name) throw new Error(`실행 파일 이름이 잘못됨: ${name}`);
+  const executable = join(appPath, "Contents", "MacOS", name);
+  return { bundleId: info.bundleId, version: info.version, executable, mtimeMs: statSync(executable).mtimeMs };
+}
+
+// 앱 검색(Spotlight)에 설치본 한 곳만 나와야 한다. 빌드 결과가 .noindex 밖에 있으면 색인 전이라도 사본으로 센다.
+function checkAppSearch(install, path, build, probes) {
+  const label = "앱 검색";
+  let found;
+  try {
+    found = probes.spotlight(install.bundleId);
+  } catch {
+    return { label, state: "unchecked", detail: `${install.bundleId} 앱 검색 조회 실패` };
+  }
+  const copies = found.filter((candidate) => candidate !== path);
+  const buildIndexed = existsSync(build) && !build.split("/").some((part) => part.endsWith(".noindex"));
+  if (buildIndexed && !copies.includes(build)) copies.push(build);
+  if (copies.length > 0) {
+    return { label, state: "old", cause: "duplicate", detail: `설치본 밖에 같은 앱 ${copies.length}개: ${copies.join(", ")}` };
+  }
+  if (!found.includes(path)) return { label, state: "unchecked", detail: "검색 결과에 설치본이 없음. 색인 반영 전이거나 Spotlight가 꺼져 있음" };
+  return { label, state: "ok", detail: "설치본 한 곳만 나옴" };
 }
 
 function checkAndroidInstall(install, sourceVersion, probes) {
@@ -335,7 +452,9 @@ export function checkProduct(root, product, probes, platform = process.platform)
     if (install.os && install.os !== platform) continue;
     const checks = install.kind === "android"
       ? checkAndroidInstall(install, result.version, probes)
-      : checkExeInstall(productDir, install, result.version, probes);
+      : install.kind === "app"
+        ? checkAppInstall(productDir, install, result.version, probes)
+        : checkExeInstall(productDir, install, result.version, probes);
     result.checks.push(...checks.map((check) => ({ kind: "install", ...check })));
   }
   for (const folder of product.pnpm ?? []) result.checks.push({ kind: "deps", ...checkPnpmInstall(productDir, folder) });
@@ -353,7 +472,7 @@ export function checkNodeVersion(root, runningVersion = process.versions.node) {
 // 운영체제 기능을 부르는 부분. 테스트는 이 객체를 바꿔 끼운다.
 export function systemProbes(platform = process.platform) {
   const adb = findAdb(platform);
-  const adbOptions = { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10000 };
+  const commandOptions = { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10000 };
   return {
     exeVersion(path) {
       if (platform !== "win32") return null;
@@ -367,11 +486,25 @@ export function systemProbes(platform = process.platform) {
     // adb devices는 adb 서버가 꺼져 있으면 켜고 그 안내를 stderr에 쓴다. 보고에 섞이지 않게 stderr는 버린다.
     androidDevices() {
       if (!adb) return null;
-      return parseAdbDevices(execFileSync(adb, ["devices"], adbOptions));
+      return parseAdbDevices(execFileSync(adb, ["devices"], commandOptions));
     },
     androidVersion(serial, packageId) {
-      const output = execFileSync(adb, ["-s", serial, "shell", "dumpsys", "package", packageId], adbOptions);
+      const output = execFileSync(adb, ["-s", serial, "shell", "dumpsys", "package", packageId], commandOptions);
       return parseDumpsysVersion(output);
+    },
+    // Info.plist는 XML이나 바이너리 형식이라 plutil로 JSON으로 바꿔 읽는다.
+    appInfo(appPath) {
+      const output = execFileSync("plutil", ["-convert", "json", "-o", "-", join(appPath, "Contents", "Info.plist")], commandOptions);
+      const plist = JSON.parse(output);
+      return {
+        bundleId: plist.CFBundleIdentifier ?? null,
+        version: plist.CFBundleShortVersionString ?? null,
+        executable: plist.CFBundleExecutable ?? null,
+      };
+    },
+    spotlight(bundleId) {
+      const output = execFileSync("mdfind", [`kMDItemCFBundleIdentifier == "${bundleId}"`], commandOptions);
+      return output.split("\n").filter(Boolean);
     },
   };
 }
@@ -390,7 +523,9 @@ function findAdb(platform) {
   return null;
 }
 
-function expandEnv(path) {
+// 설치 경로의 %환경 변수%(Windows)와 앞머리 ~(홈 폴더)를 푼다. 환경 변수가 비어 있으면 null.
+function expandPath(path) {
+  if (path.startsWith("~/")) return join(homedir(), path.slice(2));
   let missing = false;
   const expanded = path.replace(/%([A-Z_]+)%/g, (_, name) => {
     if (!process.env[name]) missing = true;
@@ -424,7 +559,7 @@ function printReport(node, results, platform) {
     for (const check of product.checks) lines.push(`  [${stateLabels[check.state]}] ${check.label}: ${check.detail}`);
     lines.push("");
   }
-  if (platform !== "win32") lines.push("이 운영체제의 설치본 대조는 아직 없습니다. macOS 설치본은 docs/development.md의 절차로 확인합니다.");
+  if (platform !== "win32" && platform !== "darwin") lines.push("이 운영체제의 설치본 대조는 아직 없습니다.");
   console.log(lines.join("\n").trimEnd());
 }
 
