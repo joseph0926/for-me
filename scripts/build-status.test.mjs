@@ -195,3 +195,83 @@ test("실행 파일을 그대로 복사한 설치본은 설치 형식 표시가 
   assert.equal(installed.state, "old");
   assert.equal(installed.cause, "content");
 });
+
+// macOS 앱 번들 설치본. Info.plist는 appInfo가 대신 읽고, 실행 파일만 실제 파일로 만든다.
+function prepareApp(path, executable, minute) {
+  file(`${path}/Contents/MacOS/app`, executable, minute);
+}
+
+function macLike(install = {}) {
+  return {
+    id: "app",
+    name: "앱",
+    dir: "app",
+    version: { file: "tauri.conf.json", jsonKey: "version" },
+    installs: [
+      { kind: "app", label: "Mac 설치본", path: join(root, "Applications/App.app"), bundleId: "dev.example", sameAs: "target.noindex/App.app", ...install },
+    ],
+  };
+}
+
+function macProbes({ version = "0.6.0", bundleId = "dev.example", found = [join(root, "Applications/App.app")] } = {}) {
+  return { ...noDevices, appInfo: () => ({ bundleId, version, executable: "app" }), spotlight: () => found };
+}
+
+test("Mac 설치본의 버전이나 번들 식별자가 다르면 오래됨이다", () => {
+  file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
+  prepareApp("Applications/App.app", "exe", 10);
+  const [byVersion] = checkProduct(root, macLike(), macProbes({ version: "0.5.0" }), "darwin").checks;
+  assert.equal(byVersion.state, "old");
+  assert.equal(byVersion.cause, "version");
+  assert.match(byVersion.detail, /0\.5\.0, 소스는 0\.6\.0/);
+  const [byId] = checkProduct(root, macLike(), macProbes({ bundleId: "dev.other" }), "darwin").checks;
+  assert.equal(byId.state, "old");
+  assert.equal(byId.cause, "content");
+});
+
+test("Mac 설치본의 실행 파일이 빌드 결과와 같으면 최신, 다르면 오래됨이다", () => {
+  file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
+  prepareApp("Applications/App.app", "exe", 10);
+  prepareApp("app/target.noindex/App.app", "exe", 9);
+  const [same, search] = checkProduct(root, macLike(), macProbes(), "darwin").checks;
+  assert.equal(same.state, "ok");
+  assert.match(same.detail, /같은 실행 파일/);
+  assert.equal(search.state, "ok");
+
+  prepareApp("app/target.noindex/App.app", "new exe", 12);
+  const [changed] = checkProduct(root, macLike(), macProbes(), "darwin").checks;
+  assert.equal(changed.state, "old");
+  assert.equal(changed.cause, "content");
+});
+
+test("앱 검색에 설치본 밖의 사본이 나오거나 빌드 결과가 색인되는 폴더에 있으면 오래됨이다", () => {
+  file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
+  prepareApp("Applications/App.app", "exe", 10);
+  const copy = join(root, "Downloads/App.app");
+  const [, found] = checkProduct(root, macLike(), macProbes({ found: [join(root, "Applications/App.app"), copy] }), "darwin").checks;
+  assert.equal(found.state, "old");
+  assert.equal(found.cause, "duplicate");
+  assert.match(found.detail, /Downloads\/App\.app/);
+
+  // 색인 반영 전이라 검색에 나오지 않은 빌드 결과도 사본으로 센다.
+  prepareApp("app/target/App.app", "exe", 9);
+  const [, unindexed] = checkProduct(root, macLike({ sameAs: "target/App.app" }), macProbes(), "darwin").checks;
+  assert.equal(unindexed.state, "old");
+  assert.match(unindexed.detail, /target\/App\.app/);
+});
+
+test("앱 검색에 설치본이 나오지 않으면 미확인이고, 설치본이 없으면 없음이다", () => {
+  file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
+  const [missing] = checkProduct(root, macLike(), macProbes(), "darwin").checks;
+  assert.equal(missing.state, "missing");
+
+  prepareApp("Applications/App.app", "exe", 10);
+  const [, search] = checkProduct(root, macLike(), macProbes({ found: [] }), "darwin").checks;
+  assert.equal(search.state, "unchecked");
+});
+
+test("macOS 전용 설치본은 Windows에서 점검하지 않는다", () => {
+  file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
+  const product = macLike({ os: "darwin" });
+  assert.deepEqual(checkProduct(root, product, macProbes(), "win32").checks, []);
+});
