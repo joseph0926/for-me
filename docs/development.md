@@ -76,13 +76,13 @@ node scripts/build-status.mjs --json
 | 표시 | 뜻 |
 |---|---|
 | 최신 | 소스 버전과 같고, 빌드 뒤 바뀐 소스가 없음 |
-| 오래됨 | 버전이 다르거나, 빌드 뒤 소스가 바뀌었거나, 설치본이 최신 빌드와 다른 파일이거나, 마지막 `pnpm install` 뒤 lockfile이 바뀜 |
+| 오래됨 | 버전이 다르거나, 빌드 뒤 소스가 바뀌었거나, 설치본이 최신 빌드와 다른 파일이거나, 앱 검색에 설치본 밖의 같은 앱이 나오거나, 마지막 `pnpm install` 뒤 lockfile이 바뀜 |
 | 없음 | 산출물이나 설치본이 없음 |
-| 미확인 | 기기가 없거나, 기기 조회나 소스 버전 확인에 실패했거나, 이 운영체제에서 볼 수 없음 |
+| 미확인 | 기기가 없거나, 기기 조회, 번들 정보, 앱 검색이나 소스 버전 확인에 실패했거나, 앱 검색에 설치본이 나오지 않거나, 이 운영체제에서 볼 수 없음 |
 
 오래됨이나 없음이 하나라도 있으면 종료 코드 1, 모두 최신이거나 미확인이면 0입니다.
 
-`--json`의 점검마다 `kind`(산출물 `build`, 설치본 `install`, 의존성 `deps`)가 있고, 오래됨이면 `cause`(버전이 다름 `version`, 빌드 뒤 소스가 바뀜 `source`, 설치본이 빌드와 다른 파일 `content`, lockfile이 바뀜 `lockfile`)가 붙습니다. 거울(`~/dev/p/tools/mirror`)은 이 두 값으로 설치본 불일치와 산출물 버전 불일치만 머신별 할 일로 만듭니다. 필드를 바꾸면 거울의 `forme_build_problem`도 함께 고칩니다.
+`--json`의 점검마다 `kind`(산출물 `build`, 설치본 `install`, 의존성 `deps`)가 있고, 오래됨이면 `cause`(버전이 다름 `version`, 빌드 뒤 소스가 바뀜 `source`, 설치본이 빌드와 다른 파일 `content`, 앱 검색에 같은 앱이 더 나옴 `duplicate`, lockfile이 바뀜 `lockfile`)가 붙습니다. 거울(`~/dev/p/tools/mirror`)은 이 두 값으로 설치본 불일치와 산출물 버전 불일치만 머신별 할 일로 만듭니다. 필드를 바꾸면 거울의 `forme_build_problem`도 함께 고칩니다.
 
 - 대조 대상과 경로는 스크립트 위쪽의 `products`가 정합니다. 제품, 산출물 경로나 설치 위치가 바뀌면 그 표를 함께 고칩니다.
 - 빌드 뒤 소스 변경은 파일 수정 시각으로 판정합니다. `git pull`이나 브랜치 이동처럼 내용 없이 수정 시각만 바뀐 경우에도 오래됨으로 나옵니다.
@@ -90,7 +90,8 @@ node scripts/build-status.mjs --json
 - Windows 설치본은 실행 파일의 제품 버전과 SHA-256을 릴리스 빌드와 비교합니다. Screen Note는 설치 프로그램의 기본 경로, screen-gif는 실행 파일을 복사해 둔 `%LOCALAPPDATA%\Programs\screen-gif`를 봅니다.
 - Tauri 설치 파일은 실행 파일 안의 설치 형식 표시 `__TAURI_BUNDLE_TYPE_VAR_UNK`의 끝 세 글자를 바꿔 담습니다(NSIS는 `NSS`). 그래서 Screen Note처럼 설치 파일로 설치하는 제품은 `products`의 `tauriBundleType`에 그 값을 두고, 빌드 결과의 표시를 같은 값으로 바꾼 뒤 비교합니다. 실행 파일을 그대로 복사하는 screen-gif는 파일 전체를 비교합니다.
 - Android는 `adb devices`로 연결된 기기와 가상 기기마다 설치된 `versionName`을 읽습니다. adb 서버가 꺼져 있으면 이 명령이 서버를 켭니다. 기기 하나의 설치 버전 조회가 실패하면 그 기기를 미확인으로 표시하고 다음 기기를 점검합니다.
-- macOS 설치본 대조는 아직 없습니다. macOS에서는 앞 절의 절차로 확인하고, TermKeys는 Windows에서 점검하지 않습니다.
+- macOS 설치본은 [앞 절](#macos-앱-설치본-관리)의 확인을 자동으로 합니다. 앱 번들의 `Info.plist`에서 번들 식별자와 버전을 읽어 소스와 비교하고, 빌드 결과 번들(`products`의 `sameAs`)이 있으면 두 번들의 실행 파일 SHA-256을 비교합니다. 설치 뒤 빌드 결과를 휴지통에 옮겼으면 실행 파일은 비교하지 않습니다. 측정용 빌드처럼 설치하지 않을 빌드가 그 자리에 남아 있어도 실행 파일이 다르다고 나오므로, 오래됨이면 그 빌드가 무엇인지 앱의 검증 기록에서 먼저 확인합니다. 이어서 `mdfind`로 같은 번들 식별자의 앱을 찾아 설치본 한 곳만 나오는지 봅니다. 빌드 결과가 `.noindex` 밖에 있으면 색인 전이라도 사본으로 셉니다. 대상은 Screen Note, screen-gif, Stillfold Mac(`apps/gallery/desktop`), TermKeys입니다.
+- Windows에서는 Windows 설치본만, macOS에서는 macOS 설치본만 점검합니다. TermKeys와 Stillfold Mac은 Windows에서 점검하지 않습니다.
 - 테스트는 `node --test scripts/*.test.mjs`입니다.
 
 ### 할 일
