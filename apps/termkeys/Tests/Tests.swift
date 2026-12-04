@@ -12,22 +12,22 @@ struct Tests {
             }
             checks += 1
         }
-        expect(GhosttyTrial.permits(bundle: "com.mitchellh.ghostty", version: "1.4.0"), "검사 대상 Ghostty만 허용")
-        for version in ["1.4.1", "1.4.0-main", "1.5.0", "2.0.0", "", nil] as [String?] {
-            expect(!GhosttyTrial.permits(bundle: "com.mitchellh.ghostty", version: version), "새 버전과 미확인 버전 차단")
-        }
-        for otherApp in ["com.apple.Terminal", "com.googlecode.iterm2", "com.apple.Safari", "com.google.Chrome", nil] as [String?] {
-            expect(!GhosttyTrial.permits(bundle: otherApp, version: "1.4.0"), "다른 앱의 버전이 같아도 차단")
-        }
-        let abc = "com.apple.keylayout.ABC"
-        let korean = "com.apple.inputmethod.Korean.2SetKorean"
-        expect(GhosttyTrial.shouldPrime(previous: abc, current: korean), "ABC에서 두벌식으로 전환")
-        expect(GhosttyTrial.classify("abc한글".decomposedStringWithCanonicalMapping) == 0, "정준 분해형 한글도 같은 음절로 판정")
-        expect(GhosttyTrial.classify("abcㅎㅏㄴ글") == 2, "낱자 분리는 그대로 구분")
-        expect(GhosttyTrial.classify("abc 한글") == 3 && GhosttyTrial.classify("abc한글 ") == 7, "중간 공백과 끝 공백 구분")
-        for pair: (String?, String?) in [(nil, korean), (korean, korean), (korean, abc), (abc, nil)] {
-            expect(!GhosttyTrial.shouldPrime(previous: pair.0, current: pair.1), "초점 복귀와 역방향 전환 제외")
-        }
+        var notice = GhosttyNoticeState.ready
+        expect(notice.update(secureInput: false, canDisplay: true, now: 0) == nil, "보안 입력이 꺼지면 안내 생략")
+        expect(notice.update(secureInput: true, canDisplay: false, now: 1) == nil, "Ghostty를 사용할 때까지 대기")
+        expect(notice.update(secureInput: true, canDisplay: true, now: 2) == .show, "보안 입력 중 Ghostty에서 첫 안내")
+        expect(notice.update(secureInput: true, canDisplay: true, now: 6.9) == nil, "같은 안내를 반복하지 않음")
+        expect(notice.update(secureInput: true, canDisplay: true, now: 7) == .hide, "5초 뒤 안내 닫기")
+        expect(notice.update(secureInput: true, canDisplay: false, now: 8) == nil, "다른 앱으로 이동")
+        expect(notice.update(secureInput: true, canDisplay: true, now: 9) == nil, "같은 보안 입력 중 Ghostty로 돌아와도 생략")
+        expect(notice.update(secureInput: false, canDisplay: false, now: 10) == nil, "다른 앱에서 보안 입력 해제")
+        expect(notice.update(secureInput: true, canDisplay: true, now: 11) == .show, "새 보안 입력 구간에 다시 안내")
+        expect(notice.update(secureInput: true, canDisplay: false, now: 12) == .hide, "Ghostty를 떠나면 즉시 닫기")
+        expect(notice.update(secureInput: true, canDisplay: true, now: 13) == nil, "일찍 닫아도 반복하지 않음")
+        _ = notice.update(secureInput: false, canDisplay: true, now: 14)
+        expect(notice.update(secureInput: true, canDisplay: true, now: 15) == .show, "Ghostty 사용 도중 보안 입력이 켜질 때 안내")
+        expect(notice.update(secureInput: false, canDisplay: true, now: 16) == .hide, "보안 입력이 풀리면 즉시 닫기")
+        expect(notice.update(secureInput: true, canDisplay: true, now: 17) == .show, "안내 도중 해제된 경우에도 다음 안내 가능")
         let terminal = InputFocus(pid: 10, bundle: "com.apple.Terminal", role: "AXTextArea", windowSubrole: "AXStandardWindow", menuOpen: false)
         expect(terminal.allowsShortcuts, "Terminal input allowed")
         for focus in [
