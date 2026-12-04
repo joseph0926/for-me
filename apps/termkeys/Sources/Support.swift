@@ -2,7 +2,7 @@ import Foundation
 import Darwin
 
 let serviceID = "dev.for-me.termkeys"
-let appVersion = "0.5.0"
+let appVersion = "0.5.1"
 
 struct TermKeysError: LocalizedError {
     let message: String

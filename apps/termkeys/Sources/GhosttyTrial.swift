@@ -27,16 +27,6 @@ enum GhosttyTrial {
         return Unmanaged<CFString>.fromOpaque(value).takeUnretainedValue() as String
     }
 
-    private static func marker(_ pid: pid_t) -> URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("termkeys-ghostty-test-" + String(pid))
-    }
-
-    static func isTrial(_ pid: pid_t) -> Bool {
-        guard let date = NSRunningApplication(processIdentifier: pid)?.launchDate,
-              let stored = try? String(contentsOf: marker(pid), encoding: .utf8) else { return false }
-        return stored == String(date.timeIntervalSince1970)
-    }
-
     static func run(useDeletion: Bool = false) throws {
         guard let original = NSWorkspace.shared.frontmostApplication, supported(original),
               let url = original.bundleURL else {
@@ -74,7 +64,9 @@ enum GhosttyTrial {
             throw TermKeysError("별도의 Ghostty 1.4.0 시험 프로세스를 확인하지 못했습니다.")
         }
         guard let launched = trial.launchDate else { throw TermKeysError("시험 프로세스의 시작 시각을 확인하지 못했습니다.") }
-        let marker = marker(trial.processIdentifier)
+        // 빌드 21 에이전트가 함께 실행 중이면 시험 창에서 자동 키 전송을 건너뛴다.
+        let marker = FileManager.default.temporaryDirectory
+            .appendingPathComponent("termkeys-ghostty-test-" + String(trial.processIdentifier))
         try String(launched.timeIntervalSince1970).write(to: marker, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: marker) }
         func focused() -> Bool {

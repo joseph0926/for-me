@@ -6,7 +6,6 @@ final class Agent {
     private static let signature: OSType = 0x544B4559 // TKEY
     private let locations: Locations
     private let accessibility: AccessibilityClient
-    private lazy var ghostty = GhosttyInput(accessibility: accessibility)
     private lazy var links = LinkClicks(resolve: { [weak self] pid, point in
         self?.webAddress(pid: pid, point: point)
     }, open: { url in NSWorkspace.shared.open(url) })
@@ -93,12 +92,9 @@ final class Agent {
             links.stop()
             shortcuts.clear()
             removeObserver()
-            let detail = ghostty.watch(app)
-            report("ghostty", detail, force: detail != lastGhosttyDetail)
-            lastGhosttyDetail = detail
+            report("ghostty", "Ghostty가 한영 전환과 한글 조합을 처리합니다.")
             return
         }
-        ghostty.stop()
         if let setupError {
             links.stop()
             shortcuts.clear()
@@ -154,8 +150,6 @@ final class Agent {
             report("registration-failed", error.localizedDescription)
         }
     }
-
-    private var lastGhosttyDetail: String?
 
     func observe(_ pid: pid_t) -> Bool {
         if observedPID == pid { return observer != nil }

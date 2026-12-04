@@ -28,10 +28,6 @@ struct Tests {
         for pair: (String?, String?) in [(nil, korean), (korean, korean), (korean, abc), (abc, nil)] {
             expect(!GhosttyTrial.shouldPrime(previous: pair.0, current: pair.1), "초점 복귀와 역방향 전환 제외")
         }
-        let priming = GhosttyInput.primingEvents() ?? []
-        expect(priming.map(\.type) == [.keyDown, .keyUp, .keyDown, .keyUp], "두 키의 누름과 뗌을 한 쌍씩 전달")
-        expect(priming.map { $0.getIntegerValueField(.keyboardEventKeycode) } == [5, 5, 51, 51],
-               "두벌식 ㅎ 다음에 Backspace만 보내고 F16은 제외")
         let terminal = InputFocus(pid: 10, bundle: "com.apple.Terminal", role: "AXTextArea", windowSubrole: "AXStandardWindow", menuOpen: false)
         expect(terminal.allowsShortcuts, "Terminal input allowed")
         for focus in [
