@@ -36,8 +36,11 @@ enum class QuizFormat(val code: String) {
 
     /** 한국어 해석을 보고 영어 예문의 낱말 카드를 순서대로 놓는다. */
     Arrange("arrange"),
+    WordMeaning("word_meaning"),
     Meaning("meaning"),
-    Place("place"),
+    Place("place");
+
+    val asksForMeaning: Boolean get() = this == Meaning || this == WordMeaning
 }
 
 /** 복습의 첫 답은 항상 보기 없이 뜻을 묻고, 이어지는 연습에서 이 형식을 쓴다. */
@@ -109,7 +112,7 @@ data class SessionItem(
     fun isCorrect(response: String): Boolean = when (format) {
         QuizFormat.Choice -> response == word.meaning
         QuizFormat.Spell -> normalizeSpelling(response).let { it == normalizeSpelling(target) || it == normalizeSpelling(word.word) }
-        QuizFormat.Meaning -> response == Grade.Pass.code
+        QuizFormat.WordMeaning, QuizFormat.Meaning -> response == Grade.Pass.code
         QuizFormat.Place, QuizFormat.Arrange -> response == arrangeAnswer.joinToString(" ")
     }
 
@@ -180,11 +183,11 @@ data class WordSession(
         }
 
     fun checkMeaning(response: String, answerId: Long): WordSession =
-        if (phase == Phase.Recall && item.format == QuizFormat.Meaning) {
+        if (phase == Phase.Recall && item.format.asksForMeaning) {
             copy(phase = Phase.CheckMeaning, meaningAttempt = response, meaningAnswerId = answerId)
         } else this
 
-    fun showHint() = if (phase == Phase.Recall && item.format != QuizFormat.Meaning) copy(hintShown = true) else this
+    fun showHint() = if (phase == Phase.Recall && !item.format.asksForMeaning) copy(hintShown = true) else this
 
     fun openChoices() =
         if (phase == Phase.Recall && item.kind == ItemKind.Quiz && item.format == QuizFormat.Choice) copy(phase = Phase.Choose) else this
@@ -193,7 +196,7 @@ data class WordSession(
     private val answerable: Boolean
         get() = item.kind == ItemKind.Quiz && phase == when (item.format) {
             QuizFormat.Choice -> Phase.Choose
-            QuizFormat.Meaning -> Phase.CheckMeaning
+            QuizFormat.WordMeaning, QuizFormat.Meaning -> Phase.CheckMeaning
             else -> Phase.Recall
         }
 
@@ -203,7 +206,7 @@ data class WordSession(
      */
     fun answer(response: String, elapsedMs: Long): Pair<WordSession, Answered?> {
         if (!answerable) return this to null
-        if (item.format == QuizFormat.Meaning &&
+        if (item.format.asksForMeaning &&
             (response !in listOf(Grade.Pass.code, Grade.Fail.code) || (meaningAttempt.isNullOrBlank() && response == Grade.Pass.code))
         ) return this to null
         val right = item.isCorrect(response)
@@ -242,7 +245,9 @@ data class WordSession(
         val help = item.copy(format = QuizFormat.Choice, sentenceIndex = 0, counted = false, retries = 1)
         val spaced = extra.map { word -> SessionItem(ItemKind.Quiz, word, 0, counted = false, retries = MAX_RETRIES) }
         val check = item.copy(retries = MAX_RETRIES)
-        return queue.take(position + 1) + help + rest.take(split) + spaced + check + rest.drop(split)
+        // 같은 단어의 활용 문제가 먼저 답을 드러내면, 뜻을 다시 떠올린 뒤에 풀도록 미룬다.
+        val (deferredPractice, otherItems) = rest.take(split).partition { it.word.id == item.word.id }
+        return queue.take(position + 1) + help + otherItems + spaced + check + deferredPractice + rest.drop(split)
     }
 
     val recalledWordIds: Set<String> get() = results.filterValues { it.lastOrNull() == Grade.Pass }.keys
@@ -274,65 +279,12 @@ data class WordSession(
             return WordSession(SessionMode.Review, words, stages, queue.size, queue)
         }
 
-        /** 설명과 준비 문제 뒤에는 다른 예문에서 보기 없이 뜻을 묻는다. 마지막 예문은 다음 날에 쓴다. */
         fun learn(words: List<Word>, fillers: List<Word>, random: Random): WordSession {
-            val order = words.shuffled(random)
-            // 문맥 짝이나 표현이 있는 단어는 해당 카드 문제를 쓰고, 나머지는 고르기와 영어 쓰기로 나눈다.
-            val ordinary = order.filter { practiceFormat(it) == QuizFormat.Spell }
-            val choiceIds = ordinary.filterIndexed { index, _ -> index % 2 == 0 }.map { it.id }.toSet()
-            fun prep(word: Word) = if (word.id in choiceIds) QuizFormat.Choice else practiceFormat(word)
-            val tracks = order.map { word ->
-                listOf(
-                    Step(SessionItem(ItemKind.Explain, word, 0, counted = false, retries = 0), 0),
-                    Step(SessionItem(ItemKind.Quiz, word, 0, counted = true, retries = 0, format = prep(word)), EXPLAIN_GAP),
-                    Step(SessionItem(ItemKind.Quiz, word, 1, counted = true, retries = 0, format = QuizFormat.Meaning), QUIZ_GAP),
-                )
-            }
-            val spacers = fillers.distinctBy { it.id }.filter { filler -> words.none { it.id == filler.id } }
+            val wordIds = words.map { it.id }.toSet()
+            val spacers = fillers.distinctBy { it.id }.filter { it.id !in wordIds }
             val fill = spacers.take((MIN_ROUND_SIZE - words.size).coerceAtLeast(0))
-            val fillTracks = fill.map { word ->
-                listOf(
-                    Step(SessionItem(ItemKind.Quiz, word, 0, counted = false, retries = MAX_RETRIES), 0),
-                    Step(SessionItem(ItemKind.Quiz, word, 1, counted = false, retries = MAX_RETRIES, format = QuizFormat.Spell), QUIZ_GAP),
-                )
-            }
-            val plain = if (words.size == 5) fiveWordOrder(tracks) else tracks.map { it[0].item } + tracks.map { it[1].item } + fillTracks.map { it[0].item } +
-                tracks.map { it[2].item } + fillTracks.map { it[1].item }
-            val queue = arrange(tracks + fillTracks, random, plain, ::learnShuffleScore, maxLearnShuffleScore(words.size))
+            val queue = learningOrder(words.shuffled(random), fill, random)
             return WordSession(SessionMode.Learn, words, emptyMap(), queue.size, queue, spacingWords = spacers.take(4))
         }
-
-        /**
-         * 순서가 얼마나 덜 반복되는지. 설명과 첫 문제, 첫 문제와 둘째 문제의 두 쌍에서 같은 자리에 오지 않은 단어 수를 센다.
-         * 전체 순서만 다르면 앞 몇 단어가 그대로여도 "순서대로" 느껴지므로(2026-11-29 가상 기기 확인), 자리마다 센다.
-         * 두 쌍이 모두 달라지는 것을 먼저 보려고 작은 쪽에 큰 무게를 준다. 사이를 채우는 단어는 보지 않는다.
-         */
-        internal fun learnShuffleScore(queue: List<SessionItem>): Int {
-            fun order(kind: ItemKind, sentenceIndex: Int) =
-                queue.filter { it.kind == kind && it.sentenceIndex == sentenceIndex && (kind == ItemKind.Explain || it.counted) }
-                    .map { it.word.id }
-            fun moved(a: List<String>, b: List<String>) = a.indices.count { a[it] != b.getOrNull(it) }
-            val explained = order(ItemKind.Explain, 0)
-            val first = order(ItemKind.Quiz, 0)
-            val second = order(ItemKind.Quiz, 1)
-            val toFirst = moved(explained, first)
-            val toSecond = moved(first, second)
-            val orderScore = minOf(toFirst, toSecond) * (2 * explained.size + 1) + toFirst + toSecond
-            val quizzes = queue.filter { it.kind == ItemKind.Quiz }
-            val firstRecall = quizzes.indexOfFirst { it.format == QuizFormat.Meaning }
-            val lastPrep = quizzes.indexOfLast { it.format != QuizFormat.Meaning && it.counted }
-            val longRun = quizzes.windowed(4).any { run -> run.all { it.format == run.first().format } }
-            val noIntroBlock = queue.windowed(3).none { run -> run.all { it.kind == ItemKind.Explain } }
-            val choices = quizzes.withIndex().filter { it.value.format == QuizFormat.Choice }
-            val choiceMixed = choices.size < 2 || (choices.first().index < firstRecall && choices.last().index > firstRecall)
-            val recallBlock = quizzes.windowed(4).any { run -> run.all { it.format == QuizFormat.Meaning } }
-            val mixed = firstRecall in 0 until lastPrep &&
-                (explained.size != 5 || (noIntroBlock && choiceMixed && !recallBlock))
-            return 2 * orderScore + (if (mixed) MIX_BONUS else 0) + (if (longRun) 0 else 1)
-        }
-
-        /** 두 쌍 모두 모든 단어가 자리를 옮긴 경우의 점수. 이 점수가 나오면 더 시도하지 않는다. */
-        private const val MIX_BONUS = 1000
-        private fun maxLearnShuffleScore(count: Int) = MIX_BONUS + 2 * (count * (2 * count + 1) + 2 * count) + 1
     }
 }

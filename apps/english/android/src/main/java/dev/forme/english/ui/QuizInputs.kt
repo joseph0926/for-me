@@ -60,13 +60,19 @@ class QuizInput(
 @Composable
 fun MeaningQuiz(session: WordSession, input: QuizInput) {
     val item = session.item
-    Text("표시한 단어가 이 문장에서 무슨 뜻인가요?", style = PromptStyle)
-    MarkedSentence(item.sentence.en, TextStyle(fontSize = 22.sp, lineHeight = 32.sp), Modifier.padding(top = 16.dp))
+    val wordOnly = item.format == QuizFormat.WordMeaning
+    if (wordOnly) {
+        Text(item.word.word, style = TextStyle(fontSize = 36.sp, fontWeight = FontWeight.Bold))
+        Text("어떤 뜻이었나요?", style = PromptStyle, modifier = Modifier.padding(top = 16.dp))
+    } else {
+        Text("이 문장에서 ${item.word.word}의 뜻은 무엇인가요?", style = PromptStyle)
+        MarkedSentence(item.sentence.en, TextStyle(fontSize = 22.sp, lineHeight = 32.sp), Modifier.padding(top = 16.dp))
+    }
     if (session.phase == Phase.Recall) {
         OutlinedTextField(
             value = input.spelling,
             onValueChange = input.onSpelling,
-            label = { Text("문장 속 뜻을 내 말로") },
+            label = { Text(if (wordOnly) "기억나는 뜻" else "문장 속 뜻을 내 말로") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done, hintLocales = LocaleList("ko")),
             keyboardActions = KeyboardActions(onDone = { input.onSubmit() }),
@@ -75,9 +81,9 @@ fun MeaningQuiz(session: WordSession, input: QuizInput) {
     } else {
         Text("내 답  ${session.meaningAttempt.orEmpty().ifBlank { "모르겠어요" }}", modifier = Modifier.padding(top = 24.dp))
         Text("단어 뜻  ${item.word.meaning}", modifier = Modifier.padding(top = 12.dp), style = PromptStyle)
-        Text(item.sentence.ko, modifier = Modifier.padding(top = 8.dp))
+        if (!wordOnly) Text(item.sentence.ko, modifier = Modifier.padding(top = 8.dp))
         if (session.phase == Phase.CheckMeaning) {
-            Text("표현이 달라도 이 문장에서 뜻이 통하면 맞았다고 표시하세요.", modifier = Modifier.padding(top = 16.dp))
+            Text("표현이 달라도 뜻이 통하면 맞았다고 표시하세요.", modifier = Modifier.padding(top = 16.dp))
         }
     }
 }
@@ -87,7 +93,7 @@ fun SpellQuiz(session: WordSession, speech: Speech, input: QuizInput) {
     val colors = EnglishTheme.colors
     val item = session.item
     val answered = session.phase == Phase.Answered
-    Text("빈칸에 들어갈 단어를 쓰세요", style = PromptStyle.copy(color = colors.muted))
+    Text("뜻에 맞는 영어 단어의 철자를 쓰세요", style = PromptStyle.copy(color = colors.muted))
     Text(
         item.sentence.ko,
         modifier = Modifier.padding(top = 12.dp),
@@ -135,7 +141,7 @@ fun ArrangeQuiz(session: WordSession, speech: Speech, input: QuizInput) {
     val answered = session.phase == Phase.Answered
     val tiles = item.arrangeTiles
     val pair = item.pair.takeIf { item.format == QuizFormat.Place }
-    Text(if (pair != null) "두 빈칸에 넣을 카드를 위에서부터 고르세요" else "해석에 맞게 표현을 완성하세요", style = PromptStyle.copy(color = colors.muted))
+    Text(if (pair != null) "두 빈칸에 넣을 카드를 위에서부터 고르세요" else "${item.word.word}를 써서 카드를 영어 어순으로 놓으세요", style = PromptStyle.copy(color = colors.muted))
     Text(
         if (pair != null) {
             val prompts = if (item.arrangeAnswer.first() == pair.first) listOf(pair.firstPrompt, pair.secondPrompt)

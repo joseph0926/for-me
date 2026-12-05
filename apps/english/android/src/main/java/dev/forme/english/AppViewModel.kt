@@ -15,7 +15,6 @@ import dev.forme.english.speech.Speech
 import dev.forme.english.study.LearningRecords
 import dev.forme.english.study.Grade
 import dev.forme.english.study.Phase
-import dev.forme.english.study.QuizFormat
 import dev.forme.english.study.ReadingPhase
 import dev.forme.english.study.ReadingRun
 import dev.forme.english.study.SessionKind
@@ -245,7 +244,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun submitMeaning(response: String) {
         val run = activeState.value as? WordRun ?: return
         val state = run.state
-        if (state.phase != Phase.Recall || state.item.format != QuizFormat.Meaning) return
+        if (state.phase != Phase.Recall || !state.item.format.asksForMeaning) return
         saveWordAnswer(run) {
             val scheduled = state.mode == SessionMode.Review && state.item.counted
             val answerId = store.submitMeaning(run.sessionId, state.item, scheduled, response, now(), LocalDate.now())

@@ -92,7 +92,7 @@ fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSession
         val item = session.item
         when (item.format) {
             QuizFormat.Choice -> Unit
-            QuizFormat.Meaning -> if (spelling.isNotBlank()) actions.onSubmitMeaning(spelling.trim())
+            QuizFormat.WordMeaning, QuizFormat.Meaning -> if (spelling.isNotBlank()) actions.onSubmitMeaning(spelling.trim())
             QuizFormat.Spell -> if (spelling.isNotBlank()) actions.onAnswer(spelling)
             QuizFormat.Place, QuizFormat.Arrange -> {
                 val tiles = item.arrangeTiles
@@ -139,7 +139,7 @@ fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSession
                         when {
                             item.kind == ItemKind.Explain -> ExplainCard(shown, speech)
                             item.format == QuizFormat.Spell -> SpellQuiz(shown, speech, input)
-                            item.format == QuizFormat.Meaning -> MeaningQuiz(shown, input)
+                            item.format.asksForMeaning -> MeaningQuiz(shown, input)
                             item.format in listOf(QuizFormat.Place, QuizFormat.Arrange) -> ArrangeQuiz(shown, speech, input)
                             else -> QuizCard(shown, speech, actions.onAnswer)
                         }
@@ -166,7 +166,7 @@ private fun BottomActions(session: WordSession, input: QuizInput, actions: WordS
     Box(Modifier.navigationBarsPadding().imePadding()) {
         when {
             item.kind == ItemKind.Explain -> PrimaryButton(
-                "연습 시작",
+                "뜻 가리고 떠올리기",
                 actions.onNext,
                 Modifier
                     .fillMaxWidth()
@@ -183,14 +183,14 @@ private fun BottomActions(session: WordSession, input: QuizInput, actions: WordS
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (item.format == QuizFormat.Meaning) {
+                if (item.format.asksForMeaning) {
                     SecondaryButton("모르겠어요", { actions.onSubmitMeaning("") }, Modifier.weight(1f))
                 } else {
                     SecondaryButton("힌트", actions.onHint, Modifier.width(96.dp), enabled = !session.hintShown)
                 }
                 when (item.format) {
                     QuizFormat.Choice -> PrimaryButton("뜻 고르기", actions.onOpenChoices, Modifier.weight(1f))
-                    QuizFormat.Meaning -> PrimaryButton("뜻 확인", input.onSubmit, Modifier.weight(1f), enabled = input.spelling.isNotBlank())
+                    QuizFormat.WordMeaning, QuizFormat.Meaning -> PrimaryButton("뜻 확인", input.onSubmit, Modifier.weight(1f), enabled = input.spelling.isNotBlank())
                     QuizFormat.Spell -> PrimaryButton("확인", input.onSubmit, Modifier.weight(1f), enabled = input.spelling.isNotBlank())
                     QuizFormat.Place, QuizFormat.Arrange ->
                         PrimaryButton("확인", input.onSubmit, Modifier.weight(1f), enabled = input.placed.size == item.arrangeTiles.size)
@@ -283,7 +283,7 @@ private fun BandDetail(session: WordSession) {
     if (session.mode == SessionMode.Learn) {
         if (item.counted && item.format == QuizFormat.Meaning) {
             val message = when {
-                correct -> "혼자 떠올렸어요. 이 단어는 오늘 여기까지예요."
+                correct -> "새 문장에서 뜻을 떠올렸어요."
                 item.retries == 0 -> "뜻을 고르는 연습 뒤, 다른 문제를 풀고 다시 떠올려 봐요."
                 else -> "다시 볼 단어에 남겨요. 내일 새 문장에서 다시 만나요."
             }

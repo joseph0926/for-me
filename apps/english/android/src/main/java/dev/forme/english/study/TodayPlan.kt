@@ -9,7 +9,8 @@ import java.time.LocalDate
 
 const val WORD_MINUTES = 10
 const val READING_MINUTES = 15
-private const val WORDS_PER_ROUND = 5
+private const val REVIEW_WORDS_PER_ROUND = 5
+private const val NEW_WORDS_PER_ROUND = 4
 
 data class StudyTime(val wordSeconds: Int = 0, val readingSeconds: Int = 0) {
     val totalSeconds: Int get() = wordSeconds + readingSeconds
@@ -122,7 +123,8 @@ private fun wordTask(pack: Pack, records: LearningRecords, today: LocalDate): To
     if (available == 0 && studied == 0 && !finishedToday(records, SessionKind.Review, today) &&
         !finishedToday(records, SessionKind.Learn, today)) return null
     val done = secondsLeft == 0 || available == 0
-    return TodayTask(kind, if (done) 0 else available.coerceAtMost(WORDS_PER_ROUND), done, secondsLeft = secondsLeft)
+    val roundSize = if (kind == TaskKind.Review) REVIEW_WORDS_PER_ROUND else NEW_WORDS_PER_ROUND
+    return TodayTask(kind, if (done) 0 else available.coerceAtMost(roundSize), done, secondsLeft = secondsLeft)
 }
 
 fun dueWords(pack: Pack, records: LearningRecords, today: LocalDate): List<WordProgress> {
