@@ -57,6 +57,7 @@ export function isNear(paletteHex: string[], swatchHex: string): boolean {
 export async function extractPalette(src: string): Promise<string[]> {
   const image = new Image();
   image.decoding = "async";
+  image.crossOrigin = "anonymous";
   image.src = src;
   await image.decode();
   const canvas = document.createElement("canvas");

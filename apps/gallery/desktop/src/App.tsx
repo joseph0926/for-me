@@ -75,10 +75,8 @@ export function App() {
   const [loaded, setLoaded] = useState(false);
   const thumbsReady = useVisibleThumbsReady(loaded);
   useFrameReady(thumbsReady);
-  // 측정용 빌드(VITE_DEFER_PALETTES=1)에서만 색 추출을 저장 화면이 걷힌 뒤로 미룬다.
-  // 원본 해독이 보이는 썸네일의 decode() 대기와 겹치는지 가르는 실험이다(../docs/mac-verification.md).
-  const deferPalettes = import.meta.env.VITE_DEFER_PALETTES === "1" && !thumbsReady;
-  const palettes = usePalettes(deferPalettes ? noItems : items);
+  // 첫 화면의 사진과 색 추출이 동시에 원본을 해독하지 않도록 썸네일이 준비된 뒤 시작한다.
+  const palettes = usePalettes(thumbsReady ? items : noItems);
   const [place, setPlace] = useState<Place>({ type: "all" });
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [sort, setSort] = useState<SortKey>("taken");
