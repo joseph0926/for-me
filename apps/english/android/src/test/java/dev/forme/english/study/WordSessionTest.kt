@@ -29,11 +29,11 @@ class WordSessionTest {
             QuizFormat.Choice -> item.word.meaning
             QuizFormat.Spell -> item.sentence.en.substringAfter("[[").substringBefore("]]")
             QuizFormat.Place, QuizFormat.Arrange -> item.arrangeAnswer.joinToString(" ")
-            QuizFormat.Meaning -> return checkMeaning("내 답", 42).answer(Grade.Pass.code, elapsedMs)
+            QuizFormat.WordMeaning, QuizFormat.Meaning -> return checkMeaning("내 답", 42).answer(Grade.Pass.code, elapsedMs)
         }
         return openChoices().answer(response, elapsedMs)
     }
-    private fun WordSession.pickWrong() = if (item.format == QuizFormat.Meaning) {
+    private fun WordSession.pickWrong() = if (item.format.asksForMeaning) {
         checkMeaning("", 42).answer(Grade.Fail.code, 10_000)
     } else openChoices().answer(item.word.distractors[0], 10_000)
 
@@ -99,14 +99,13 @@ class WordSessionTest {
     }
 
     @Test
-    fun `새 단어는 설명 뒤 서로 다른 문장으로 두 번 묻고 그 사이에 다른 문제를 두 개 이상 둔다`() {
+    fun `새 단어 결과는 새 문장의 뜻으로만 판정한다`() {
         val filler = word("known")
         val session = WordSession.learn(listOf(ensure), fillers = listOf(filler, word("other"), word("third")), random = Random(0))
-        assertEquals(ItemKind.Explain, session.queue.first { it.word.id == "ensure" }.kind)
-        val quizzes = session.queue.filter { it.kind == ItemKind.Quiz && it.word.id == "ensure" && it.counted }
-        assertEquals(listOf(0, 1), quizzes.map { it.sentenceIndex })
-        val between = session.queue.indexOfLast { it.word.id == "ensure" } - session.queue.indexOfFirst { it.kind == ItemKind.Quiz && it.word.id == "ensure" && it.counted } - 1
-        assertTrue(between >= 2)
+        val counted = session.queue.single { it.counted }
+        assertEquals(ensure, counted.word)
+        assertEquals(QuizFormat.Meaning, counted.format)
+        assertEquals(1, counted.sentenceIndex)
         // 사이를 채우는 단어는 셋을 채울 만큼만 쓰고 결과를 세지 않는다
         assertEquals(2, session.queue.count { it.word.id != "ensure" } / 2)
         assertTrue(session.queue.filter { it.word.id != "ensure" }.none { it.counted })
@@ -148,6 +147,21 @@ class WordSessionTest {
             assertEquals(2, attempts)
             assertEquals(if (recovers) setOf(ensure.id) else emptySet<String>(), session.recalledWordIds)
         }
+    }
+
+    @Test
+    fun `섞인 회차에서 틀린 뜻을 다시 묻기 전에는 같은 단어의 활용 문제가 끼지 않는다`() {
+        var session = WordSession.learn(listOf(ensure, retrieve, word("third"), word("fourth")), emptyList(), Random(0))
+        while (!session.item.counted) {
+            session = if (session.item.kind == ItemKind.Explain) session.next() else session.pickRight().first.next()
+        }
+        val missed = session.item.word
+        val answered = session.pickWrong().first
+        val afterHelp = answered.queue.drop(answered.position + 2)
+        val beforeCheck = afterHelp.takeWhile { !(it.word == missed && it.counted) }
+        assertTrue(beforeCheck.none { it.word == missed })
+        assertTrue(beforeCheck.count { it.kind == ItemKind.Quiz } >= 2)
+        assertEquals(1, afterHelp.drop(beforeCheck.size + 1).count { it.word == missed && it.format == practiceFormat(missed) })
     }
 
     @Test

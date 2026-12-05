@@ -42,12 +42,12 @@ class TodayPlanTest {
     private fun TodayPlan.task(kind: TaskKind) = tasks.firstOrNull { it.kind == kind }
 
     @Test
-    fun `아무것도 하지 않은 첫날은 첫 지문과 새 단어 다섯 개를 내주고 복습 판은 없다`() {
+    fun `아무것도 하지 않은 첫날은 첫 지문과 새 단어 네 개를 내주고 복습 판은 없다`() {
         val plan = plan()
         assertEquals(listOf(TaskKind.Learn, TaskKind.Reading), plan.tasks.map { it.kind })
         assertEquals("day01", plan.task(TaskKind.Reading)?.passage?.id)
         assertEquals(4, plan.task(TaskKind.Reading)?.remaining)
-        assertEquals(5, plan.task(TaskKind.Learn)?.remaining)
+        assertEquals(4, plan.task(TaskKind.Learn)?.remaining)
         assertEquals(0, plan.streakDays)
         assertFalse(plan.studiedToday)
     }

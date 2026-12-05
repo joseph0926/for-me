@@ -47,9 +47,9 @@ class QuizFormatTest {
     }
 
     @Test
-    fun `새 단어는 보기로 뜻을 고른 뒤 다른 문장에서 보기 없이 다시 묻는다`() {
+    fun `새 단어는 단어만 보고 뜻을 쓴 뒤 새 예문에서 다시 답하고 철자를 연습한다`() {
         val session = WordSession.learn(listOf(ensure), fillers = emptyList(), random = Random(0))
-        assertEquals(listOf(QuizFormat.Choice, QuizFormat.Meaning), session.queue.filter { it.kind == ItemKind.Quiz }.map { it.format })
+        assertEquals(listOf(QuizFormat.WordMeaning, QuizFormat.WordMeaning, QuizFormat.Meaning, QuizFormat.Spell), session.queue.filter { it.kind == ItemKind.Quiz }.map { it.format })
     }
 
     @Test
@@ -104,13 +104,15 @@ class QuizFormatTest {
     }
 
     @Test
-    fun `고르기에서 힌트로 맞히면 같은 날 보기 없이 다시 묻는다`() {
+    fun `바로 답한 뜻은 맞거나 틀려도 혼자 떠올린 결과에 넣지 않는다`() {
         val session = WordSession.learn(listOf(ensure), emptyList(), Random(0)).next()
-        assertNull(session.answer(ensure.meaning, 0).second)
-        val (answered, saved) = session.showHint().openChoices().answer(ensure.meaning, 0)
-        assertEquals(Grade.Hinted, saved?.grade)
-        assertEquals(QuizFormat.Meaning, answered.queue.last().format)
-        assertTrue(answered.queue.last().counted)
-        assertTrue(answered.recalledWordIds.isEmpty())
+        for (response in listOf("", "보장하다")) {
+            val checked = session.checkMeaning(response, 1)
+            val grade = if (response.isEmpty()) Grade.Fail else Grade.Pass
+            val (answered, saved) = checked.answer(grade.code, 0)
+            assertEquals(Answered(ensure.id, grade, scheduled = false, format = QuizFormat.WordMeaning), saved)
+            assertTrue(answered.recalledWordIds.isEmpty())
+            assertEquals(session.queue, answered.queue)
+        }
     }
 }

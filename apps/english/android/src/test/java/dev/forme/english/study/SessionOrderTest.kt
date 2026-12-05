@@ -25,86 +25,57 @@ class SessionOrderTest {
 
     private val seeds = 0 until 100
 
-    /** 설명 카드(0), 첫 문제(1), 둘째 문제(2)에 새 단어가 나온 순서. */
-    private fun WordSession.order(step: Int): List<String> = queue
-        .filter { it.word.id.startsWith("new") }
-        .filter { if (step == 0) it.kind == ItemKind.Explain else it.counted && it.kind == ItemKind.Quiz && it.sentenceIndex == step - 1 }
-        .map { it.word.id }
-
-    /** 같은 단어의 두 위치 사이에 낀 다른 문제 수. */
-    private fun gap(from: Int, to: Int) = to - from - 1
-
     @Test
-    fun `새 단어는 설명, 첫 문제, 둘째 문제 순이고 설명 뒤 한 문제, 두 문제 사이 두 문제 이상을 둔다`() {
+    fun `설명 직후에는 단어만 묻고 다른 두 문제 뒤 새 예문에서 뜻을 물은 뒤 활용을 연습한다`() {
         for (count in 1..5) for (seed in seeds) {
             val session = WordSession.learn(words(count), fillers, Random(seed))
             for (word in session.words) {
-                val at = session.queue.withIndex().filter { it.value.word.id == word.id }
-                assertEquals(listOf(ItemKind.Explain, ItemKind.Quiz, ItemKind.Quiz), at.map { it.value.kind })
-                assertEquals(listOf(0, 0, 1), at.map { it.value.sentenceIndex })
-                assertTrue("단어 $count 개, 시드 $seed: 설명 뒤 바로 물음", gap(at[0].index, at[1].index) >= 1)
-                assertTrue("단어 $count 개, 시드 $seed: 두 문제가 붙음", gap(at[1].index, at[2].index) >= 2)
-                assertTrue(session.queue.subList(at[1].index + 1, at[2].index).count { it.kind == ItemKind.Quiz } >= 2)
+                val items = session.queue.withIndex().filter { it.value.word == word }
+                assertEquals(5, items.size)
+                val (intro, immediate, repeated, delayed, practice) = items
+                assertEquals(ItemKind.Explain, intro.value.kind)
+                assertEquals(intro.index + 1, immediate.index)
+                assertEquals(QuizFormat.WordMeaning, immediate.value.format)
+                assertTrue(!immediate.value.counted)
+                assertEquals(QuizFormat.Meaning, delayed.value.format)
+                assertEquals(1, delayed.value.sentenceIndex)
+                assertTrue(delayed.value.counted)
+                assertEquals(QuizFormat.WordMeaning, repeated.value.format)
+                assertTrue(!repeated.value.counted)
+                for ((previous, next) in listOf(immediate to repeated, repeated to delayed)) {
+                    val between = session.queue.subList(previous.index + 1, next.index)
+                    assertTrue(between.count { it.kind == ItemKind.Quiz && it.word != word } >= 2)
+                }
+                assertEquals(practiceFormat(word), practice.value.format)
+                assertTrue(!practice.value.counted)
+            }
+            assertTrue(session.queue.filter { it.word in fillers }.none { it.counted })
+            if (count >= 4) {
+                val intro = session.queue.filter { it.kind == ItemKind.Explain }.map { it.word }
+                val delayed = session.queue.filter { it.counted }.map { it.word }
+                assertNotEquals(intro, delayed)
+                val firstWord = intro.first()
+                val repeatAt = session.queue.indexOfLast { it.word == firstWord && it.format == QuizFormat.WordMeaning }
+                assertTrue(repeatAt < session.queue.indexOfLast { it.kind == ItemKind.Explain })
             }
         }
     }
 
     @Test
-    fun `사이를 채우는 단어도 두 문제 사이에 두 문제 이상을 두고 결과를 세지 않는다`() {
-        for (count in 1..2) for (seed in seeds) {
-            val session = WordSession.learn(words(count), fillers, Random(seed))
-            val filled = session.queue.filter { it.word.id.startsWith("known") }
-            assertEquals((3 - count) * 2, filled.size)
-            assertTrue(filled.none { it.counted })
-            for (id in filled.map { it.word.id }.distinct()) {
-                val at = session.queue.indices.filter { session.queue[it].word.id == id }
-                assertTrue(gap(at[0], at[1]) >= 2)
+    fun `네 단어 회차에서 뜻만 다시 묻는 문제와 새 예문과 활용 문제를 섞는다`() {
+        val input = listOf(word("reluctant"), word("implicit"), word("ambiguous"), word("resident"))
+        for (seed in seeds) {
+            val queue = WordSession.learn(input, emptyList(), Random(seed)).queue
+            val lastRepeat = queue.indexOfLast { it.format == QuizFormat.WordMeaning }
+            val firstSentence = queue.indexOfFirst { it.counted }
+            val firstPractice = queue.indexOfFirst { it.kind == ItemKind.Quiz && !it.format.asksForMeaning }
+            assertEquals(20, queue.size)
+            assertTrue(firstSentence in 0 until lastRepeat)
+            assertTrue(firstPractice in 0 until lastRepeat)
+            assertTrue(firstPractice < queue.indexOfLast { it.counted })
+            for (practice in queue.filter { it.kind == ItemKind.Quiz && !it.format.asksForMeaning }) {
+                assertTrue(queue[queue.indexOf(practice) - 1].word != practice.word)
             }
-        }
-    }
-
-    @Test
-    fun `단어 세 개면 설명, 첫 문제, 둘째 문제가 모두 같은 순서로 나오지 않는다`() {
-        for (seed in seeds) {
-            val session = WordSession.learn(words(3), emptyList(), Random(seed))
-            val orders = (0..2).map { session.order(it) }
-            assertTrue("시드 $seed: $orders", orders.distinct().size > 1)
-        }
-    }
-
-    @Test
-    fun `단어 네 개 이상이면 첫 문제는 설명과, 둘째 문제는 첫 문제와 순서가 다르다`() {
-        for (count in 4..5) for (seed in seeds) {
-            val session = WordSession.learn(words(count), emptyList(), Random(seed))
-            assertNotEquals("단어 $count 개, 시드 $seed", session.order(0), session.order(1))
-            assertNotEquals("단어 $count 개, 시드 $seed", session.order(1), session.order(2))
-        }
-    }
-
-    @Test
-    fun `단어 다섯 개면 두 쌍 모두 같은 자리에 오는 단어가 하나 이하다`() {
-        // 2026-11-29 가상 기기 확인에서 설명 순서와 첫 문제 순서의 앞 세 단어가 같아 순서대로처럼 보인 사례가 있었다
-        for (seed in seeds) {
-            val session = WordSession.learn(words(5), emptyList(), Random(seed))
-            val (explained, first, second) = (0..2).map { session.order(it) }
-            val sameFirst = explained.indices.count { explained[it] == first[it] }
-            val sameSecond = first.indices.count { first[it] == second[it] }
-            assertTrue("시드 $seed: $explained / $first / $second", sameFirst <= 1 && sameSecond <= 1)
-        }
-    }
-
-    @Test
-    fun `다섯 단어는 모든 준비 문제가 끝나기 전에 보기 없는 회상을 하고 형식을 섞는다`() {
-        for (seed in seeds) {
-            val queue = WordSession.learn(words(5), emptyList(), Random(seed)).queue
-            assertTrue(queue.windowed(3).none { group -> group.all { it.kind == ItemKind.Explain } })
-            val items = queue.filter { it.kind == ItemKind.Quiz }
-            val firstRecall = items.indexOfFirst { it.format == QuizFormat.Meaning }
-            assertTrue(items.indexOfFirst { it.format == QuizFormat.Choice } < firstRecall)
-            assertTrue(items.indexOfLast { it.format == QuizFormat.Choice } > firstRecall)
-            assertTrue(items.windowed(4).none { group -> group.all { it.format == QuizFormat.Meaning } })
-            assertEquals(setOf(QuizFormat.Choice, QuizFormat.Spell, QuizFormat.Meaning), items.map { it.format }.toSet())
-            assertTrue("시드 $seed", items.indexOfFirst { it.format == QuizFormat.Meaning } < items.indexOfLast { it.format != QuizFormat.Meaning })
         }
     }
 
@@ -136,11 +107,9 @@ class SessionOrderTest {
     }
 
     @Test
-    fun `채울 단어가 없어 조건을 지킬 수 없으면 설명 뒤 두 바퀴를 단어 순서대로 쌓는다`() {
+    fun `채울 단어가 없어도 모든 새 단어의 뜻을 세 번 묻는다`() {
         val session = WordSession.learn(words(2), emptyList(), Random(0))
-        val ids = session.queue.take(2).map { it.word.id }
-        val expected = ids + ids + ids
-        assertEquals(expected, session.queue.map { it.word.id })
-        assertEquals(listOf(ItemKind.Explain, ItemKind.Explain) + List(4) { ItemKind.Quiz }, session.queue.map { it.kind })
+        assertEquals(4, session.queue.count { it.format == QuizFormat.WordMeaning })
+        assertEquals(2, session.queue.count { it.format == QuizFormat.Meaning && it.counted })
     }
 }
