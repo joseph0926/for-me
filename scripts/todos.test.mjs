@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { collectDocTodos, compare, parseTodoLine } from "./todos.mjs";
+import { collectDocTodos, collectMovedTodos, compare, parseTodoLine } from "./todos.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "todos-"));
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -114,4 +114,34 @@ test("다른 앱의 동명 할 일과 요청을 섞지 않는다", () => {
   const [problem] = compare(docs, { apps, records: [record] });
   assert.equal(problem.kind, "journal-behind");
   assert.equal(problem.doc.file, "apps/player/docs/scope.md");
+});
+
+test("옆 저장소로 옮긴 앱의 할 일을 읽고 그 앱의 기록과 대조한다", () => {
+  const moved = [{ id: "today-ref", folder: "" }];
+  file("repo/README.md", "# 저장소");
+  file("other/docs/scope.md", "- [ ] **열린 수집.** 설명\n- [x] **끝난 수집.** 설명\n");
+  const docs = [{ appId: "today-ref", file: "../other/docs/scope.md" }, { appId: "music", file: "../없음/docs/scope.md" }];
+  const read = collectMovedTodos(join(root, "repo"), docs);
+  assert.deepEqual(read.todos.map((t) => [t.title, t.appId, t.file, t.line]), [
+    ["열린 수집", "today-ref", "../other/docs/scope.md", 1],
+    ["끝난 수집", "today-ref", "../other/docs/scope.md", 2],
+  ]);
+  // 문서가 없는 앱은 읽은 앱으로 세지 않아 대조하지 않는다.
+  assert.deepEqual([...read.apps], ["today-ref"]);
+  const records = [request("할 일: 끝난 수집", "open"), request("할 일: 문서에 없는 수집", "open")];
+  const problems = compare(read.todos, { apps: moved, records }, read.apps);
+  assert.deepEqual(problems.map((p) => [p.kind, p.record.title]), [
+    ["journal-behind", "끝난 수집"],
+    ["doc-missing", "문서에 없는 수집"],
+  ]);
+});
+
+test("옮긴 앱의 문서 경로 중간에 링크가 있으면 읽지 않는다", { skip: process.platform === "win32" }, () => {
+  file("linked-repo/README.md", "# 저장소");
+  file("outside2/scope.md", "- [ ] 읽지 않을 항목");
+  mkdirSync(join(root, "linked"), { recursive: true });
+  symlinkSync(join(root, "outside2"), join(root, "linked/docs"));
+  const read = collectMovedTodos(join(root, "linked-repo"), [{ appId: "today-ref", file: "../linked/docs/scope.md" }]);
+  assert.deepEqual(read.todos, []);
+  assert.equal(read.apps.size, 0);
 });
