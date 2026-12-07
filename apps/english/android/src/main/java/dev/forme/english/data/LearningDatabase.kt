@@ -1,5 +1,6 @@
 package dev.forme.english.data
 
+import dev.forme.english.study.ReviewAttempt
 import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
@@ -114,6 +115,18 @@ interface LearningDao {
 
     @Query("SELECT answeredEpochDay AS epochDay, COUNT(*) AS count FROM answers WHERE scheduled = 1 GROUP BY answeredEpochDay")
     fun reviewedByDay(): Flow<List<DayCount>>
+
+    @Query("""
+        SELECT a.wordId, a.answeredEpochDay, a.format, a.grade, a.scheduled, a.sentenceIndex, a.id, s.kind = 'review' AS regularReview
+        FROM answers a JOIN sessions s ON s.id = a.sessionId
+        WHERE s.kind IN ('review', 'review_retry') AND a.answeredEpochDay >= :since
+          AND a.format IN ('meaning', 'spell') ORDER BY a.id
+    """)
+    fun reviewAttempts(since: Long): Flow<List<ReviewAttempt>>
+
+    @Query("""SELECT EXISTS(SELECT 1 FROM answers WHERE wordId = :wordId AND id < :answerId
+        AND format IN ('meaning', 'word_meaning') AND grade = 'fail' AND TRIM(firstResponse) = :response)""")
+    suspend fun repeatedMeaningError(wordId: String, answerId: Long, response: String): Boolean
 
     @Query("SELECT * FROM word_progress WHERE wordId = :wordId")
     suspend fun progressOf(wordId: String): WordProgressRow?

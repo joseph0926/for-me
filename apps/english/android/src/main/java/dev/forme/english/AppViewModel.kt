@@ -1,5 +1,6 @@
 package dev.forme.english
 
+import dev.forme.english.study.practiceWords
 import android.app.Application
 import android.database.sqlite.SQLiteException
 import android.net.Uri
@@ -166,7 +167,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 lastSessionWrite?.join()
                 val records = store.records.first()
                 val today = LocalDate.now()
-                val current = todayPlan(pack, records, today).tasks.firstOrNull { it.kind == task.kind }
+                val plan = todayPlan(pack, records, today)
+                val current = if (task.kind == TaskKind.Retry) plan.practice else plan.tasks.firstOrNull { it.kind == task.kind }
                 if (current == null || !current.canStart || current.passage?.id != task.passage?.id) return@launch
                 activeState.value = startRound(current, pack, records, today)
                 elapsedMillis = 0L
@@ -180,7 +182,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun startRound(task: TodayTask, pack: Pack, records: LearningRecords, today: LocalDate): ActiveSession? {
         val words = pack.words.associateBy { it.id }
         val started = now()
+        val familiar = listOf("bus", "bread", "phone", "book", "desk", "bag", "door", "chair", "train").mapNotNull(words::get)
         return when (task.kind) {
+            TaskKind.Retry -> {
+                val targets = practiceWords(pack, records, today)
+                    .mapNotNull { result -> words[result.wordId]?.let { it to result } }.take(task.remaining)
+                if (targets.isEmpty()) return null
+                WordRun(store.startSession(SessionKind.Retry, started, today), WordSession.retry(targets, familiar.filter { word -> targets.none { it.first.id == word.id } }))
+            }
             TaskKind.Review -> {
                 val due = dueWords(pack, records, today).take(task.remaining)
                 if (due.isEmpty()) return null
@@ -190,13 +199,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     sessionRandom(today),
                     records.words.filter { it.stage >= FILLER_MIN_STAGE && (it.due == null || it.due > today) }.mapNotNull { words[it.wordId] },
                 )
-                WordRun(store.startSession(SessionKind.Review, started, today), session)
+                WordRun(store.startSession(SessionKind.Review, started, today), session.copy(spacingWords = (session.spacingWords + familiar).distinctBy { it.id }))
             }
             TaskKind.Learn -> {
                 val ids = newWordQueue(pack, records).take(task.remaining)
                 if (ids.isEmpty()) return null
                 val known = records.words.filter { it.stage >= FILLER_MIN_STAGE }.mapNotNull { words[it.wordId] }
-                val familiar = listOf("bus", "bread", "phone", "book", "desk", "bag", "door", "chair", "train").mapNotNull(words::get)
                 val fillers = known.shuffled(sessionRandom(today)).take(ids.size + 4) + familiar
                 val session = WordSession.learn(ids.map(words::getValue), fillers, sessionRandom(today))
                 WordRun(store.startSession(SessionKind.Learn, started, today), session)
@@ -263,7 +271,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 run.sessionId, answered, answeredAt, LocalDate.now(), run.state.item.sentenceIndex,
                 choice, run.state.hintShown, run.state.meaningAnswerId,
             )
-            state
+            val answerId = state.meaningAnswerId
+            val repeatedError = state.mode != SessionMode.Learn && answered.grade == Grade.Fail &&
+                answerId != null && store.repeatedMeaningError(answered.wordId, answerId, state.meaningAttempt.orEmpty())
+            if (repeatedError) state.revisitRepeatedError() else state
         }
     }
 

@@ -22,7 +22,7 @@ const val UNLOCK_SCORE = 9
 /** 익히기를 시작한 단어 하나의 복습 상태. due가 null이면 졸업해 더 묻지 않는다. */
 data class WordProgress(val wordId: String, val stage: Int, val due: LocalDate?, val introducedOn: LocalDate, val reservedRecallSentence: Boolean = false)
 
-enum class SessionKind { Review, Learn, Reading, Short }
+enum class SessionKind { Retry, Review, Learn, Reading, Short }
 
 /** 끝까지 마친 학습 한 번. 연속 일수와 오늘 마친 일을 이것으로 센다. */
 data class FinishedSession(val kind: SessionKind, val on: LocalDate, val passageId: String? = null, val score: Int? = null)
@@ -38,10 +38,11 @@ data class LearningRecords(
     val sessions: List<FinishedSession> = emptyList(),
     val studyTime: Map<LocalDate, StudyTime> = emptyMap(),
     val reviewedByDay: Map<LocalDate, Int> = emptyMap(),
+    val reviewWords: Map<LocalDate, List<ReviewedWord>> = emptyMap(),
     val recallByDay: Map<LocalDate, RecallCounts> = emptyMap(),
 )
 
-enum class TaskKind { Review, Short, Reading, Learn }
+enum class TaskKind { Retry, Review, Short, Reading, Learn }
 
 sealed interface ReadingOption {
     data class Locked(val passages: Int, val correct: Int) : ReadingOption
@@ -75,22 +76,28 @@ data class TodayTask(
     val reread: Boolean = false,
     val readingOption: ReadingOption? = null,
     val secondsLeft: Int = 0,
+    val practiceMisses: Boolean = false,
 ) {
-    val canStart: Boolean get() = !done && readingOption !is ReadingOption.Locked && readingOption != ReadingOption.TimeReached
+    val practiceLabel: String get() = if (practiceMisses) "오늘 막힌 단어 다시 연습" else "오늘 복습 다시 하기"
+    val canStart: Boolean get() = (!done || (kind == TaskKind.Review && remaining > 0)) && readingOption !is ReadingOption.Locked && readingOption != ReadingOption.TimeReached
 }
 
-data class TodayPlan(val tasks: List<TodayTask>, val streakDays: Int, val studiedToday: Boolean) {
+data class TodayPlan(val tasks: List<TodayTask>, val streakDays: Int, val studiedToday: Boolean, val practice: TodayTask? = null) {
     val doneCount: Int get() = tasks.count { it.done && it.readingOption == null }
     val goalCount: Int get() = tasks.count { it.readingOption == null }
 }
 
 fun todayPlan(pack: Pack, records: LearningRecords, today: LocalDate): TodayPlan {
+    val practice = practiceWords(pack, records, today)
+    val retry = practice.takeIf { it.isNotEmpty() }?.let {
+        TodayTask(TaskKind.Retry, it.size.coerceAtMost(REVIEW_WORDS_PER_ROUND), done = false, practiceMisses = it.first().needsPractice)
+    }
     val tasks = buildList {
         wordTask(pack, records, today)?.let(::add)
         addAll(readingTasks(pack, records, today))
     }
     val studiedDays = records.sessions.map { it.on }.toSet()
-    return TodayPlan(tasks, streakDays(studiedDays, today), today in studiedDays)
+    return TodayPlan(tasks, streakDays(studiedDays, today), today in studiedDays, retry)
 }
 
 fun readingTasks(pack: Pack, records: LearningRecords, today: LocalDate): List<TodayTask> {
@@ -124,7 +131,7 @@ private fun wordTask(pack: Pack, records: LearningRecords, today: LocalDate): To
         !finishedToday(records, SessionKind.Learn, today)) return null
     val done = secondsLeft == 0 || available == 0
     val roundSize = if (kind == TaskKind.Review) REVIEW_WORDS_PER_ROUND else NEW_WORDS_PER_ROUND
-    return TodayTask(kind, if (done) 0 else available.coerceAtMost(roundSize), done, secondsLeft = secondsLeft)
+    return TodayTask(kind, if (done && kind == TaskKind.Learn) 0 else available.coerceAtMost(roundSize), done, secondsLeft = secondsLeft)
 }
 
 fun dueWords(pack: Pack, records: LearningRecords, today: LocalDate): List<WordProgress> {

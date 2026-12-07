@@ -90,19 +90,29 @@ private fun AppRoot(viewModel: AppViewModel = viewModel()) {
         // 묶음이나 기록을 읽는 동안은 바탕만 보인다(약 1초)
         loaded == null || currentRecords == null -> Box(Modifier.fillMaxSize().background(EnglishTheme.colors.surface))
         else -> when (val session = active) {
-            is WordRun -> WordSessionScreen(
-                session.state,
-                viewModel.speech,
-                WordSessionActions(
-                    onHint = viewModel::showHint,
-                    onOpenChoices = viewModel::openChoices,
-                    onAnswer = viewModel::answer,
-                    onSubmitMeaning = viewModel::submitMeaning,
-                    onNext = viewModel::nextWord,
-                    onFinish = viewModel::finishWords,
-                    onClose = viewModel::close,
-                ),
-            )
+            is WordRun -> {
+                val practice = if (session.state.finished) todayPlan(loaded.pack, currentRecords, today).practice else null
+                WordSessionScreen(
+                    session.state,
+                    viewModel.speech,
+                    WordSessionActions(
+                        onHint = viewModel::showHint,
+                        onOpenChoices = viewModel::openChoices,
+                        onAnswer = viewModel::answer,
+                        onSubmitMeaning = viewModel::submitMeaning,
+                        onNext = viewModel::nextWord,
+                        onFinish = viewModel::finishWords,
+                        practiceLabel = practice?.practiceLabel,
+                        onPractice = practice?.let { task ->
+                            {
+                                viewModel.finishWords()
+                                viewModel.start(task, loaded.pack)
+                            }
+                        },
+                        onClose = viewModel::close,
+                    ),
+                )
+            }
             is ReadRun -> ReadingScreen(
                 run = session.run,
                 short = session.short,

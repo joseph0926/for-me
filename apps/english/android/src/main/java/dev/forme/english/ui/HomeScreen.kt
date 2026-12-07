@@ -115,6 +115,9 @@ fun HomeScreen(plan: TodayPlan, onStart: (TodayTask) -> Unit, modifier: Modifier
             Streak(days = plan.streakDays, studiedToday = plan.studiedToday)
         }
         TaskSlabs(plan.tasks, onStart, Modifier.padding(top = 28.dp))
+        plan.practice?.let { task ->
+            SecondaryButton(task.practiceLabel, { onStart(task) }, Modifier.fillMaxWidth().padding(top = 12.dp))
+        }
     }
 }
 
@@ -294,7 +297,7 @@ private fun TaskSlab(task: TodayTask, tone: SlabTone, isLast: Boolean, onClick: 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(EnglishIcons.Check, contentDescription = null, tint = EnglishTheme.colors.right, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.size(8.dp))
-                Text("마쳤어요", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = EnglishTheme.colors.right))
+                Text(if (task.canStart) "10분 목표 완료  /  복습 계속하기" else "마쳤어요", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = EnglishTheme.colors.right))
             }
         } else {
             // r7의 검은 수량 알약. 판 색과 반대 색으로 칠해 어느 판에서도 읽힌다
@@ -310,7 +313,8 @@ private fun TaskSlab(task: TodayTask, tone: SlabTone, isLast: Boolean, onClick: 
 }
 
 private fun taskTitle(task: TodayTask) = when (task.kind) {
-    TaskKind.Review -> if (task.done) "단어" else "단어 복습"
+    TaskKind.Retry -> "오늘 막힌 단어 다시 연습"
+    TaskKind.Review -> "단어 복습"
     TaskKind.Short -> "짧은 글"
     TaskKind.Reading -> "오늘의 지문"
     TaskKind.Learn -> if (task.done) "단어" else "새 단어 익히기"
@@ -319,6 +323,7 @@ private fun taskTitle(task: TodayTask) = when (task.kind) {
 private fun remainingLabel(task: TodayTask): String {
     val minutesLeft = (task.secondsLeft + 59) / 60
     return when (task.kind) {
+        TaskKind.Retry -> "${task.remaining}개 다시 연습"
         TaskKind.Review, TaskKind.Learn -> "${task.remaining}개 연습  /  단어 ${minutesLeft}분 남음"
         TaskKind.Short -> "${if (task.reread) "다시 읽기" else "한 편 읽기"}  /  독해 ${minutesLeft}분 남음"
         TaskKind.Reading -> if (task.reread) "다시 읽기" else "${task.remaining}문제"

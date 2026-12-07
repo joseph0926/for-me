@@ -46,6 +46,7 @@ data class RecordSummary(
     val totalStudiedDays: Int,
     val month: YearMonth,
     val studiedThisMonth: Set<LocalDate>,
+    val recovery: List<RecoveryDay> = emptyList(),
 ) {
     val weekMinutes: Int get() = week.sumOf { it.minutes }
     val weekReviewed: Int get() = week.sumOf { it.reviewed }
@@ -75,6 +76,7 @@ fun recordSummary(records: LearningRecords, today: LocalDate): RecordSummary {
     )
     return RecordSummary(
         week = week,
+        recovery = week.map { recoveryDay(records, it.date) },
         recallWeek = recallPeriod(records, today),
         previousRecallWeek = recallPeriod(records, today.minusDays(7)),
         streakDays = streakDays(studiedDays, today),

@@ -1,5 +1,6 @@
 package dev.forme.english.data
 
+import dev.forme.english.study.reviewedWordsByDay
 import androidx.room.withTransaction
 import dev.forme.english.pack.Pack
 import dev.forme.english.study.StudyTime
@@ -25,7 +26,8 @@ import kotlinx.coroutines.flow.combine
 /** 저장할 때 쓰는 학습 종류 이름. 이름을 바꾸면 기존 기록을 읽지 못하므로 바꾸지 않는다. */
 val SessionKind.code: String
     get() = when (this) {
-        SessionKind.Review -> "review"
+        SessionKind.Retry -> "review_retry"
+    SessionKind.Review -> "review"
         SessionKind.Learn -> "learn"
         SessionKind.Reading -> "reading"
         SessionKind.Short -> "short"
@@ -41,7 +43,7 @@ private fun sessionRecords(rows: List<SessionRow>) = LearningRecords(
     },
     studyTime = rows.groupBy { LocalDate.ofEpochDay(it.epochDay) }.mapValues { (_, sessions) ->
         StudyTime(
-            wordSeconds = sessions.filter { it.kind == SessionKind.Learn.code || it.kind == SessionKind.Review.code }.sumOf { it.seconds },
+            wordSeconds = sessions.filter { it.kind == SessionKind.Learn.code || it.kind == SessionKind.Review.code || it.kind == SessionKind.Retry.code }.sumOf { it.seconds },
             readingSeconds = sessions.filter { it.kind == SessionKind.Short.code || it.kind == SessionKind.Reading.code }.sumOf { it.seconds },
         )
     },
@@ -78,8 +80,10 @@ class LearningStore(private val database: LearningDatabase) {
         )
     }
 
-    val records: Flow<LearningRecords> = combine(activity, dao.nextDayChecks()) { records, checks ->
-        records.copy(recallByDay = checks.associate {
+    val records: Flow<LearningRecords> = combine(
+        activity, dao.nextDayChecks(), dao.reviewAttempts(LocalDate.now().minusDays(8).toEpochDay()),
+    ) { records, checks, attempts ->
+        records.copy(reviewWords = reviewedWordsByDay(attempts), recallByDay = checks.associate {
             LocalDate.ofEpochDay(it.epochDay) to RecallCounts(it.recalled, it.attempted - it.unrated, it.unrated)
         })
     }
@@ -110,6 +114,9 @@ class LearningStore(private val database: LearningDatabase) {
             if (unknown && scheduled) advanceSchedule(item.word.id, Grade.Fail, today)
             id
         }
+
+    suspend fun repeatedMeaningError(wordId: String, answerId: Long, response: String) =
+        response.isNotBlank() && dao.repeatedMeaningError(wordId, answerId, response.trim())
 
     suspend fun startSession(kind: SessionKind, nowMillis: Long, today: LocalDate, passageId: String? = null): Long =
         dao.insertSession(SessionRow(kind = kind.code, startedAtMillis = nowMillis, epochDay = today.toEpochDay(), passageId = passageId))

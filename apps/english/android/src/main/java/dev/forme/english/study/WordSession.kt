@@ -16,7 +16,7 @@ internal const val FIRST_REVIEW_SENTENCE = 2
 /** 새 단어가 이보다 적으면 이미 익힌 단어로 같은 단어 사이를 채운다(같은 단어 사이에 다른 문제를 QUIZ_GAP개 이상 두려고). */
 private const val MIN_ROUND_SIZE = 3
 
-enum class SessionMode { Review, Learn }
+enum class SessionMode { Review, Learn, Retry }
 
 enum class ItemKind { Explain, Quiz }
 
@@ -121,7 +121,11 @@ data class SessionItem(
         sentenceIndex = (sentenceIndex + 1) % (if (mode == SessionMode.Learn) FIRST_REVIEW_SENTENCE else word.sentences.size),
         counted = false,
         retries = retries + 1,
-        format = if (format == QuizFormat.Meaning && retries == 0) QuizFormat.Choice else QuizFormat.Meaning,
+        format = when {
+            format == QuizFormat.Spell -> QuizFormat.Spell
+            format == QuizFormat.Meaning && retries == 0 -> QuizFormat.Choice
+            else -> QuizFormat.Meaning
+        },
     )
 }
 
@@ -145,13 +149,14 @@ data class WordSession(
     val results: Map<String, List<Grade>> = emptyMap(),
     val finished: Boolean = false,
     val saveFailed: Boolean = false,
+    val repeatedError: Boolean = false,
     val spacingWords: List<Word> = emptyList(),
 ) {
     val item: SessionItem get() = queue[position]
 
     val correct: Boolean get() = picked?.let(item::isCorrect) ?: false
 
-    val inRetry: Boolean get() = mode == SessionMode.Review && position >= baseCount
+    val inRetry: Boolean get() = mode != SessionMode.Learn && position >= baseCount
 
     val progressTotal: Int get() = if (mode == SessionMode.Learn) queue.size else baseCount
 
@@ -216,7 +221,7 @@ data class WordSession(
             mode == SessionMode.Learn -> if (!right && item.format == QuizFormat.Meaning && item.counted && item.retries == 0) {
                 addLearningRetry()
             } else queue
-            needsRetry && item.retries < MAX_RETRIES -> queue + item.retry(mode)
+            mode == SessionMode.Review && needsRetry && item.retries < MAX_RETRIES -> queue + item.retry(mode)
             else -> queue
         }
         val answered = copy(queue = queue, phase = Phase.Answered, picked = response)
@@ -228,10 +233,26 @@ data class WordSession(
             Answered(item.word.id, grade, scheduled = mode == SessionMode.Review, format = item.format)
     }
 
+    /** 같은 오답을 다시 썼다면 설명 뒤에 다른 단어를 거쳐 새 예문에서 한 번 확인한다. */
+    fun revisitRepeatedError(): WordSession {
+        val explained = copy(repeatedError = true)
+        if (item.retries >= MAX_RETRIES) return explained
+        val rest = queue.drop(position + 1).filterNot {
+            it.word.id == item.word.id && it.retries > 0 && (it.format.asksForMeaning || it.format == QuizFormat.Choice)
+        }
+        val sinceLast = rest.takeLastWhile { it.word.id != item.word.id }
+        val fillers = spacingWords.filter { w -> w.id != item.word.id && sinceLast.none { it.word.id == w.id } }
+            .take((QUIZ_GAP - sinceLast.size).coerceAtLeast(0))
+            .map { SessionItem(ItemKind.Quiz, it, 0, counted = false, retries = MAX_RETRIES, format = QuizFormat.Choice) }
+        val check = item.copy(sentenceIndex = (item.sentenceIndex + 1) % item.word.sentences.size,
+            counted = mode == SessionMode.Retry, retries = MAX_RETRIES)
+        return explained.copy(queue = queue.take(position + 1) + rest + fillers + check)
+    }
+
     fun next(): WordSession = when {
         item.kind == ItemKind.Quiz && phase != Phase.Answered -> this
         position + 1 >= queue.size -> copy(finished = true)
-        else -> copy(position = position + 1, phase = Phase.Recall, hintShown = false, picked = null, meaningAttempt = null, meaningAnswerId = null)
+        else -> copy(position = position + 1, phase = Phase.Recall, hintShown = false, picked = null, meaningAttempt = null, meaningAnswerId = null, repeatedError = false)
     }
 
     /** 뜻을 짧게 다시 확인하고, 다른 단어 문제 두 개를 지난 뒤 한 번만 혼자 다시 답한다. */
@@ -261,6 +282,15 @@ data class WordSession(
     val firstTryRight: Int get() = words.count { word -> results[word.id]?.firstOrNull()?.let { it != Grade.Fail } ?: false }
 
     companion object {
+        fun retry(targets: List<Pair<Word, ReviewedWord>>, fillers: List<Word> = emptyList()): WordSession {
+            val queue = targets.map { (word, result) ->
+                val format = result.practiceFormat
+                SessionItem(ItemKind.Quiz, word, result.nextSentence(format, word.sentences.size),
+                    counted = true, retries = 0, format = format)
+            }
+            return WordSession(SessionMode.Retry, targets.map { it.first }, emptyMap(), queue.size, queue, spacingWords = fillers)
+        }
+
         fun review(words: List<Word>, stages: Map<String, Int>, random: Random, fillers: List<Word> = emptyList()): WordSession {
             val ordered = words.shuffled(random)
             val checks = ordered.map { word ->
@@ -276,7 +306,7 @@ data class WordSession(
                     counted = false, format = practiceFormat(first.word))
             }
             val queue = checks + between + practice
-            return WordSession(SessionMode.Review, words, stages, queue.size, queue)
+            return WordSession(SessionMode.Review, words, stages, queue.size, queue, spacingWords = fillers)
         }
 
         fun learn(words: List<Word>, fillers: List<Word>, random: Random): WordSession {

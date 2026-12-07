@@ -115,6 +115,16 @@ fun RecordScreen(summary: RecordSummary, today: LocalDate, modifier: Modifier = 
         Text("처음 연습한 다음 날, 새 예문에서 쓴 첫 답을 직접 채점한 결과예요.",
             modifier = Modifier.padding(top = 8.dp), style = TextStyle(fontSize = 14.sp, color = colors.muted))
 
+        SectionHeader("전날 틀린 단어", buildAnnotatedString { append("다음 날 첫 답과 단어 학습 시간") })
+        val days = summary.recovery.filter { it.missed > 0 }
+        if (days.isEmpty()) Text("전날 첫 복습에서 틀린 단어가 생기면 여기에 표시해요.")
+        days.forEach { day ->
+            Text("${day.date.monthValue}월 ${day.date.dayOfMonth}일   전날 오답 ${day.missed}개 중 ${day.checked}개 채점, ${day.recalled}개 맞힘",
+                modifier = Modifier.padding(top = 8.dp))
+            Text("이날 단어 학습 ${day.wordSeconds / 60}분 ${day.wordSeconds % 60}초",
+                style = TextStyle(fontSize = 14.sp, color = colors.muted))
+        }
+
         SectionHeader("하루 공부한 시간", buildAnnotatedString {
             append("목표 ${GOAL_MINUTES}분을 채운 날 ")
             withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = colors.ink, fontFeatureSettings = TABULAR_NUMBERS)) { append(summary.goalDays.toString()) }

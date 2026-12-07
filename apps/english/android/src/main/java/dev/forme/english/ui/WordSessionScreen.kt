@@ -69,6 +69,8 @@ class WordSessionActions(
     val onSubmitMeaning: (String) -> Unit,
     val onNext: () -> Unit,
     val onFinish: () -> Unit,
+    val practiceLabel: String?,
+    val onPractice: (() -> Unit)?,
     val onClose: () -> Unit,
 )
 
@@ -76,7 +78,7 @@ class WordSessionActions(
 fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSessionActions) {
     if (session.finished) {
         BackHandler(onBack = actions.onFinish)
-        SessionSummary(session, actions.onFinish)
+        SessionSummary(session, actions)
         return
     }
     val colors = EnglishTheme.colors
@@ -107,7 +109,7 @@ fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSession
         onDismiss = { confirmingClose = false },
         sheet = {
             CloseConfirmSheet(
-                title = if (session.mode == SessionMode.Review) "복습을 그만할까요?" else "새 단어 익히기를 그만할까요?",
+                title = if (session.mode != SessionMode.Learn) "복습을 그만할까요?" else "새 단어 익히기를 그만할까요?",
                 detail = closeDetail(session),
                 onStay = { confirmingClose = false },
                 onLeave = actions.onClose,
@@ -292,12 +294,27 @@ private fun BandDetail(session: WordSession) {
         if (!correct) item.word.note?.let { NoteBox(it) }
         return
     }
+    if (session.repeatedError) {
+        val response = session.meaningAttempt.orEmpty().trim()
+        val detail = if (item.word.id == "explicit" && response in setOf("엄격한", "엄격하다")) {
+            "an explicit rule은 내용을 분명히 밝힌 규칙이고, a strict rule은 엄격한 규칙이에요."
+        } else {
+            val example = item.hintSentence
+            "지난번에도 ‘${response}’로 답했어요. ${item.word.word}은 ‘${item.word.meaning}’이라는 뜻이에요. " +
+                (item.word.note ?: "${example.en.replace("[[", "").replace("]]", "")} — ${example.ko}")
+        }
+        NoteBox(detail)
+    }
+    if (session.mode == SessionMode.Retry) {
+        BandText("첫 복습에서 정한 다음 날짜는 그대로예요.", muted = true)
+        return
+    }
     if (!item.counted) {
         val again = !correct && item.retries < MAX_RETRIES
         BandText(if (again) RETRY_NOTICE else "첫 답으로 정한 복습 날짜를 유지해요", muted = true)
         return
     }
-    if (!correct) item.word.note?.let { NoteBox(it) }
+    if (!correct && !session.repeatedError) item.word.note?.let { NoteBox(it) }
     if (!correct) BandText(RETRY_NOTICE, muted = true)
     if (correct && session.hintShown) BandText(HINTED_NOTICE, muted = true)
 }
@@ -322,9 +339,9 @@ fun CloseConfirmSheet(title: String, detail: String, onStay: () -> Unit, onLeave
 }
 
 @Composable
-private fun SessionSummary(session: WordSession, onDone: () -> Unit) {
+private fun SessionSummary(session: WordSession, actions: WordSessionActions) {
     val colors = EnglishTheme.colors
-    val review = session.mode == SessionMode.Review
+    val review = session.mode != SessionMode.Learn
     Column(
         Modifier
             .fillMaxSize()
@@ -335,7 +352,9 @@ private fun SessionSummary(session: WordSession, onDone: () -> Unit) {
     ) {
         Text(if (review) "복습을 마쳤어요" else "오늘의 단어 연습 결과", style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em))
         Text(
-            if (review) {
+            if (session.mode == SessionMode.Retry) {
+                buildAnnotatedString { append("힌트 없이 맞힌 단어 ${session.recalledWordIds.size}개 / ${session.words.size}개") }
+            } else if (review) {
                 buildAnnotatedString {
                     append("처음 답에서 ")
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = colors.ink, fontFeatureSettings = TABULAR_NUMBERS)) {
@@ -362,7 +381,7 @@ private fun SessionSummary(session: WordSession, onDone: () -> Unit) {
             HorizontalDivider(color = colors.line)
             session.words.forEach { word ->
                 val first = session.results[word.id]?.firstOrNull()
-                val label = if (review) session.reviewOutcome(word.id) else if (word.id in session.recalledWordIds) "혼자 떠올림" else "다시 볼 단어"
+                val label = if (session.mode == SessionMode.Review) session.reviewOutcome(word.id) else if (word.id in session.recalledWordIds) "혼자 떠올림" else "다시 볼 단어"
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(word.word, modifier = Modifier.weight(1f), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold))
                     Text(
@@ -378,6 +397,9 @@ private fun SessionSummary(session: WordSession, onDone: () -> Unit) {
                 HorizontalDivider(color = colors.line)
             }
         }
-        PrimaryButton("확인", onDone, Modifier.fillMaxWidth().padding(top = 16.dp))
+        if (review && actions.onPractice != null && actions.practiceLabel != null) {
+            SecondaryButton(actions.practiceLabel, actions.onPractice, Modifier.fillMaxWidth().padding(top = 12.dp))
+        }
+        PrimaryButton("확인", actions.onFinish, Modifier.fillMaxWidth().padding(top = 16.dp))
     }
 }
