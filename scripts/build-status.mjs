@@ -8,12 +8,17 @@ import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// 오늘의레퍼런스 캡처 폴더의 위치는 그 저장소(2026-12-03 for-me에서 비공개 저장소로 이전)가 정한다.
+// 저장소가 없는 머신에서는 null이고, 그때는 그 제품을 점검하지 않으므로 쓰이지 않는다.
+const todayRefCapturesDir = await import(new URL("../../today-ref/scripts/captures.ts", import.meta.url).href)
+  .then((module) => module.capturesDir, () => null);
+
 // 빌드나 설치가 만드는 폴더는 소스의 수정 시각을 셀 때 뺀다.
 const generatedDirs = new Set(["node_modules", "dist", "target", "build", ".gradle", ".kotlin", ".git"]);
 
 // 대조 대상. 새 제품이나 산출물 경로가 생기면 여기에 더한다.
 // builds의 kind: apk(output-metadata.json의 versionName), exe(실행 파일의 제품 버전), nsis(설치 파일 이름의 버전), dist(버전 없이 수정 시각만).
-// os가 있는 항목은 그 운영체제에서만 점검한다.
+// os가 있는 항목은 그 운영체제에서만 점검한다. dir이 ../로 시작하면 이 저장소 옆의 다른 저장소이고, 없는 머신에서는 점검하지 않는다.
 // installs의 kind: android(adb로 기기마다), exe(Windows 실행 파일), app(macOS 앱 번들. path의 ~는 홈 폴더).
 // installs의 tauriBundleType: Tauri 설치 파일로 설치하는 제품에 둔다. 설치 파일이 실행 파일에 써 넣는 설치 형식이다(NSIS는 NSS).
 // app의 bundleId는 앱 검색에서 같은 앱의 다른 사본을 찾는 데 쓴다. sameAs는 설치에 쓰는 빌드 결과의 번들이다.
@@ -139,6 +144,13 @@ export const products = [
     pnpm: ["."],
   },
   {
+    id: "today-ref",
+    name: "오늘의레퍼런스",
+    dir: "../today-ref",
+    builds: todayRefBuilds,
+    pnpm: ["."],
+  },
+  {
     id: "journal",
     name: "사용과 개발 기록",
     dir: "apps/journal",
@@ -162,6 +174,27 @@ export const products = [
     ],
   },
 ];
+
+// 갤러리는 주제 파일을 빌드에 묶으므로 topic.ts와 topics/도 갤러리의 소스로 본다.
+function todayRefBuilds(productDir) {
+  const packageSources = ["src", "index.html", "package.json", "vite.config.ts"];
+  const builds = [
+    {
+      label: "갤러리",
+      kind: "dist",
+      path: "gallery/dist",
+      sources: [...packageSources.map((s) => `gallery/${s}`), "topic.ts", "topics", todayRefCapturesDir(productDir)],
+    },
+    { label: "템플릿", kind: "dist", path: "template/dist", sources: [...packageSources, "public"].map((s) => `template/${s}`) },
+  ];
+  const worksDir = join(productDir, "works");
+  const works = existsSync(worksDir) ? readdirSync(worksDir, { withFileTypes: true }).filter((e) => e.isDirectory()) : [];
+  for (const work of works) {
+    const base = `works/${work.name}`;
+    builds.push({ label: `완성작 ${work.name}`, kind: "dist", path: `${base}/dist`, sources: [...packageSources, "public"].map((s) => `${base}/${s}`) });
+  }
+  return builds;
+}
 
 // 저장소의 고정 입력은 링크를 따라가서 다른 파일의 내용을 읽지 않는다.
 function readProjectText(path) {
@@ -437,6 +470,10 @@ export function checkPnpmInstall(productDir, folder) {
 export function checkProduct(root, product, probes, platform = process.platform) {
   const productDir = join(realpathSync(root), product.dir);
   const result = { id: product.id, name: product.name, dir: product.dir, version: null, checks: [], note: product.note ?? null };
+  if (product.dir.startsWith("../") && !existsSync(productDir)) {
+    result.note = "이 머신에 저장소가 없어 점검하지 않습니다";
+    return result;
+  }
   if (product.version) result.version = readSourceVersion(productDir, product.version);
   if (product.os && product.os !== platform) {
     result.note = `${osName(product.os)} 전용이라 이 머신에서 점검하지 않습니다`;
