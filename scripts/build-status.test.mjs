@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -274,4 +274,36 @@ test("macOS 전용 설치본은 Windows에서 점검하지 않는다", () => {
   file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
   const product = macLike({ os: "darwin" });
   assert.deepEqual(checkProduct(root, product, macProbes(), "win32").checks, []);
+});
+
+const todayRef = products.find((p) => p.id === "today-ref");
+const todayRefCaptures = new URL("../../today-ref/scripts/captures.ts", import.meta.url);
+
+test("옆 저장소의 갤러리 캡처와 완성작 사진 변경 및 빈 템플릿 빌드를 구분한다", { skip: !existsSync(todayRefCaptures) }, (t) => {
+  // root 옆에 today-ref 저장소를 두도록 한 단계 안쪽을 for-me로 쓴다.
+  file("today-ref/gallery/dist/index.html", "gallery", 10);
+  file("today-ref/works/demo/dist/index.html", "demo", 10);
+  file("today-ref/works/demo/public/photo.jpg", "photo", 20);
+  file("captures/topic/image.png", "capture", 20);
+  mkdirSync(join(root, "today-ref/template/dist"), { recursive: true });
+  mkdirSync(join(root, "for-me"));
+  const previous = process.env.TODAY_REF_CAPTURES;
+  process.env.TODAY_REF_CAPTURES = join(root, "captures");
+  t.after(() => {
+    if (previous === undefined) delete process.env.TODAY_REF_CAPTURES;
+    else process.env.TODAY_REF_CAPTURES = previous;
+  });
+  const [gallery, template, work] = checkProduct(join(root, "for-me"), todayRef, noDevices).checks;
+  assert.equal(gallery.state, "old");
+  assert.match(gallery.detail, /topic\/image\.png/);
+  assert.equal(template.state, "missing");
+  assert.equal(work.state, "old");
+  assert.match(work.detail, /public\/photo\.jpg/);
+});
+
+test("옆 저장소가 없는 머신에서는 점검하지 않고 이유를 남긴다", () => {
+  mkdirSync(join(root, "for-me"));
+  const result = checkProduct(join(root, "for-me"), todayRef, noDevices);
+  assert.deepEqual(result.checks, []);
+  assert.match(result.note, /저장소가 없어/);
 });
