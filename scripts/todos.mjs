@@ -3,7 +3,7 @@
 // 읽기만 한다. 할 일의 상태는 Git으로 나뉘는 문서가 소유하고, 기록 도구(apps/journal/data, Git 제외)는 머신마다 따로라서
 // 한 머신에서 끝낸 일이 다른 머신 기록에는 열린 채 남는다. 규칙은 docs/development.md의 "할 일"이 소유한다.
 import { execFileSync } from "node:child_process";
-import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,6 +11,10 @@ const skippedDirs = new Set(["node_modules", "dist", "target", "build", ".gradle
 
 // 기록 도구의 할 일 요청 제목은 "할 일: <제목>"이고, 문서에는 "<제목>"만 쓴다.
 const journalTodoPrefix = "할 일: ";
+
+// 다른 저장소로 옮긴 앱의 할 일 문서. 기록 도구에서는 그 앱의 폴더를 비워 둔다. 경로는 이 저장소 기준이다.
+// 오늘의레퍼런스는 2026-12-03 비공개 저장소로 옮겼고 그 할 일은 그 저장소의 docs/scope.md가 소유한다.
+export const movedAppDocs = [{ appId: "today-ref", file: "../today-ref/docs/scope.md" }];
 
 // "- [ ] **제목.** 설명" 또는 "- [ ] 제목. 설명"에서 제목을 뽑는다.
 export function parseTodoLine(line) {
@@ -23,6 +27,15 @@ export function parseTodoLine(line) {
   return { done, title: raw.trim().replace(/[.。]$/, "") };
 }
 
+function readTodos(path, file, extra = {}) {
+  const todos = [];
+  readFileSync(path, "utf8").split(/\r?\n/).forEach((line, index) => {
+    const todo = parseTodoLine(line);
+    if (todo) todos.push({ ...todo, ...extra, file, line: index + 1 });
+  });
+  return todos;
+}
+
 export function collectDocTodos(root) {
   const todos = [];
   const visit = (dir) => {
@@ -31,10 +44,7 @@ export function collectDocTodos(root) {
         if (!skippedDirs.has(entry.name) && !entry.name.startsWith(".")) visit(join(dir, entry.name));
       } else if (entry.isFile() && !entry.name.startsWith(".env") && entry.name.endsWith(".md")) {
         const path = join(dir, entry.name);
-        readFileSync(path, "utf8").split(/\r?\n/).forEach((line, index) => {
-          const todo = parseTodoLine(line);
-          if (todo) todos.push({ ...todo, file: relative(root, path).replaceAll("\\", "/"), line: index + 1 });
-        });
+        todos.push(...readTodos(path, relative(root, path).replaceAll("\\", "/")));
       }
     }
   };
@@ -42,7 +52,22 @@ export function collectDocTodos(root) {
   return todos;
 }
 
-function requestTitle(record) {
+// 옮긴 앱의 할 일. 그 저장소가 없는 머신에서는 건너뛰고, apps에 읽은 앱만 남겨 대조 대상을 알린다.
+// 경로 중간에 링크가 있으면 다른 곳의 문서일 수 있어 읽지 않는다.
+export function collectMovedTodos(root, docs = movedAppDocs) {
+  const base = realpathSync(root);
+  const todos = [];
+  const apps = new Set();
+  for (const doc of docs) {
+    const path = resolve(base, doc.file);
+    if (!existsSync(path) || realpathSync(path) !== path || !lstatSync(path).isFile()) continue;
+    todos.push(...readTodos(path, doc.file, { appId: doc.appId }));
+    apps.add(doc.appId);
+  }
+  return { todos, apps };
+}
+
+export function requestTitle(record) {
   return record.title.startsWith(journalTodoPrefix) ? record.title.slice(journalTodoPrefix.length) : record.title;
 }
 
@@ -54,12 +79,13 @@ export function journalTodos(journal) {
     .map((r) => ({ id: r.id, appId: r.appId, stage: r.stage, title: requestTitle(r) }));
 }
 
-export function compare(docTodos, journal) {
+// movedApps는 collectMovedTodos가 문서를 읽은 앱이다. 그 앱의 할 일은 appId로 묶는다.
+export function compare(docTodos, journal, movedApps = new Set()) {
   const problems = [];
   const folders = journal.apps.filter((app) => app.folder).sort((a, b) => b.folder.length - a.folder.length);
-  const docsByApp = Map.groupBy(docTodos, (doc) => folders.find((app) => doc.file.startsWith(app.folder + "/"))?.id);
-  // 폴더를 비운 앱은 할 일 문서가 다른 저장소에 있다(2026-12-03 오늘의레퍼런스). 이 저장소에서는 대조할 문서가 없다.
-  const elsewhere = new Set(journal.apps.filter((app) => !app.folder).map((app) => app.id));
+  const docsByApp = Map.groupBy(docTodos, (doc) => doc.appId ?? folders.find((app) => doc.file.startsWith(app.folder + "/"))?.id);
+  // 폴더를 비운 앱 중 이 머신에서 문서를 읽지 못한 앱은 대조할 문서가 없다.
+  const elsewhere = new Set(journal.apps.filter((app) => !app.folder && !movedApps.has(app.id)).map((app) => app.id));
   for (const record of journalTodos(journal).filter((r) => !elsewhere.has(r.appId))) {
     const doc = docsByApp.get(record.appId)?.find((todo) => todo.title === record.title);
     if (!doc) problems.push({ kind: "doc-missing", record });
@@ -75,7 +101,7 @@ export function compare(docTodos, journal) {
   return problems;
 }
 
-function readJournal(root) {
+export function readJournal(root) {
   let current = realpathSync(root);
   for (const name of ["apps", "journal", "data", "journal.json"]) {
     current = join(current, name);
@@ -121,7 +147,8 @@ function main(args) {
     return 2;
   }
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  const docTodos = collectDocTodos(root);
+  const moved = collectMovedTodos(root);
+  const docTodos = [...collectDocTodos(root), ...moved.todos];
   const shown = args.includes("--all") ? docTodos : docTodos.filter((todo) => !todo.done);
   let journal = null;
   let journalError;
@@ -130,7 +157,7 @@ function main(args) {
   } catch {
     journalError = "이 머신의 기록을 읽지 못해 문서와 대조하지 못했습니다.";
   }
-  const problems = journal ? compare(docTodos, journal) : [];
+  const problems = journal ? compare(docTodos, journal, moved.apps) : [];
   if (args.includes("--json")) {
     console.log(JSON.stringify({ ...jsonReport(docTodos, shown, journal, problems), journalError }, null, 2));
     return journalError || problems.length > 0 ? 1 : 0;
