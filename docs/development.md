@@ -86,6 +86,7 @@ node scripts/build-status.mjs --json
 
 - 대조 대상과 경로는 스크립트 위쪽의 `products`가 정합니다. 제품, 산출물 경로나 설치 위치가 바뀌면 그 표를 함께 고칩니다.
 - 빌드 뒤 소스 변경은 파일 수정 시각으로 판정합니다. `git pull`이나 브랜치 이동처럼 내용 없이 수정 시각만 바뀐 경우에도 오래됨으로 나옵니다.
+- 오늘의레퍼런스는 이 저장소 옆의 비공개 저장소 `../today-ref`를 점검하고, 그 저장소가 없는 머신에서는 건너뜁니다. 빌드 폴더에 `index.html`이 있어야 산출물로 셉니다. 갤러리는 그 저장소의 `scripts/captures.ts`가 정한 캡처 폴더를, 템플릿과 완성작은 각자의 `public` 폴더를 빌드 입력에 포함합니다.
 - 의존성은 pnpm이 설치할 때 남기는 `node_modules/.pnpm/lock.yaml`과 `pnpm-lock.yaml`의 수정 시각을 비교합니다. pnpm은 한 번 설치할 때 두 파일을 순서 없이 쓰므로 `pnpm-lock.yaml`이 5초 안에서 늦은 것은 같은 설치로 봅니다. 두 파일은 내용이 원래 달라 내용으로는 비교하지 않습니다. Cargo와 Gradle 의존성은 빌드할 때 받으므로 따로 보지 않습니다.
 - Windows 설치본은 실행 파일의 제품 버전과 SHA-256을 릴리스 빌드와 비교합니다. Screen Note는 설치 프로그램의 기본 경로, screen-gif는 실행 파일을 복사해 둔 `%LOCALAPPDATA%\Programs\screen-gif`를 봅니다.
 - Tauri 설치 파일은 실행 파일 안의 설치 형식 표시 `__TAURI_BUNDLE_TYPE_VAR_UNK`의 끝 세 글자를 바꿔 담습니다(NSIS는 `NSS`). 그래서 Screen Note처럼 설치 파일로 설치하는 제품은 `products`의 `tauriBundleType`에 그 값을 두고, 빌드 결과의 표시를 같은 값으로 바꾼 뒤 비교합니다. 실행 파일을 그대로 복사하는 screen-gif는 파일 전체를 비교합니다.
@@ -101,6 +102,7 @@ node scripts/build-status.mjs --json
 - 할 일은 앱의 `scope.md`(또는 그 일을 다루는 문서)에 `- [ ] **제목.** 설명` 한 줄로 둡니다. 끝나면 `- [x]`로 바꾸고 같은 줄 아래에 날짜와 확인한 범위를 적습니다. 진행 상황도 그 줄 아래에 덧붙이고, 같은 일을 다른 절의 "남은 것" 목록에 따로 적지 않습니다.
 - 기록 도구에 같은 일을 요청으로 남길 때는 제목을 `할 일: <제목>`으로 씁니다. 사용자 결정을 기다리는 일은 `결정 대기: <제목>`을 기록 제목과 문서 제목에 똑같이 씁니다.
 - 일을 마치거나 다른 머신에서 끝냈다는 말을 들으면 문서 줄과 이 머신의 기록을 함께 고친 뒤 대조합니다.
+- Claude Code나 Codex가 문서의 할 일을 `- [x]`로 바꾸면 편집 직후 훅(`scripts/todo-close-check.mjs`)이 이 머신 기록에서 같은 앱, 같은 제목의 끝나지 않은 요청을 찾아 닫으라고 알립니다. 진행 중과 대기 요청도 알립니다. 2026-12-06 today-ref에서 문서만 닫고 기록 두 건을 열어 둔 일 뒤에 넣었습니다. 훅은 today-ref의 `.claude/settings.json`(Git으로 공유)과 이 저장소의 `.claude/settings.json`(Git 제외, 머신마다 등록)에 있고, 스크립트나 기록이 없는 머신에서는 아무것도 하지 않습니다. Codex는 파일 편집을 `apply_patch`로 보내고 패치 본문에서 지운 줄과 더한 줄을 비교합니다. Codex 훅은 개인 Mac의 `~/.codex/hooks.json`(matcher `^apply_patch$`, fnm 기본 node의 절대 경로)에 있고, 새 훅이라 Codex의 `/hooks`에서 trust해야 실행됩니다. 다른 머신은 그 머신의 Codex 훅 파일에 따로 등록합니다. 훅이 없거나 trust하지 않은 세션은 아래 대조와 거울이 뒤에서 잡습니다.
 
 ```sh
 node scripts/todos.mjs
@@ -118,7 +120,7 @@ node scripts/todos.mjs --json
 
 - 진행 중(`in_progress`)과 다른 대기 요청, QA 이슈의 상태는 대조하지 않습니다. QA 이슈는 각 앱의 `qa-issues.md`가 소유합니다.
 - 기록 도구 데이터가 없는 머신에서는 문서의 할 일만 보여 줍니다.
-- 기록 도구에서 폴더를 비운 앱은 할 일 문서가 다른 저장소에 있어 대조하지 않습니다. 오늘의레퍼런스는 2026-12-03 비공개 저장소 `~/dev/p/today-ref`로 옮겼고, 그 할 일은 그 저장소의 `docs/scope.md`가 소유합니다. 기록은 머신마다 따로라, 머신마다 기록 도구의 `app.update`로 `today-ref`의 `folder`를 빈 값으로 바꿉니다. 바꾸지 않은 머신에서는 열린 오늘의레퍼런스 요청이 "문서에 없음"으로 나옵니다.
+- 다른 저장소로 옮긴 앱은 스크립트 위쪽의 `movedAppDocs`가 정한 문서로 대조합니다. 오늘의레퍼런스는 2026-12-03 비공개 저장소 `~/dev/p/today-ref`로 옮겼고, 그 할 일은 그 저장소의 `docs/scope.md`가 소유합니다. 이 저장소 옆에 그 저장소가 있으면 `docs/scope.md`의 할 일을 목록에 `../today-ref/docs/scope.md`로 보이고 기록의 `today-ref` 요청과 대조합니다. 저장소가 없는 머신에서는 기록 도구에서 폴더를 비운 앱을 대조하지 않습니다. 기록은 머신마다 따로라, 머신마다 기록 도구의 `app.update`로 `today-ref`의 `folder`를 빈 값으로 바꿉니다. 저장소도 없고 폴더도 바꾸지 않은 머신에서는 열린 오늘의레퍼런스 요청이 "문서에 없음"으로 나옵니다.
 - 테스트는 `node --test scripts/*.test.mjs`입니다.
 
 ### Node와 pnpm 버전
