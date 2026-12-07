@@ -305,6 +305,7 @@ internal fun PlayerScreen(
                                     val controlsWereHidden = !controlsVisible
                                     touchControls()
                                     dragPreviewOnly = controlsWereHidden
+                                    playback.startDragSeek(startMs)
                                 }
                             },
                             onDragEnd = finish,
@@ -315,7 +316,7 @@ internal fun PlayerScreen(
                                 distancePx += amount
                                 val target = dragSeekTarget(startMs, distancePx, size.width.toFloat(), playback.state.durationMs)
                                 dragSeek = DragSeek(startMs, target)
-                                playback.previewSeek(target)
+                                playback.dragSeek(target)
                             }
                         }
                     }

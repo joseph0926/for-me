@@ -42,6 +42,12 @@ import org.videolan.libvlc.interfaces.IMedia
 import org.videolan.libvlc.util.VLCVideoLayout
 import java.io.IOException
 
+/**
+ * 재생 중 가로로 끈 손을 이 시간 안에 떼면 재생을 멈추지 않고 손을 뗄 때 한 번만 이동한다.
+ * 넘기면 일시정지하고 중간 장면을 보여 준다. 실제 휴대폰에서 재기 전의 임시값이며 근거는 docs/seek-player-strategies.md에 있다.
+ */
+private const val SHORT_DRAG_LIMIT_MS = 400L
+
 /** 영상을 고른 뒤 첫 장면이 보일 때까지의 단계. */
 enum class PlaybackStartup {
     OpeningFile,
@@ -108,6 +114,14 @@ class VlcPlayback(
     private val previewSeek = Runnable {
         previewScheduled = false
         applySeek()
+    }
+    /** 재생 중 시작한 가로 끌기가 아직 짧은 끌기일 때의 목표 위치. 중간 장면 미리보기로 넘어가면 null이다. */
+    private var heldDragTargetMs: Long? = null
+    private val startDragPreview = Runnable {
+        heldDragTargetMs?.let { target ->
+            heldDragTargetMs = null
+            previewSeek(target)
+        }
     }
     private var receiverRegistered = false
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -203,6 +217,7 @@ class VlcPlayback(
             handler.removeCallbacks(previewSeek)
             previewScheduled = false
             scrubbing = false
+            cancelDragHold()
             save()
             player?.pause()
             state = state.copy(playing = false)
@@ -265,11 +280,7 @@ class VlcPlayback(
             player?.pause()
             state = state.copy(playing = false)
         }
-        seekClock.reset()
-        progress.seek(positionMs)
-        subtitleSeekRevision++
-        seekIssuedFor = null
-        state = state.copy(positionMs = progress.positionMs)
+        selectPosition(positionMs)
         // 빠른 드래그는 최신 위치로 합치되, 손을 놓을 때는 마지막 위치를 바로 적용한다.
         if (!previewScheduled) {
             previewScheduled = true
@@ -277,14 +288,54 @@ class VlcPlayback(
         }
     }
 
+    /** 영상 위 가로 끌기를 시작한다. 재생 중이면 짧은 끌기로 보고 원래 영상을 계속 재생한다. */
+    fun startDragSeek(positionMs: Long) {
+        if (!wantsToPlay() || scrubbing || !state.seekable || closed || state.error != null) return
+        heldDragTargetMs = positionMs
+        handler.postDelayed(startDragPreview, SHORT_DRAG_LIMIT_MS)
+    }
+
+    /** 짧은 끌기 동안에는 목표만 바꾸고, 그 밖에는 중간 장면을 보여 준다. */
+    fun dragSeek(positionMs: Long) {
+        if (heldDragTargetMs != null) heldDragTargetMs = positionMs else previewSeek(positionMs)
+    }
+
     fun finishSeek() {
-        if (closed || !scrubbing) return
+        if (closed) return
+        heldDragTargetMs?.let { target ->
+            cancelDragHold()
+            seekOnce(target)
+            return
+        }
+        if (!scrubbing) return
         handler.removeCallbacks(previewSeek)
         previewScheduled = false
         applySeek()
         scrubbing = false
         save()
         playIfRequested()
+    }
+
+    private fun selectPosition(positionMs: Long) {
+        seekClock.reset()
+        progress.seek(positionMs)
+        subtitleSeekRevision++
+        seekIssuedFor = null
+        state = state.copy(positionMs = progress.positionMs)
+    }
+
+    /** 재생을 멈추지 않고 목표 위치로 한 번만 정확히 이동한다. */
+    private fun seekOnce(positionMs: Long) {
+        if (!state.seekable || state.error != null) return
+        selectPosition(positionMs)
+        applySeek()
+        save()
+        playIfRequested()
+    }
+
+    private fun cancelDragHold() {
+        handler.removeCallbacks(startDragPreview)
+        heldDragTargetMs = null
     }
 
     private fun applySeek() {
@@ -481,6 +532,7 @@ class VlcPlayback(
         subtitles.close()
         handler.removeCallbacks(previewSeek)
         previewScheduled = false
+        cancelDragHold()
         player?.let {
             it.setEventListener(null)
             it.stop()
