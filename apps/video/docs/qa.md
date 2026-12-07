@@ -10,6 +10,23 @@
 - 증거 폴더는 `apps/video/android/build/reports/qa/<시각>/`에 만듭니다. 예: `apps/video/android/build/reports/qa/20261114-173000/`.
 - 영상과 자막 원본을 변경하지 않습니다. 기존 재생 기록과 파일 접근 권한을 보존해야 하는 검사는 앱 삭제나 데이터 초기화 없이 진행합니다.
 
+## 2시간짜리 탐색 시험 영상 만들기
+
+별도 영상 없이 [생성 스크립트](../scripts/make-seek-sample.py)로 만든다. Python 3과 `ffmpeg`, `ffprobe`가 명령 경로에 있어야 한다. FFmpeg에는 `libx264`와 AAC 인코더가 필요하다. 출력용으로 3GB 이상의 빈 공간을 준비한다. 저장소 루트에서 아직 없는 출력 폴더 이름을 지정한다. 아래 예는 현재 위치의 `seek-qa` 폴더에 쓴다. 저장소 밖 경로도 지정할 수 있다.
+
+```sh
+python3 apps/video/scripts/make-seek-sample.py seek-qa
+ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of compact seek-qa/seek-probe-2h.mp4
+```
+
+Windows에서 Python 실행기가 `py`이면 첫 명령의 `python3`을 `py -3`으로 바꾼다. 생성기는 Python 표준 라이브러리만 사용한다.
+
+1. `segment.mp4`에 움직이는 시험 무늬 32초와 440Hz 소리를 만든다. 영상은 1280×720 H.264, 초당 30장, 기준 화면 간격 120장(4초)이다. 영상 목표 전송률은 2,150kb/s, 음성은 48kHz AAC 96kb/s이며 자막은 없다.
+2. 검은 띠 위 열한 칸은 왼쪽부터 1, 2, 4 순서로 값이 두 배가 된다. 흰 칸의 값을 더하면 현재 장면 번호다. 0부터 959까지 센 뒤 다음 32초 구간에서 다시 시작한다. 이동 전후 장면이 반복 구간을 넘으면 앱의 재생 시각도 함께 읽는다.
+3. FFmpeg가 짧은 파일의 압축된 영상과 음성을 반복 복사해 `seek-probe-2h.mp4`를 만든다. 이 파일을 시험 기기에서 연다. 위 확인 명령에서 영상 `h264`, `1280×720`, `30/1`, 음성 `aac`, 길이 약 7,200초, 크기 약 2.07GB가 나와야 한다.
+
+2026-12-07 macOS의 FFmpeg 9.0.1에서 다시 만든 파일은 7,200.083초, 2,066,720,526바이트였고 짧은 파일에서 장면 번호 960개가 순서대로 복원됐다. 처음 측정한 파일은 2,067,126,328바이트였다. 변경 전후 속도를 비교할 때는 한 번 생성한 파일을 양쪽에 복사해 같은 파일로 잰다. [첫 측정 기록](verification.md#2026-12-07-긴-영상에서-화면을-끈-뒤-재생이-이어지기까지-081)
+
 ## 조작 방법
 
 Android QA는 ADB를 기본으로 사용합니다. ADB는 개발 머신에서 가상 기기나 Android 기기에 명령을 보내는 도구입니다. Android Studio는 빌드, 기기 실행과 화면 확인에 사용합니다.
