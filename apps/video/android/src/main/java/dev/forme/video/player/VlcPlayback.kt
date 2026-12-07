@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
@@ -296,6 +297,12 @@ class VlcPlayback(
         val media = Media(checkNotNull(lib), checkNotNull(descriptor).fileDescriptor)
         try {
             media.setHWDecoderEnabled(true, false)
+            // 시스템 파일 선택기가 연 기본 저장소 영상은 위치 이동 후 미리 읽는 분량을 줄인다.
+            if (accessUri.authority == "com.android.externalstorage.documents" &&
+                DocumentsContract.isDocumentUri(context, accessUri) &&
+                DocumentsContract.getDocumentId(accessUri).startsWith("primary:")) {
+                media.addOption(":file-caching=100")
+            }
             // MKV의 내장 자막 형식은 전용 demux가 읽는다. MP4의 탐색에는 avformat을 유지한다.
             media.addOption(":demux=mkv,avformat,any")
             media.addOption(":start-time=${progress.positionMs / 1000.0}")
