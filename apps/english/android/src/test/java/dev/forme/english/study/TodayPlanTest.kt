@@ -124,10 +124,11 @@ class TodayPlanTest {
     }
 
     @Test
-    fun `복습이 많이 밀려도 한 묶음씩 풀고 10분을 넘기면 남은 복습은 다음 날로 이어진다`() {
+    fun `복습은 10분 목표를 채워도 계속 시작할 수 있다`() {
         val due = pack.words.map { WordProgress(it.id, 1, yesterday, yesterday) }
         val records = LearningRecords(words = due, studyTime = mapOf(today to StudyTime(620)))
         assertTrue(plan(records).task(TaskKind.Review)!!.done)
+        assertTrue(plan(records).task(TaskKind.Review)!!.canStart)
         val tomorrow = todayPlan(pack, records, today.plusDays(1)).task(TaskKind.Review)!!
         assertEquals(5, tomorrow.remaining)
         assertEquals(600, tomorrow.secondsLeft)
