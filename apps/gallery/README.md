@@ -12,7 +12,7 @@ Stillfold는 Android와 Mac에서 사진과 동영상을 보는 개인 갤러리
 
 ## 현재 상태
 
-Android 0.5.1에서는 앨범의 사진을 닫으면 보던 칸으로 돌아갑니다. 사용자는 12월 1일 실제 휴대폰 확인을 마쳤다고 알렸습니다. 기기, 설치 빌드와 항목별 결과는 기록되지 않았습니다. [앨범 복귀 검증](docs/verification.md#2026-11-30-android-051-앨범-사진에서-뒤로-가기), [휴대폰 확인 기록](docs/scope.md#할-일)
+Android 0.5.1에서는 앨범의 사진을 닫으면 보던 칸으로 돌아갑니다. 사용자는 12월 1일 실제 휴대폰 확인을 마쳤다고 알렸습니다. 기기, 설치 빌드와 항목별 결과는 기록되지 않았습니다. [앨범 복귀 검증](docs/verification.md#2026-11-30-android-051-앨범-사진에서-뒤로-가기), [휴대폰 확인 기록](docs/scope.md#할-일) Android 0.5.2는 기능 변경 없이 빌드 도구를 영어 앱과 같은 최신 안정판으로 옮긴 버전입니다([검증 기록](docs/verification.md#2026-12-08-android-052-빌드-도구-최신-안정판으로-옮긴-뒤-확인)).
 
 0.4.1에서 사진 표지, 동영상 재생과 재시도, 앱 앨범의 사진 번호 복구, 보던 화면 복원 문제를 고쳤습니다. [QA 이슈](docs/qa-issues.md)에 최초 실패와 수정 후 결과가 있습니다.
 
@@ -26,7 +26,7 @@ Android 0.5.1에서는 앨범의 사진을 닫으면 보던 칸으로 돌아갑�
 
 - [범위](docs/scope.md): 목표, 첫 버전에 넣는 기능과 뺀 기능, 할 일
 - [기술 조사](docs/research.md): 개발 스택 결정과 착수 전 최소 실험, 사진과 영상 읽기 권한(부분 허용 포함), Google Play 사진 권한 정책, MediaStore 휴지통 요청, 썸네일 성능, 참고할 오픈소스 갤러리
-- [검증 기록](docs/verification.md): 미디어 관리 권한 가상 기기 실험(Android 14, 17), 빌드 구성 확인, 0.1.0 보관함부터 0.5.1의 앨범 목록 위치 복원까지
+- [검증 기록](docs/verification.md): 미디어 관리 권한 가상 기기 실험(Android 14, 17), 빌드 구성 확인, 0.1.0 보관함부터 0.5.1의 앨범 목록 위치 복원, 0.5.2의 빌드 도구 전환과 전후 수치까지
 - [Mac 버전 기술 조사](docs/mac-research.md): 사진 출처(사진 앱 보관함, 폴더, 휴대폰), 스택, 서명과 권한 보존, 구현 전 최소 실험
 - [Mac 검증 기록](docs/mac-verification.md): 폴더 권한과 원본 보존, Finder에서 열기, 두 장 비교, 편집기 연결과 시작 시간 측정
 - [Mac 버전 화면](docs/mac-ui.md): 완성작 "갤러리 앱(PC)"에서 옮길 부분과 사용자 결정
@@ -38,13 +38,13 @@ Windows 앱(0.1.1, Tauri 2, 앱 식별자 `local.gallery.desktop`)은 `windows` 
 
 ## 개발 환경
 
-[장면](../video/README.md#개발-환경)과 같습니다. JDK 17, Android SDK Platform 36, Build-Tools 36.0.0, 이 폴더의 `gradlew`(Gradle 8.14.3)를 씁니다. 이 폴더(`apps/gallery`)가 Gradle 빌드의 기준 폴더이고, SDK 위치는 `ANDROID_HOME` 또는 Git에서 제외한 `apps/gallery/local.properties`의 `sdk.dir`로 지정합니다.
+[영어 앱](../english/README.md)과 같습니다. JDK 17, Android SDK Platform 37.1, Build-Tools 36.0.0, 이 폴더의 `gradlew`(Gradle 9.6.1)를 씁니다. AGP 9.5.1은 Kotlin을 내장해 `org.jetbrains.kotlin.android` 플러그인을 쓰지 않고, Compose 플러그인의 Kotlin 2.4.21로 Kotlin Gradle 플러그인 버전이 맞춰집니다. KSP는 2.3.14입니다. 이 폴더(`apps/gallery`)가 Gradle 빌드의 기준 폴더이고, SDK 위치는 `ANDROID_HOME` 또는 Git에서 제외한 `apps/gallery/local.properties`의 `sdk.dir`로 지정합니다.
 
 - `android/build.gradle.kts`에서 `buildToolsVersion`을 지우지 않습니다. 정하지 않으면 Android Gradle 플러그인이 SDK에 다른 Build-Tools를 자동으로 설치합니다.
 
 ## Android
 
-최소 Android 버전은 14(API 34)이고 빌드와 대상 SDK는 36입니다. Gradle 모듈은 `:android`입니다.
+최소 Android 버전은 14(API 34), 대상 SDK는 36, 컴파일 SDK는 37.1입니다(Compose 1.13 요구). Gradle 모듈은 `:android`입니다.
 
 ### 자동 검사
 
@@ -68,7 +68,7 @@ SUIT 가변 서체(`res/font/suit.ttf`, npm `@sun-typeface/suit` 2.0.5, SIL Open
 
 ### 버전
 
-장면과 같은 [시맨틱 버전 규칙](../video/README.md#버전)을 씁니다. 버전은 `android/build.gradle.kts`의 `appVersion` 한 곳에서만 바꿉니다. 빌드 구성만 있는 0.0.1부터 시작했고, 보관함을 넣은 0.1.0이 첫 기능 버전, 사진 보기를 넣은 0.2.0, 화면을 다시 만든 0.3.0, 단추 줄과 고르기, 앨범, 검색을 넣은 0.4.0을 거쳐 0.4.1에서 재생과 복원을 고쳤고, 0.5.0에서 Stillfold 이름과 아이콘을 적용했습니다. 0.5.1은 앨범에서 사진을 닫을 때 목록 위치를 복원합니다.
+장면과 같은 [시맨틱 버전 규칙](../video/README.md#버전)을 씁니다. 버전은 `android/build.gradle.kts`의 `appVersion` 한 곳에서만 바꿉니다. 빌드 구성만 있는 0.0.1부터 시작했고, 보관함을 넣은 0.1.0이 첫 기능 버전, 사진 보기를 넣은 0.2.0, 화면을 다시 만든 0.3.0, 단추 줄과 고르기, 앨범, 검색을 넣은 0.4.0을 거쳐 0.4.1에서 재생과 복원을 고쳤고, 0.5.0에서 Stillfold 이름과 아이콘을 적용했습니다. 0.5.1은 앨범에서 사진을 닫을 때 목록 위치를 복원합니다. 0.5.2는 빌드 도구만 옮겼습니다.
 
 ## 데스크톱(Mac)
 
