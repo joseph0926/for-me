@@ -1,5 +1,7 @@
 package dev.forme.english.pack
 
+import dev.forme.english.study.LearningRecords
+import dev.forme.english.study.newWordQueue
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -24,6 +26,18 @@ class PackContentTest {
     fun `묶음이 형식 규칙을 지킨다`() {
         val problems = checkPack(pack)
         assertEquals("문제 ${problems.size}건:\n" + problems.joinToString("\n"), emptyList<String>(), problems)
+    }
+
+    @Test
+    fun `단수 안내에서 저장한 낱말을 원형으로 한 번씩 기본 목록보다 먼저 익힌다`() {
+        val glossary = pack.shorts.single { it.id == "short04-water-shutoff" }.glossary
+        val saved = listOf("water", "workers", "washing", "water").map { glossary.getValue(it).word }
+        assertEquals(listOf("water", "worker", "wash", "water"), saved)
+        assertEquals(null, glossary.getValue("of").word)
+        assertEquals(null, glossary.getValue("riverside").word)
+        val queue = newWordQueue(pack, LearningRecords(wordbook = saved.filterNotNull()))
+        assertEquals(listOf("water", "worker", "wash"), queue.take(3))
+        assertEquals(1, queue.count { it == "water" })
     }
 
     @Test
