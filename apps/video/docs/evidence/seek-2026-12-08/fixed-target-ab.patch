@@ -1,0 +1,89 @@
+--- a/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
++++ b/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
+@@ -110,6 +110,8 @@
+     private var ended = false
+     private var lastSaveAtMs = 0L
+     private var seekIssuedFor: Long? = null
++    private var benchmarkStep = 0
++    private var benchmarkFast = false
+     private var scrubbing = false
+     private var previewScheduled = false
+     private val handler = Handler(Looper.getMainLooper())
+@@ -312,7 +314,13 @@
+         if (closed) return
+         heldDragTargetMs?.let { target ->
+             cancelDragHold()
+-            seekOnce(target)
++            val step = benchmarkStep++
++            val reset = step % 2 == 0
++            val round = step / 2
++            benchmarkFast = !reset && round % 4 in 1..2
++            val benchmarkTarget = if (reset) 482_000L else 514_924L
++            android.util.Log.i("SceneSeekAB", "step=$step reset=$reset fast=$benchmarkFast target=$benchmarkTarget from=${state.positionMs}")
++            seekOnce(benchmarkTarget)
+             return
+         }
+         if (!scrubbing) return
+@@ -439,7 +447,7 @@
+         val active = player ?: return
+         if (active.isSeekable && seekIssuedFor != target) {
+             val requestMs = SystemClock.uptimeMillis()
+-            val result = active.setTime(target)
++            val result = active.setTime(target, benchmarkFast)
+             val returnMs = SystemClock.uptimeMillis()
+             if (result >= 0) seekIssuedFor = target
+             android.util.Log.i("SceneSeekTiming",
+@@ -527,9 +535,7 @@
+     }
+ 
+     private fun save() {
+-        val snapshot = progress.snapshot() ?: return
+-        repository.save(PlaybackRecord(uri.toString(), state.title, snapshot.positionMs,
+-            snapshot.durationMs, System.currentTimeMillis()))
++        // 시험 위치를 사용자의 이어보기 기록에 저장하지 않는다.
+     }
+ 
+     private fun fail(message: Int) {
+--- a/android/src/main/java/dev/forme/video/player/SeekOutputProbe.kt
++++ b/android/src/main/java/dev/forme/video/player/SeekOutputProbe.kt
+@@ -25,6 +25,23 @@
+     private var layout: VLCVideoLayout? = null
+     private var deadlineMs = 0L
+     private var trial = 0L
++    private var signature = ""
++    private fun luma(pixel: Int): Int =
++        77 * ((pixel ushr 16) and 255) + 150 * ((pixel ushr 8) and 255) + 29 * (pixel and 255)
++
++    private fun fingerprint(pixels: IntArray): String = buildString {
++        // 인접한 점들의 명암 순서만 남겨 원본 장면 번호와 대조한다.
++        for (y in 1 until 17) {
++            for (group in 0 until 7) {
++                var bits = 0
++                for (x in 0 until 4) {
++                    val i = 32 * y + 1 + 4 * group + x
++                    bits = (bits shl 1) or (if (luma(pixels[i + 1]) > luma(pixels[i])) 1 else 0)
++                }
++                append("0123456789abcdef"[bits])
++            }
++        }
++    }
+     private val tick = object : Runnable {
+         override fun run() {
+             if (SystemClock.uptimeMillis() >= deadlineMs) { stop(); return }
+@@ -34,7 +51,7 @@
+             val pictureMs = SystemClock.uptimeMillis()
+             val peak = audioPeak()
+             val soundMs = SystemClock.uptimeMillis()
+-            Log.i("SceneSeekOutput", "sample trial=$trial start=$start pictureMs=$pictureMs delta=$delta soundMs=$soundMs peak=$peak")
++            Log.i("SceneSeekOutput", "sample trial=$trial start=$start pictureMs=$pictureMs delta=$delta soundMs=$soundMs peak=$peak sig=$signature")
+             handler.postAtTime(this, maxOf(start + 40, soundMs + 1))
+         }
+     }
+@@ -70,6 +87,7 @@
+     private fun pictureDelta(texture: TextureView?): Int {
+         if (texture?.isAvailable != true || texture.getBitmap(bitmap) == null) return -1
+         bitmap.getPixels(current, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
++        signature = fingerprint(current)
+         var difference = 0
+         for (i in current.indices) {
+             for (shift in 0..16 step 8) {

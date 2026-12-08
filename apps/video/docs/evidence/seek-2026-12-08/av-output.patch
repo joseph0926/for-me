@@ -1,0 +1,270 @@
+--- a/android/build.gradle.kts
++++ b/android/build.gradle.kts
+@@ -14,7 +14,7 @@
+     buildToolsVersion = "36.0.0"
+ 
+     defaultConfig {
+-        applicationId = "dev.forme.video"
++        applicationId = "dev.forme.video.seektiming"
+         minSdk = 26
+         targetSdk = 36
+         versionCode = semanticVersionCode(appVersion)
+--- a/android/src/main/res/values/strings.xml
++++ b/android/src/main/res/values/strings.xml
+@@ -1,5 +1,5 @@
+ <resources>
+-    <string name="app_name">장면</string>
++    <string name="app_name">장면 이동 측정</string>
+     <string name="app_version">버전 %1$s</string>
+     <string name="open_video">영상 열기</string>
+     <string name="recent_videos">최근 영상</string>
+--- a/android/src/main/AndroidManifest.xml
++++ b/android/src/main/AndroidManifest.xml
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android">
++    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+     <application
+         android:name=".VideoApplication"
+         android:allowBackup="false"
+--- a/android/src/main/java/dev/forme/video/MainActivity.kt
++++ b/android/src/main/java/dev/forme/video/MainActivity.kt
+@@ -13,8 +13,21 @@
+ import dev.forme.video.ui.VideoTheme
+ 
+ class MainActivity : ComponentActivity() {
++    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
++        if (ev.actionMasked != android.view.MotionEvent.ACTION_UP) return super.dispatchTouchEvent(ev)
++        val upMs = ev.eventTime
++        val dispatchMs = android.os.SystemClock.uptimeMillis()
++        val handled = super.dispatchTouchEvent(ev)
++        android.util.Log.i("SceneSeekTiming", "up eventMs=$upMs dispatchMs=$dispatchMs")
++        return handled
++    }
++
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
++        if (savedInstanceState == null && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
++            android.content.pm.PackageManager.PERMISSION_GRANTED) {
++            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 81)
++        }
+         showVideoContent { VideoApp(viewModel()) }
+     }
+ }
+--- a/android/src/main/java/dev/forme/video/OpenVideoActivity.kt
++++ b/android/src/main/java/dev/forme/video/OpenVideoActivity.kt
+@@ -12,10 +12,23 @@
+  * 다른 앱이 준 임시 읽기 권한은 이 화면이 끝날 때까지만 유지된다.
+  */
+ class OpenVideoActivity : ComponentActivity() {
++    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
++        if (ev.actionMasked != android.view.MotionEvent.ACTION_UP) return super.dispatchTouchEvent(ev)
++        val upMs = ev.eventTime
++        val dispatchMs = android.os.SystemClock.uptimeMillis()
++        val handled = super.dispatchTouchEvent(ev)
++        android.util.Log.i("SceneSeekTiming", "up eventMs=$upMs dispatchMs=$dispatchMs")
++        return handled
++    }
++
+     private val model: VideoViewModel by viewModels()
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
++        if (savedInstanceState == null && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
++            android.content.pm.PackageManager.PERMISSION_GRANTED) {
++            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 81)
++        }
+         // 회전처럼 화면만 다시 만들 때는 보던 영상을 유지한다. 프로세스가 다시 시작됐으면 받은 요청으로 다시 연다.
+         if (model.selection.value == null) {
+             val uri = videoUriFrom(intent) ?: return finish()
+--- a/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
++++ b/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
+@@ -104,6 +104,8 @@
+     private var visible = false
+     private var closed = false
+     private var needsInitialStart = true
++    private val outputProbe = SeekOutputProbe(context)
++    private var probeSession = 0
+     private val seekClock = SeekPlaybackClock(rate)
+     private var ended = false
+     private var lastSaveAtMs = 0L
+@@ -167,7 +169,10 @@
+                 FontCacheWarmup.awaitFinished()
+                 if (closed) return
+             }
+-            val engine = LibVLC(context, arrayListOf("--no-video-title-show"))
++            probeSession = audio.generateAudioSessionId()
++            val options = arrayListOf("--no-video-title-show")
++            if (probeSession > 0) options.add("--audiotrack-session-id=$probeSession")
++            val engine = LibVLC(context, options)
+             lib = engine
+             val mediaPlayer = MediaPlayer(engine)
+             player = mediaPlayer
+@@ -211,6 +216,7 @@
+     }
+ 
+     fun setVisible(visible: Boolean) {
++        if (!visible) outputProbe.stop()
+         this.visible = visible
+         if (visible) playIfRequested() else {
+             seekClock.pause(SystemClock.elapsedRealtime())
+@@ -290,6 +296,7 @@
+ 
+     /** 영상 위 가로 끌기를 시작한다. 재생 중이면 짧은 끌기로 보고 원래 영상을 계속 재생한다. */
+     fun startDragSeek(positionMs: Long) {
++        outputProbe.begin(layout, probeSession)
+         if (!wantsToPlay() || scrubbing || !state.seekable || closed || state.error != null) return
+         heldDragTargetMs = positionMs
+         handler.postDelayed(startDragPreview, SHORT_DRAG_LIMIT_MS)
+@@ -301,6 +308,7 @@
+     }
+ 
+     fun finishSeek() {
++        outputProbe.released()
+         if (closed) return
+         heldDragTargetMs?.let { target ->
+             cancelDragHold()
+@@ -430,7 +438,12 @@
+         val target = progress.pendingSeekMs ?: return
+         val active = player ?: return
+         if (active.isSeekable && seekIssuedFor != target) {
+-            if (active.setTime(target) >= 0) seekIssuedFor = target
++            val requestMs = SystemClock.uptimeMillis()
++            val result = active.setTime(target)
++            val returnMs = SystemClock.uptimeMillis()
++            if (result >= 0) seekIssuedFor = target
++            android.util.Log.i("SceneSeekTiming",
++                "seek requestMs=$requestMs returnMs=$returnMs targetMs=$target result=$result")
+         }
+     }
+ 
+@@ -528,6 +541,7 @@
+     }
+ 
+     private fun releasePlayer() {
++        outputProbe.stop()
+         replayScope.cancel()
+         subtitles.close()
+         handler.removeCallbacks(previewSeek)
+--- /dev/null
++++ b/android/src/main/java/dev/forme/video/player/SeekOutputProbe.kt
+@@ -0,0 +1,100 @@
++package dev.forme.video.player
++
++import android.Manifest
++import android.content.Context
++import android.content.pm.PackageManager
++import android.graphics.Bitmap
++import android.media.audiofx.Visualizer
++import android.os.Handler
++import android.os.Looper
++import android.os.SystemClock
++import android.util.Log
++import android.view.TextureView
++import org.videolan.libvlc.util.VLCVideoLayout
++import kotlin.math.abs
++
++/** 가로 끌기 동안 영상과 이 재생 세션의 소리 크기만 표본으로 남긴다. */
++internal class SeekOutputProbe(private val context: Context) {
++    private val handler = Handler(Looper.getMainLooper())
++    private val bitmap = Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888)
++    private var previous = IntArray(bitmap.width * bitmap.height)
++    private var current = IntArray(previous.size)
++    private var hasPrevious = false
++    private var waveform = ByteArray(0)
++    private var visualizer: Visualizer? = null
++    private var layout: VLCVideoLayout? = null
++    private var deadlineMs = 0L
++    private var trial = 0L
++    private val tick = object : Runnable {
++        override fun run() {
++            if (SystemClock.uptimeMillis() >= deadlineMs) { stop(); return }
++            val start = SystemClock.uptimeMillis()
++            val texture = layout?.findViewById<TextureView>(org.videolan.R.id.texture_video)
++            val delta = pictureDelta(texture)
++            val pictureMs = SystemClock.uptimeMillis()
++            val peak = audioPeak()
++            val soundMs = SystemClock.uptimeMillis()
++            Log.i("SceneSeekOutput", "sample trial=$trial start=$start pictureMs=$pictureMs delta=$delta soundMs=$soundMs peak=$peak")
++            handler.postAtTime(this, maxOf(start + 40, soundMs + 1))
++        }
++    }
++
++    fun begin(view: VLCVideoLayout?, session: Int) {
++        stop()
++        trial = SystemClock.uptimeMillis()
++        deadlineMs = trial + 15_000
++        layout = view
++        hasPrevious = false
++        if (session > 0 && context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
++            try {
++                val effect = Visualizer(session)
++                visualizer = effect
++                val size = Visualizer.getCaptureSizeRange().first().coerceAtLeast(128)
++                check(effect.setCaptureSize(size) == Visualizer.SUCCESS)
++                waveform = ByteArray(size)
++                check(effect.setEnabled(true) == Visualizer.SUCCESS)
++            } catch (e: RuntimeException) {
++                visualizer?.release()
++                visualizer = null
++                Log.i("SceneSeekOutput", "audioUnavailable trial=$trial reason=${e.javaClass.simpleName}")
++            }
++        }
++        Log.i("SceneSeekOutput", "begin trial=$trial audio=${visualizer != null}")
++        handler.post(tick)
++    }
++
++    fun released() {
++        if (layout != null) deadlineMs = SystemClock.uptimeMillis() + 4_000
++    }
++
++    private fun pictureDelta(texture: TextureView?): Int {
++        if (texture?.isAvailable != true || texture.getBitmap(bitmap) == null) return -1
++        bitmap.getPixels(current, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
++        var difference = 0
++        for (i in current.indices) {
++            for (shift in 0..16 step 8) {
++                difference += abs(((current[i] ushr shift) and 255) - ((previous[i] ushr shift) and 255))
++            }
++        }
++        val swap = previous
++        previous = current
++        current = swap
++        val valid = hasPrevious
++        hasPrevious = true
++        return if (valid) difference else -1
++    }
++
++    private fun audioPeak(): Int {
++        val effect = visualizer ?: return -1
++        if (effect.getWaveForm(waveform) != Visualizer.SUCCESS) return -1
++        return waveform.maxOf { abs((it.toInt() and 255) - 128) }
++    }
++
++    fun stop() {
++        handler.removeCallbacks(tick)
++        visualizer?.release()
++        visualizer = null
++        layout = null
++    }
++}
++
+--- a/android/src/main/java/dev/forme/video/ui/PlayerScreen.kt
++++ b/android/src/main/java/dev/forme/video/ui/PlayerScreen.kt
+@@ -308,7 +308,15 @@
+                                     playback.startDragSeek(startMs)
+                                 }
+                             },
+-                            onDragEnd = finish,
++                            onDragEnd = {
++                                val drag = dragSeek
++                                val endMs = android.os.SystemClock.uptimeMillis()
++                                finish()
++                                if (drag != null) {
++                                    android.util.Log.i("SceneSeekTiming",
++                                        "end endMs=$endMs startMs=${drag.startMs} targetMs=${drag.targetMs}")
++                                }
++                            },
+                             onDragCancel = finish,
+                         ) { change, amount ->
+                             if (active) {
