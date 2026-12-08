@@ -103,7 +103,7 @@
     "can": { "meaning": "~할 수 있다", "pron": "캔" },
     "reduce": { "meaning": "줄이다", "pron": "리듀스", "word": "reduce" },
     "max": { "meaning": "Access-Control-Max-Age의 일부: 최대", "pron": "맥스" },
-    "age": { "meaning": "Access-Control-Max-Age의 일부: 나이, 여기서는 유지 시간", "pron": "에이지" },
+    "age": { "meaning": "Access-Control-Max-Age의 일부: 나이, 여기서는 유지 시간", "pron": "에이지", "word": "age" },
     "which": { "meaning": "앞 명사(Access-Control-Max-Age)를 받아 '그것은'", "pron": "위치" },
     "tells": { "meaning": "알려 주다 (tell의 3인칭 단수형)", "pron": "텔즈", "word": "tell" },
     "how": { "meaning": "how many: 몇", "pron": "하우" },

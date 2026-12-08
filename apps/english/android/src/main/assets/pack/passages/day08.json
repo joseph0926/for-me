@@ -116,11 +116,13 @@
     },
     "deluxe": {
       "meaning": "디럭스 (객실 등급 이름)",
-      "pron": "디럭스"
+      "pron": "디럭스",
+      "word": "deluxe"
     },
     "twin": {
       "meaning": "트윈 (침대 두 개인 객실)",
-      "pron": "트윈"
+      "pron": "트윈",
+      "word": "twin"
     },
     "room": {
       "meaning": "객실, 방",
@@ -313,7 +315,8 @@
     },
     "please": {
       "meaning": "~해 주세요",
-      "pron": "플리즈"
+      "pron": "플리즈",
+      "word": "please"
     },
     "show": {
       "meaning": "보여 주다",

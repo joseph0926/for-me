@@ -228,6 +228,13 @@ private fun WordSheet(
     )
     // 관사, 전치사 같은 기능어와 고유 이름은 단어장에 넣지 않는다(docs/pack.md)
     val wordId = gloss.word ?: return
+    if (wordId !in started) {
+        Text(
+            "단어장에 넣은 순서대로 먼저 익혀요. 익히기를 마친 다음 날부터 복습해요.",
+            modifier = Modifier.padding(top = 12.dp),
+            style = TextStyle(fontSize = 14.sp, lineHeight = 21.sp, color = colors.muted),
+        )
+    }
     val modifier = Modifier.padding(top = 16.dp).fillMaxWidth()
     when {
         wordId in started -> SecondaryButton("이미 익히는 단어예요", {}, modifier, enabled = false)

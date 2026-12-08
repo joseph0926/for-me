@@ -6,7 +6,7 @@
   "title": "Null is not undefined here",
   "text": "Review note: In this handler, please don't treat null and undefined as the same thing. In our API, undefined means the client did not send the field, so we keep the old value. Null means the client cleared it on purpose, so we save an empty value.\n\nChecking with == null catches both cases and would erase data that the client never touched. Compare with === undefined first, then handle null separately.",
   "glossary": {
-    "review": { "meaning": "코드 리뷰 (review note: 리뷰 의견)", "pron": "리뷰" },
+    "review": { "meaning": "코드 리뷰 (review note: 리뷰 의견)", "pron": "리뷰", "word": "review" },
     "note": { "meaning": "메모, 의견", "pron": "노트", "word": "note" },
     "in": { "meaning": "~에서, ~ 안에서", "pron": "인" },
     "this": { "meaning": "이", "pron": "디스" },
@@ -28,7 +28,7 @@
     "did": { "meaning": "did not: ~하지 않았다 (do의 과거형)", "pron": "디드" },
     "not": { "meaning": "~ 않다", "pron": "낫" },
     "send": { "meaning": "보내다", "pron": "센드", "word": "send" },
-    "field": { "meaning": "필드, 항목", "pron": "필드" },
+    "field": { "meaning": "필드, 항목", "pron": "필드", "word": "field" },
     "so": { "meaning": "그래서", "pron": "소" },
     "we": { "meaning": "우리", "pron": "위" },
     "keep": { "meaning": "그대로 두다, 유지하다", "pron": "킵", "word": "keep" },
@@ -47,7 +47,7 @@
     "both": { "meaning": "둘 다의", "pron": "보스" },
     "cases": { "meaning": "경우들 (case의 복수형)", "pron": "케이시즈", "word": "case" },
     "would": { "meaning": "~하게 될 것이다", "pron": "우드" },
-    "erase": { "meaning": "지우다", "pron": "이레이스" },
+    "erase": { "meaning": "지우다", "pron": "이레이스", "word": "erase" },
     "data": { "meaning": "데이터", "pron": "데이터", "word": "data" },
     "that": { "meaning": "~한 (앞의 data를 받는 관계대명사)", "pron": "댓" },
     "never": { "meaning": "한 번도 ~않다", "pron": "네버", "word": "never" },
@@ -56,7 +56,7 @@
     "first": { "meaning": "먼저", "pron": "퍼스트", "word": "first" },
     "then": { "meaning": "그다음에", "pron": "덴", "word": "then" },
     "handle": { "meaning": "처리하다", "pron": "핸들", "word": "handle" },
-    "separately": { "meaning": "따로", "pron": "세퍼릿리" }
+    "separately": { "meaning": "따로", "pron": "세퍼릿리", "word": "separately" }
   },
   "questions": [
     {

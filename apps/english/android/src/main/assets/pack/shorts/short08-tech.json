@@ -6,7 +6,7 @@
   "title": "Debounce or throttle?",
   "text": "Debounce and throttle both limit how often a function runs, but they behave differently. A debounced function waits until the calls stop for a set time, then runs once. This suits a search box: send the query only after the user has stopped typing for 300 milliseconds.\n\nA throttled function runs at most once per interval, no matter how many calls arrive. Use it for scroll or resize handlers that should update regularly while the event keeps firing.",
   "glossary": {
-    "debounce": { "meaning": "디바운스 (호출이 멈춘 뒤 한 번만 실행하는 기법)", "pron": "디바운스" },
+    "debounce": { "meaning": "디바운스 (호출이 멈춘 뒤 한 번만 실행하는 기법)", "pron": "디바운스", "word": "debounce" },
     "and": { "meaning": "그리고, ~와", "pron": "앤드" },
     "throttle": { "meaning": "스로틀 (일정 간격마다 한 번만 실행하는 기법)", "pron": "스로틀", "word": "throttle" },
     "both": { "meaning": "둘 다", "pron": "보스" },
@@ -20,7 +20,7 @@
     "they": { "meaning": "그것들 (디바운스와 스로틀)", "pron": "데이" },
     "behave": { "meaning": "동작하다", "pron": "비헤이브", "word": "behave" },
     "differently": { "meaning": "다르게", "pron": "디퍼런틀리", "word": "differently" },
-    "debounced": { "meaning": "디바운스를 적용한", "pron": "디바운스트" },
+    "debounced": { "meaning": "디바운스를 적용한", "pron": "디바운스트", "word": "debounce" },
     "waits": { "meaning": "기다리다 (wait의 3인칭 단수형)", "pron": "웨이츠", "word": "wait" },
     "until": { "meaning": "~할 때까지", "pron": "언틸" },
     "the": { "meaning": "그 (가리키는 대상이 정해진)", "pron": "더" },
@@ -32,8 +32,8 @@
     "then": { "meaning": "그런 다음", "pron": "덴", "word": "then" },
     "once": { "meaning": "한 번", "pron": "원스", "word": "once" },
     "this": { "meaning": "이것 (디바운스 방식)", "pron": "디스" },
-    "suits": { "meaning": "~에 잘 맞다 (suit의 3인칭 단수형)", "pron": "수츠" },
-    "search": { "meaning": "검색 (search box: 검색창)", "pron": "서치" },
+    "suits": { "meaning": "~에 잘 맞다 (suit의 3인칭 단수형)", "pron": "수츠", "word": "suit" },
+    "search": { "meaning": "검색 (search box: 검색창)", "pron": "서치", "word": "search" },
     "box": { "meaning": "상자, 입력창 (search box: 검색창)", "pron": "박스", "word": "box" },
     "send": { "meaning": "보내다", "pron": "센드", "word": "send" },
     "query": { "meaning": "검색어, 쿼리", "pron": "쿼리", "word": "query" },
@@ -55,9 +55,9 @@
     "arrive": { "meaning": "도착하다, 들어오다", "pron": "어라이브", "word": "arrive" },
     "use": { "meaning": "쓰다", "pron": "유즈", "word": "use" },
     "it": { "meaning": "그것 (스로틀)", "pron": "잇" },
-    "scroll": { "meaning": "스크롤", "pron": "스크롤" },
+    "scroll": { "meaning": "스크롤", "pron": "스크롤", "word": "scroll" },
     "or": { "meaning": "또는", "pron": "오어" },
-    "resize": { "meaning": "크기 변경 (창 크기 조절)", "pron": "리사이즈" },
+    "resize": { "meaning": "크기 변경 (창 크기 조절)", "pron": "리사이즈", "word": "resize" },
     "handlers": { "meaning": "처리 함수들 (handler의 복수형)", "pron": "핸들러즈", "word": "handler" },
     "that": { "meaning": "~하는 (앞의 handlers를 꾸밈)", "pron": "댓" },
     "should": { "meaning": "~해야 하다", "pron": "슈드" },
@@ -66,7 +66,7 @@
     "while": { "meaning": "~하는 동안", "pron": "와일" },
     "event": { "meaning": "이벤트", "pron": "이벤트", "word": "event" },
     "keeps": { "meaning": "keep -ing: 계속 ~하다 (keep의 3인칭 단수형)", "pron": "킵스", "word": "keep" },
-    "firing": { "meaning": "발생하기 (fire의 -ing형)", "pron": "파이어링" }
+    "firing": { "meaning": "발생하기 (fire의 -ing형)", "pron": "파이어링", "word": "fire" }
   },
   "questions": [
     {

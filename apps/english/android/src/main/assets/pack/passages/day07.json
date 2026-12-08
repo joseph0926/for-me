@@ -382,11 +382,13 @@
     },
     "strict": {
       "meaning": "Strict Mode: React의 엄격 모드",
-      "pron": "스트릭트"
+      "pron": "스트릭트",
+      "word": "strict"
     },
     "mode": {
       "meaning": "Strict Mode: React의 엄격 모드",
-      "pron": "모드"
+      "pron": "모드",
+      "word": "mode"
     },
     "extra": {
       "meaning": "추가의, 여분의",
