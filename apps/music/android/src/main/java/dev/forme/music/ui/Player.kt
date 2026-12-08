@@ -39,6 +39,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -440,15 +441,19 @@ private fun Transport(state: PlayerUiState, connection: PlayerConnection, view: 
         disabledThumbColor = Sokji.OnPlayerMuted,
         disabledInactiveTrackColor = Sokji.OnPlayer.copy(alpha = 0.15f),
     )
+    val valueRange = 0f..durationMs.coerceAtLeast(1).toFloat()
+    // Material3 1.5에서 value와 thumb, track을 함께 받던 실험 API가 빠졌다.
+    // 그 API와 지금의 value 기반 Slider가 안에서 하듯, 범위마다 상태를 만들고 보여 줄 위치를 매번 넣는다.
+    val sliderState = remember(valueRange) { SliderState(value = shownMs.toFloat(), trackRange = valueRange) }
+    sliderState.value = shownMs.toFloat()
     Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp)) {
         Slider(
-            value = shownMs.toFloat(),
+            state = sliderState,
             onValueChange = { dragMs = it.toLong() },
             onValueChangeFinished = {
                 dragMs?.let(connection::seekTo)
                 dragMs = null
             },
-            valueRange = 0f..durationMs.coerceAtLeast(1).toFloat(),
             enabled = durationMs > 0,
             colors = sliderColors,
             thumb = { Box(Modifier.size(12.dp).background(Sokji.OnPlayer, CircleShape)) },
