@@ -4,6 +4,30 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlaybackProgressTest {
+    @Test fun fastSeekSavesTheActualKeyframeAndRestoresItPrecisely() {
+        val progress = PlaybackProgress(0)
+        progress.updateDuration(600_000)
+        progress.acceptTime(487_155)
+        progress.seek(514_924, fast = true)
+        assertNull(progress.snapshot())
+        assertTrue(progress.acceptTime(503_042))
+        assertFalse(progress.pendingFastSeek)
+        val saved = progress.snapshot()!!
+        assertEquals(503_042L, saved.positionMs)
+        val reopened = PlaybackProgress(saved.positionMs)
+        assertFalse(reopened.pendingFastSeek)
+        assertFalse(reopened.acceptTime(487_155))
+        assertTrue(reopened.acceptTime(503_042))
+    }
+
+    @Test fun preciseSeekReplacesAnUnconfirmedFastSeek() {
+        val progress = PlaybackProgress(0)
+        progress.seek(514_924, fast = true)
+        progress.seek(520_000)
+        assertFalse(progress.acceptTime(503_042))
+        assertTrue(progress.acceptTime(520_000))
+    }
+
     @Test fun openingOrFailedRestoreDoesNotOverwriteSavedPosition() {
         val progress = PlaybackProgress(45_000)
         assertNull(progress.snapshot())
