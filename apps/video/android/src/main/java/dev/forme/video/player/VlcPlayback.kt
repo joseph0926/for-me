@@ -304,7 +304,7 @@ class VlcPlayback(
         if (closed) return
         heldDragTargetMs?.let { target ->
             cancelDragHold()
-            seekOnce(target)
+            seekOnceFast(target)
             return
         }
         if (!scrubbing) return
@@ -316,18 +316,18 @@ class VlcPlayback(
         playIfRequested()
     }
 
-    private fun selectPosition(positionMs: Long) {
+    private fun selectPosition(positionMs: Long, fast: Boolean = false) {
         seekClock.reset()
-        progress.seek(positionMs)
+        progress.seek(positionMs, fast)
         subtitleSeekRevision++
         seekIssuedFor = null
         state = state.copy(positionMs = progress.positionMs)
     }
 
-    /** 재생을 멈추지 않고 목표 위치로 한 번만 정확히 이동한다. */
-    private fun seekOnce(positionMs: Long) {
+    /** 재생 중 짧게 끌면 목표 근처의 기준 화면부터 바로 재생한다. */
+    private fun seekOnceFast(positionMs: Long) {
         if (!state.seekable || state.error != null) return
-        selectPosition(positionMs)
+        selectPosition(positionMs, fast = true)
         applySeek()
         save()
         playIfRequested()
@@ -430,7 +430,7 @@ class VlcPlayback(
         val target = progress.pendingSeekMs ?: return
         val active = player ?: return
         if (active.isSeekable && seekIssuedFor != target) {
-            if (active.setTime(target) >= 0) seekIssuedFor = target
+            if (active.setTime(target, progress.pendingFastSeek) >= 0) seekIssuedFor = target
         }
     }
 
@@ -481,7 +481,12 @@ class VlcPlayback(
                 if (ended || scrubbing || !visible || !wantsToPlay()) return
                 val now = SystemClock.elapsedRealtime()
                 val elapsedMediaMs = seekClock.elapsedMediaMs(now)
-                if (progress.acceptTime(event.timeChanged, elapsedPlayingMs = elapsedMediaMs)) {
+                val position = if (progress.pendingFastSeek) {
+                    // 목표에서 여러 초 떨어진 기준 화면에 도착할 수 있다. 이전에 대기열에 든 알림 대신 재생기의 현재 시각을 읽는다.
+                    if (seekIssuedFor != progress.pendingSeekMs) return
+                    active.time
+                } else event.timeChanged
+                if (progress.acceptTime(position, elapsedPlayingMs = elapsedMediaMs)) {
                     state = state.copy(positionMs = progress.positionMs, durationMs = progress.durationMs)
                     if (now - lastSaveAtMs >= 2_000) {
                         save()
