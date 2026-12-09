@@ -26,6 +26,10 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -67,8 +71,7 @@ private val SuggestionWidth = 96.dp
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchTab(
-    query: String,
-    onQueryChange: (String) -> Unit,
+    queryState: TextFieldState,
     expanded: Boolean,
     onExpand: () -> Unit,
     library: Library?,
@@ -76,12 +79,12 @@ fun SearchTab(
     collections: List<MediaCollection>,
     ui: GalleryUi,
 ) {
-    val trimmed = query.trim()
+    val trimmed = queryState.text.trim()
     val widthPx = LocalWindowInfo.current.containerSize.width.coerceAtLeast(1)
     val suggestionPx = with(LocalDensity.current) { SuggestionWidth.roundToPx() }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("검색", selecting = ui.selectionHeader(SEARCH_SCOPE))
-        SearchField(query, onQueryChange)
+        SearchField(queryState)
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             modifier = Modifier.fillMaxSize(),
@@ -90,7 +93,7 @@ fun SearchTab(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (trimmed.isEmpty() || library == null) {
-                suggestions(library, collections, suggestionPx, onQueryChange, ui)
+                suggestions(library, collections, suggestionPx, queryState::setTextAndPlaceCursorAtEnd, ui)
                 return@LazyVerticalGrid
             }
             if (result == null || result.count == 0) {
@@ -142,7 +145,7 @@ fun SearchTab(
 }
 
 @Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+private fun SearchField(queryState: TextFieldState) {
     Row(
         Modifier
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
@@ -160,11 +163,10 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
                 .padding(start = 8.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (query.isEmpty()) Text("날짜, 앨범, 파일 이름", style = NatjangType.body, color = Natjang.colors.faint)
+            if (queryState.text.isEmpty()) Text("날짜, 앨범, 파일 이름", style = NatjangType.body, color = Natjang.colors.faint)
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
+                state = queryState,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = NatjangType.body.copy(color = Natjang.colors.ink),
                 cursorBrush = SolidColor(Natjang.colors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -173,11 +175,11 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
                     .semantics { contentDescription = "검색어" },
             )
         }
-        if (query.isNotEmpty()) {
+        if (queryState.text.isNotEmpty()) {
             Box(
                 Modifier
                     .size(24.dp)
-                    .clickable(onClickLabel = "검색어 지우기", role = Role.Button) { onQueryChange("") },
+                    .clickable(onClickLabel = "검색어 지우기", role = Role.Button) { queryState.clearText() },
                 contentAlignment = Alignment.Center,
             ) {
                 Image(

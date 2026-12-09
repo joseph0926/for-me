@@ -32,15 +32,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.delete
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -254,8 +255,8 @@ private fun SheetRow(onClick: () -> Unit, content: @Composable RowScope.() -> Un
  */
 @Composable
 fun NewAlbumSheet(takenNames: Set<String>, onCancel: () -> Unit, onCreate: (String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    val trimmed = name.trim()
+    val name = remember { TextFieldState() }
+    val trimmed = name.text.toString().trim()
     val taken = trimmed in takenNames
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -270,15 +271,20 @@ fun NewAlbumSheet(takenNames: Set<String>, onCancel: () -> Unit, onCreate: (Stri
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (name.isEmpty()) Text("앨범 이름", style = NatjangType.body, color = Natjang.colors.faint)
+            if (name.text.isEmpty()) Text("앨범 이름", style = NatjangType.body, color = Natjang.colors.faint)
             BasicTextField(
-                value = name,
-                onValueChange = { name = it.take(ALBUM_NAME_MAX) },
-                singleLine = true,
+                state = name,
+                inputTransformation = {
+                    if (length > ALBUM_NAME_MAX) delete(ALBUM_NAME_MAX, length)
+                },
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = NatjangType.body.copy(color = Natjang.colors.ink),
                 cursorBrush = SolidColor(Natjang.colors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (trimmed.isNotEmpty() && !taken) onCreate(trimmed) }),
+                onKeyboardAction = {
+                    val currentName = name.text.toString().trim()
+                    if (currentName.isNotEmpty() && currentName !in takenNames) onCreate(currentName)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(focus)

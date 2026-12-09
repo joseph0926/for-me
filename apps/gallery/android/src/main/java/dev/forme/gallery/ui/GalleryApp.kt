@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -187,7 +188,8 @@ fun GalleryApp(
     var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
     var unit by rememberSaveable { mutableStateOf(LibraryUnit.DAY) }
     var albumRoute by rememberSaveable { mutableStateOf<String?>(null) }
-    var query by rememberSaveable { mutableStateOf("") }
+    val queryState = rememberTextFieldState()
+    val query = queryState.text.toString()
     var expandedFor by rememberSaveable { mutableStateOf<String?>(null) }
     var selection by rememberSaveable(stateSaver = SelectionSaver) { mutableStateOf<Selection?>(null) }
     var viewer by rememberSaveable(stateSaver = ViewerSaver) { mutableStateOf<ViewerRequest?>(null) }
@@ -325,8 +327,7 @@ fun GalleryApp(
                             ui = ui,
                         )
                         Tab.SEARCH -> SearchTab(
-                            query = query,
-                            onQueryChange = { query = it },
+                            queryState = queryState,
                             expanded = expandedFor == query.trim(),
                             onExpand = { expandedFor = query.trim() },
                             library = library,
