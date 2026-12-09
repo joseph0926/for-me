@@ -74,6 +74,18 @@ class QueueStoreTest {
         assertEquals(0, restored.positionMs)
     }
 
+    @Test fun olderShuffleRestoresThePlayingOccurrenceAndKeepsItsIndexOnTheNextRestore() = runTest {
+        val store = QueueStore(database.queue())
+        val rows = items("가", "나", "가").mapIndexed { i, item -> item.copy(shufflePosition = listOf(2, 0, 1)[i]) }
+        store.saveQueue(QueueSnapshot(rows, currentIndex = 2, positionMs = 8000, shuffle = true, repeatMode = 2))
+        val restored = store.restore()!!
+        assertEquals(listOf("나", "가", "가"), restored.items.map { it.name })
+        assertEquals(1, restored.currentIndex)
+        assertEquals(8000L, restored.positionMs)
+        store.savePosition(restored.copy(shuffle = false))
+        assertEquals(restored.copy(shuffle = false), store.restore())
+    }
+
     @Test fun mediaItemKeepsUriNameAndTagTitle() {
         val record = QueueItemRecord(3, "content://media/external/audio/media/7", "부디", "[LIVE] 심규선 - 부디")
         assertEquals(record, record.toMediaItem().toQueueItem(3))

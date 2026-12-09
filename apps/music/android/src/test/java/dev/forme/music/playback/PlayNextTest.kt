@@ -3,6 +3,7 @@ package dev.forme.music.playback
 import android.content.Context
 import android.os.Bundle
 import android.os.Looper
+import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
 import dev.forme.music.data.MusicDatabase
 import dev.forme.music.data.QueueItemRecord
@@ -46,18 +47,59 @@ class PlayNextTest {
         }
     }
 
+    @Test fun enablingStartsANewPassAndDisablingKeepsItsExactPlace() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val engine = ExoPlayer.Builder(context).build()
+        // 매번 첫 항목을 끝으로 보내는 추첨으로 같은 곡 재시작과 이미 지난 곡의 재등장을 확인한다.
+        val random = object : kotlin.random.Random() { override fun nextBits(bitCount: Int) = 0 }
+        val player = QueuePlayer(engine, random)
+        val tracks = listOf("A", "B", "C", "D", "E").map { mediaItemOf("file:///$it", it, null) }
+        fun names() = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaMetadata.title }
+        try {
+            player.setMediaItems(tracks, 1, 4500)
+            player.shuffleModeEnabled = true
+            assertEquals(listOf("B", "C", "D", "E", "A"), names())
+            assertEquals(0, player.currentMediaItemIndex)
+            assertEquals(0L, player.currentPosition)
+            assertEquals(true, player.playWhenReady)
+
+            player.seekTo(1, 3200)
+            player.pause()
+            player.addMediaItem(tracks.last().forNextPlayback())
+            assertEquals(listOf("B", "C", "E", "D", "E", "A"), names())
+            player.shuffleModeEnabled = false
+            assertEquals(false, player.playWhenReady)
+            assertEquals(3200L, player.currentPosition)
+            assertEquals(1, player.currentMediaItemIndex)
+            assertEquals(listOf("B", "C", "E", "D", "E", "A"), names())
+            assertEquals(2, player.nextMediaItemIndex)
+
+            player.shuffleModeEnabled = true
+            assertEquals(listOf("C", "E", "D", "E", "A", "B"), names())
+            assertEquals(0, player.currentMediaItemIndex)
+            assertEquals(0L, player.currentPosition)
+            assertEquals(true, player.playWhenReady)
+
+            player.setMediaItems(listOf(tracks[0].forShuffledPlayback()) + tracks.drop(1), 0, 0)
+            assertEquals(listOf("B", "C", "D", "E", "A"), names())
+            assertEquals(0, player.currentMediaItemIndex)
+            assertEquals(1, engine.currentTimeline.getNextWindowIndex(0, Player.REPEAT_MODE_OFF, true))
+        } finally {
+            player.release()
+        }
+    }
+
     @Test fun explicitNextPreservesShuffledRemainderAndCurrentPosition() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val engine = ExoPlayer.Builder(context).build()
         val player = QueuePlayer(engine)
         try {
-            val originals = listOf("A", "B", "C", "D").map { mediaItemOf("file:///$it", it, null) }
+            val originals = listOf("C", "B", "D", "A").map { mediaItemOf("file:///$it", it, null) }
             engine.setMediaItems(originals, 1, 5000)
-            engine.applyShuffleIndices(listOf(2, 1, 3, 0))
             engine.shuffleModeEnabled = true
             player.addMediaItems(listOf("X", "Y").map { mediaItemOf("file:///$it", it, null).forNextPlayback() })
 
-            val actual = engine.currentTimeline.shuffleIndices().map { engine.getMediaItemAt(it).mediaMetadata.title }
+            val actual = (0 until engine.mediaItemCount).map { engine.getMediaItemAt(it).mediaMetadata.title }
             assertEquals(listOf("C", "B", "X", "Y", "D", "A"), actual)
             assertEquals("B", engine.currentMediaItem?.mediaMetadata?.title)
             assertEquals(5000L, engine.currentPosition)
