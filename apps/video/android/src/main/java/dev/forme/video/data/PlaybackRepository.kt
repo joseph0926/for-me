@@ -1,5 +1,6 @@
 package dev.forme.video.data
 
+import androidx.compose.runtime.mutableStateMapOf
 import android.database.sqlite.SQLiteException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,10 +23,25 @@ class PlaybackRepository(private val database: PlaybackDatabase) {
         database.playback().find(uri)
     }
 
-    fun save(record: PlaybackRecord) {
+    private val generations = mutableStateMapOf<String, Long>()
+    fun generation(uri: String): Long = generations[uri] ?: 0L
+
+    fun invalidate(uri: String) {
+        generations[uri] = generation(uri) + 1
+    }
+
+    suspend fun addresses(): List<String> = database.playback().addresses()
+
+    suspend fun remove(uri: String) = writes.withLock {
+        database.playback().remove(uri)
+        generations[uri] = generation(uri) + 1
+    }
+
+    fun save(record: PlaybackRecord, generation: Long = generation(record.uri)) {
         scope.launch {
             writes.withLock {
                 try {
+                    if (generation != generation(record.uri)) return@withLock
                     database.playback().save(record)
                     mutableSaveFailed.value = false
                 } catch (_: SQLiteException) {

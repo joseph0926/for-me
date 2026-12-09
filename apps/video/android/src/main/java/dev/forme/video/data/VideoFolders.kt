@@ -128,12 +128,27 @@ internal class VideoFolders(private val context: Context) {
     fun add(tree: Uri) {
         val name = roots.getOrPut(tree) { context.getString(R.string.folder) }
         try {
-            context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            keepDocumentAccess(context, tree)
             names.edit { putString(tree.toString(), name) }
         } catch (_: SecurityException) {
             // 이번 실행에서 받은 읽기 권한으로 목록을 연다.
         }
     }
+
+    fun removeRoot(tree: Uri) {
+        roots.remove(tree)
+        names.edit { remove(tree.toString()) }
+        releaseDocumentAccess(context, tree)
+    }
+
+    fun forgetVideo(document: Uri) {
+        temporaryVideoAccess.remove(document)
+        videoAccess.edit { remove(document.toString()) }
+        if (document !in roots) releaseDocumentAccess(context, document)
+    }
+
+    fun folderAddress(document: Uri): Uri? =
+        temporaryVideoAccess[document] ?: videoAccess.getString(document.toString(), null)?.toUri()
 
     /** 폴더 목록과 홈 바로가기가 같은 순서로 보이도록 이름, 주소 순으로 정렬한다. */
     fun sortedRoots(): List<Pair<Uri, String>> =
@@ -147,7 +162,7 @@ internal class VideoFolders(private val context: Context) {
         val treeId = DocumentsContract.getTreeDocumentId(tree)
         return records.firstOrNull { record ->
             val document = record.uri.toUri()
-            val access = temporaryVideoAccess[document] ?: videoAccess.getString(record.uri, null)?.toUri()
+            val access = folderAddress(document)
             access != null && access.authority == tree.authority && DocumentsContract.getTreeDocumentId(access) == treeId
         }?.uri
     }
@@ -173,7 +188,7 @@ internal class VideoFolders(private val context: Context) {
     }
 
     fun readableUri(document: Uri): Uri {
-        val treeAddress = temporaryVideoAccess[document] ?: videoAccess.getString(document.toString(), null)?.toUri()
+        val treeAddress = folderAddress(document)
             ?: return document
         val direct = context.checkUriPermission(document, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION)
         return if (direct == PackageManager.PERMISSION_GRANTED) document else treeAddress
@@ -186,7 +201,10 @@ private fun ContentResolver.hasPersistentRead(tree: Uri): Boolean =
 private val videoExtensions = setOf("mp4", "m4v", "mkv", "webm", "mov", "avi", "wmv", "flv",
     "mpg", "mpeg", "3gp", "3g2", "ts", "mts", "m2ts", "vob", "ogv", "asf", "m2v", "mxf")
 
-private fun isVideoFile(name: String, mime: String): Boolean {
+// Android가 휴지통이나 쓰는 중인 파일에 붙이는 예약 파일명이다. 문서 목록에는 그대로 나타날 수 있다.
+internal val pendingMediaName = Regex("""^\.(?:trashed|pending)-\d+-.*""", RegexOption.IGNORE_CASE)
+
+internal fun isVideoFile(name: String, mime: String): Boolean {
     val generic = mime.isEmpty() || mime == "application/octet-stream"
     return mime.startsWith("video/") || mime == "application/x-matroska" ||
         (generic && name.substringAfterLast('.', "").lowercase() in videoExtensions)
@@ -199,7 +217,10 @@ internal fun readVideoFolder(resolver: ContentResolver, tree: Uri, directoryId: 
         if (it.moveToFirst() && it.getString(1) == Document.MIME_TYPE_DIR) it.getString(0) else null
     } ?: throw FileNotFoundException()
 
-    val children = queryChildren(resolver, tree, directoryId) { it.isFolder || isVideoFile(it.title, it.mime) }
+    val children = queryChildren(resolver, tree, directoryId) {
+        val hiddenMedia = tree.authority == "com.android.externalstorage.documents" && pendingMediaName.matches(it.title)
+        !hiddenMedia && (it.isFolder || isVideoFile(it.title, it.mime))
+    }
     val entries = children.entries.sortedWith(compareByDescending<FolderEntry> { it.isFolder }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
             .thenBy { it.id })
     return FolderListing(title, entries, children.loading, temporaryAccess = !resolver.hasPersistentRead(tree))

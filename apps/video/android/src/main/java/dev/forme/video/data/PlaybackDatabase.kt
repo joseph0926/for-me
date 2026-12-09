@@ -26,6 +26,12 @@ interface PlaybackDao {
     @Query("SELECT * FROM playback ORDER BY updatedAt DESC LIMIT 20")
     fun recent(): Flow<List<PlaybackRecord>>
 
+    @Query("DELETE FROM playback WHERE uri = :uri")
+    suspend fun remove(uri: String)
+
+    @Query("SELECT uri FROM playback")
+    suspend fun addresses(): List<String>
+
     @Upsert
     suspend fun save(record: PlaybackRecord)
 }

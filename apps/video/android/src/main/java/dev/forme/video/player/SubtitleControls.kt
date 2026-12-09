@@ -239,6 +239,17 @@ internal class SubtitleControls(
     fun close() = scope.cancel()
 }
 
+internal fun forgetVideoSubtitles(context: Context, video: String) {
+    val prefs = context.getSharedPreferences("video_subtitles", Context.MODE_PRIVATE)
+    val external = prefs.getString("$EXTERNAL_KEY_PREFIX$video", null)
+    val languagePrefix = "language:${video.length}:$video"
+    prefs.edit {
+        listOf("track:", "delay:", "size:", EXTERNAL_KEY_PREFIX).forEach { remove(it + video) }
+        prefs.all.keys.filter { it.startsWith(languagePrefix) }.forEach { remove(it) }
+    }
+    if (external != null) releaseUnusedSubtitle(context.contentResolver, prefs, external)
+}
+
 // 영구 권한은 앱마다 개수 상한이 있어 넘으면 오래된 영상과 폴더 권한부터 사라진다. 다른 영상이 같은 자막을 쓰면 남긴다.
 internal fun releaseUnusedSubtitle(resolver: ContentResolver, prefs: SharedPreferences, address: String) {
     val stillUsed = prefs.all.any { (key, value) -> key.startsWith(EXTERNAL_KEY_PREFIX) && value == address }

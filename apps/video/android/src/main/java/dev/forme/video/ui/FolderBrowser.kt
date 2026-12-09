@@ -1,5 +1,7 @@
 package dev.forme.video.ui
 
+import dev.forme.video.data.DeleteVideo
+import dev.forme.video.VideoRemovalModel
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.activity.compose.BackHandler
@@ -40,7 +42,7 @@ import java.io.IOException
  * 보관함이나 홈에서 고른 폴더 하나의 내용을 연다. 그 폴더의 맨 위에서 뒤로 가면 연 곳으로 바로 돌아간다.
  */
 @Composable
-internal fun FolderBrowser(folders: VideoFolders, initialTree: Uri, findRecord: suspend (String) -> PlaybackRecord?,
+internal fun FolderBrowser(folders: VideoFolders, initialTree: Uri, removal: VideoRemovalModel, findRecord: suspend (String) -> PlaybackRecord?,
     play: (Uri, FolderQueue) -> Unit, close: () -> Unit, modifier: Modifier) {
     var tree by rememberSaveable { mutableStateOf(initialTree) }
     var path by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
@@ -59,7 +61,7 @@ internal fun FolderBrowser(folders: VideoFolders, initialTree: Uri, findRecord: 
     Column(modifier.fillMaxSize()) {
         key(current, directoryId) {
             val fallbackTitle = if (path.isEmpty()) folders.roots[current].orEmpty() else stringResource(R.string.folder)
-            DirectoryContents(current, directoryId, fallbackTitle, findRecord, back,
+            DirectoryContents(current, directoryId, fallbackTitle, removal, findRecord, back,
                 rename = { if (path.isEmpty()) folders.updateTitle(current, it) },
                 reselect = { picker.launch(current) },
                 enter = { if (it != rootId && it !in path) path = path + it },
@@ -71,7 +73,7 @@ internal fun FolderBrowser(folders: VideoFolders, initialTree: Uri, findRecord: 
 }
 
 @Composable
-private fun DirectoryContents(tree: Uri, directoryId: String, rootTitle: String,
+private fun DirectoryContents(tree: Uri, directoryId: String, rootTitle: String, removal: VideoRemovalModel,
     findRecord: suspend (String) -> PlaybackRecord?, back: () -> Unit,
     rename: (String) -> Unit, reselect: () -> Unit, enter: (String) -> Unit, play: (String, List<FolderEntry>) -> Unit) {
     val resolver = LocalContext.current.contentResolver
@@ -83,7 +85,7 @@ private fun DirectoryContents(tree: Uri, directoryId: String, rootTitle: String,
         revision++
         onPauseOrDispose {}
     }
-    LaunchedEffect(revision) {
+    LaunchedEffect(revision, removal.revision) {
         // 첫 조회는 화면이 resume될 때 시작한다. 진입 직후 resume으로 같은 목록을 두 번 읽지 않는다.
         if (revision == 0) return@LaunchedEffect
         failed = false
@@ -120,19 +122,33 @@ private fun DirectoryContents(tree: Uri, directoryId: String, rootTitle: String,
         else -> {
             if (current.loading) Text(stringResource(R.string.folder_loading), Modifier.padding(horizontal = 24.dp))
             if (!current.loading && current.entries.isEmpty()) Text(stringResource(R.string.folder_empty), Modifier.padding(24.dp))
-            LazyColumn(state = scroll, contentPadding = PaddingValues(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(current.entries, key = { it.id }) { entry ->
-                    if (entry.isFolder) FolderRow(entry.title, isFolder = true) { enter(entry.id) }
-                    else {
-                        val document = DocumentsContract.buildDocumentUri(checkNotNull(tree.authority), entry.id).toString()
-                        val record by produceState<PlaybackRecord?>(null, document, revision) {
-                            value = findRecord(document)
+            val checks = remember { VideoChecks() }
+            val videos = remember(current, tree) {
+                current.entries.filterNot { it.isFolder }.associate { entry ->
+                    val key = DocumentsContract.buildDocumentUri(checkNotNull(tree.authority), entry.id).toString()
+                    val access = DocumentsContract.buildDocumentUriUsingTree(tree, entry.id)
+                    entry.id to DeleteVideo(key, access, entry.title)
+                }
+            }
+            Column {
+                LazyColumn(modifier = Modifier.weight(1f), state = scroll, contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(current.entries, key = { it.id }) { entry ->
+                        if (entry.isFolder) FolderRow(entry.title, isFolder = true) { enter(entry.id) }
+                        else if (checks.selecting) {
+                            val video = videos.getValue(entry.id)
+                            CheckVideoRow(entry.title, video.key in checks.keys) { checks.toggle(video.key) }
+                        } else {
+                            val video = videos.getValue(entry.id)
+                            val record by produceState<PlaybackRecord?>(null, video.key, revision, removal.revision) {
+                                value = findRecord(video.key)
+                            }
+                            FolderVideoRow(entry.title, video.access.toString(),
+                                record, remove = { removal.request(listOf(video)) }) { play(entry.id, current.entries) }
                         }
-                        FolderVideoRow(entry.title, DocumentsContract.buildDocumentUriUsingTree(tree, entry.id).toString(),
-                            record) { play(entry.id, current.entries) }
                     }
                 }
+                SelectionBar(checks, videos.values.toList(), removal)
             }
         }
     }
@@ -151,7 +167,7 @@ internal fun FolderRow(label: String, isFolder: Boolean, click: () -> Unit) {
 
 /** 폴더 안의 영상 행. 보관함 행처럼 장면을 보여 주고, 본 적이 있으면 본 위치와 진행 정도를 함께 둔다. */
 @Composable
-private fun FolderVideoRow(title: String, readableUri: String, record: PlaybackRecord?, click: () -> Unit) {
+private fun FolderVideoRow(title: String, readableUri: String, record: PlaybackRecord?, remove: () -> Unit, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = click)
         .padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -162,5 +178,6 @@ private fun FolderVideoRow(title: String, readableUri: String, record: PlaybackR
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         ProgressPlayMark(record?.let(::progress) ?: 0f)
+        DeleteButton(title, remove)
     }
 }

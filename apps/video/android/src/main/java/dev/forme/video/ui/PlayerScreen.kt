@@ -1,5 +1,7 @@
 package dev.forme.video.ui
 
+import dev.forme.video.data.DeleteVideo
+import dev.forme.video.VideoRemovalModel
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -82,6 +84,7 @@ internal fun PlayerScreen(
     savedTitle: String?,
     openFile: () -> Unit,
     modifier: Modifier,
+    removal: VideoRemovalModel,
     closeLabel: Int = R.string.back_to_list,
 ) {
     val context = LocalContext.current
@@ -89,7 +92,7 @@ internal fun PlayerScreen(
     val playback = remember(selection.sequence) {
         VlcPlayback(context, model.repository, selection.uri, selection.accessUri, selection.queue,
             wantsToPlay = { selection.wantsToPlay }, changePlayIntent = { selection.wantsToPlay = it },
-            rate = model.playbackRate, videoScale = model.videoScale)
+            writeGeneration = selection.generation, rate = model.playbackRate, videoScale = model.videoScale)
     }
     val state = playback.state
     LaunchedEffect(playback) { playback.open() }
@@ -110,9 +113,12 @@ internal fun PlayerScreen(
     }
 
     val title = state.title.ifBlank { savedTitle ?: context.getString(R.string.app_name) }
+    val remove = {
+        removal.request(listOf(DeleteVideo(selection.uri.toString(), selection.accessUri, title)))
+    }
     val fatalError = state.error?.takeUnless { it == R.string.audio_focus_failed }
     if (fatalError != null) {
-        PlaybackFailure(title, fatalError, selection.accessUri.toString(), openFile, model::closeVideo, closeLabel, modifier)
+        PlaybackFailure(title, fatalError, selection.accessUri.toString(), openFile, model::closeVideo, closeLabel, modifier, remove)
         return
     }
 
@@ -373,6 +379,7 @@ internal fun PlayerScreen(
                                 }, modifier = Modifier.size(48.dp), enabled = !seeking) {
                                     Icon(painterResource(R.drawable.ic_lock), stringResource(R.string.lock_screen))
                                 }
+                                DeleteButton(title, remove)
                                 VideoIconButton(openFile, Modifier.size(48.dp), enabled = !seeking) {
                                     Icon(painterResource(R.drawable.ic_folder), stringResource(R.string.open_video))
                                 }
@@ -706,6 +713,7 @@ private fun PlaybackFailure(
     closeVideo: () -> Unit,
     closeLabel: Int,
     modifier: Modifier,
+    remove: () -> Unit,
 ) {
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -719,6 +727,7 @@ private fun PlaybackFailure(
                     style = MaterialTheme.typography.bodySmall)
             }
         }
+        VideoButton("영상 삭제", remove, secondary = true)
         VideoButton(stringResource(R.string.choose_again), openFile)
         VideoButton(stringResource(closeLabel), closeVideo, secondary = true)
     }

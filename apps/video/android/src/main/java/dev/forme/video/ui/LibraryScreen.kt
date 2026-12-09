@@ -1,5 +1,6 @@
 package dev.forme.video.ui
 
+import dev.forme.video.VideoRemovalModel
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -50,7 +51,7 @@ import dev.forme.video.data.PlaybackRecord
 
 @Composable
 internal fun LibraryScreen(records: List<PlaybackRecord>, openFile: () -> Unit,
-    folders: VideoFolders, findRecord: suspend (String) -> PlaybackRecord?,
+    removal: VideoRemovalModel, folders: VideoFolders, findRecord: suspend (String) -> PlaybackRecord?,
     playFromFolder: (Uri, FolderQueue) -> Unit, modifier: Modifier = Modifier, play: (PlaybackRecord) -> Unit) {
     var library by rememberSaveable { mutableStateOf(false) }
     // 홈에 다녀와도 보관함에서 보던 탭으로 돌아오도록 보관함 표시 여부와 따로 기억한다.
@@ -75,15 +76,18 @@ internal fun LibraryScreen(records: List<PlaybackRecord>, openFile: () -> Unit,
     val recentTabState = rememberLazyListState()
     val continueWatchingState = rememberLazyListState()
     openTree?.let { tree ->
-        key(tree) { FolderBrowser(folders, tree, findRecord, playFromFolder, { openTree = null }, modifier) }
+        key(tree) { FolderBrowser(folders, tree, removal, findRecord, playFromFolder, { openTree = null }, modifier) }
         return
     }
     // 재생을 닫으면 저장된 이 상태로 상세에 돌아온다. 기록이 최근 목록에서 빠지면 목록을 보여 준다.
     val detail = records.firstOrNull { it.uri == detailUri }
     if (detail != null) {
-        VideoDetail(detail, { play(detail) }, { detailUri = null }, modifier)
+        VideoDetail(detail, { play(detail) }, { detailUri = null }, modifier) { removal.request(listOf(removal.forRecord(detail))) }
         return
     }
+    val visible = records.filter { it.title.contains(query, ignoreCase = true) }
+    val recentChecks = remember(query, library, libraryTab) { VideoChecks() }
+    val removeRecord = { record: PlaybackRecord -> removal.request(listOf(removal.forRecord(record))) }
     val openDetail = { record: PlaybackRecord -> detailUri = record.uri }
     Column(modifier.fillMaxSize()) {
         // 버튼이 없는 보관함에서도 홈과 머리 줄 높이를 맞춰 탭을 바꿀 때 목록이 움직이지 않게 한다.
@@ -114,7 +118,7 @@ internal fun LibraryScreen(records: List<PlaybackRecord>, openFile: () -> Unit,
             if (library) {
                 when (libraryTab) {
                     LibraryTab.Folders -> item {
-                        LibraryFolders(folders.sortedRoots(), open = { openTree = it }, add = { folderPicker.launch(null) })
+                        LibraryFolders(folders.sortedRoots(), remove = folders::removeRoot, open = { openTree = it }, add = { folderPicker.launch(null) })
                     }
                     LibraryTab.Recent -> {
                         // 검색은 최근 본 영상만 거르므로 이 탭에만 둔다.
@@ -123,12 +127,17 @@ internal fun LibraryScreen(records: List<PlaybackRecord>, openFile: () -> Unit,
                                 query = it
                             }
                         }
-                        val visible = records.filter { it.title.contains(query, ignoreCase = true) }
+
                         if (visible.isEmpty()) item {
                             EmptyCollection(records.isEmpty(), openFile)
                         }
                         items(visible, key = { it.uri }) { record ->
-                            VideoRow(record, { play(record) }, verticalPadding = LIBRARY_ROW_PADDING) { openDetail(record) }
+                            if (recentChecks.selecting) {
+                                CheckVideoRow(record.title, record.uri in recentChecks.keys) { recentChecks.toggle(record.uri) }
+                            } else {
+                                VideoRow(record, { play(record) }, verticalPadding = LIBRARY_ROW_PADDING,
+                                    remove = { removeRecord(record) }) { openDetail(record) }
+                            }
                         }
                     }
                 }
@@ -187,10 +196,13 @@ internal fun LibraryScreen(records: List<PlaybackRecord>, openFile: () -> Unit,
                 if (records.isNotEmpty()) {
                     item { SectionTitle(stringResource(R.string.recent_videos)) { openLibrary(LibraryTab.Recent) } }
                     items(records.take(4), key = { "recent:" + it.uri }) { record ->
-                        VideoRow(record, { play(record) }) { openDetail(record) }
+                        VideoRow(record, { play(record) }, remove = { removeRecord(record) }) { openDetail(record) }
                     }
                 }
             }
+        }
+        if (library && libraryTab == LibraryTab.Recent) {
+            SelectionBar(recentChecks, visible.map(removal::forRecord), removal)
         }
         HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -266,9 +278,14 @@ private fun LibraryTabItem(label: String, count: String?, selected: Boolean, onC
  * 추가 행은 폴더가 있든 없든 목록 끝의 같은 자리에 둔다.
  */
 @Composable
-private fun LibraryFolders(roots: List<Pair<Uri, String>>, open: (Uri) -> Unit, add: () -> Unit) {
+private fun LibraryFolders(roots: List<Pair<Uri, String>>, remove: (Uri) -> Unit, open: (Uri) -> Unit, add: () -> Unit) {
     Column(Modifier.padding(top = 8.dp)) {
-        roots.forEach { (tree, title) -> FolderRow(title, isFolder = true) { open(tree) } }
+        roots.forEach { (tree, title) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { FolderRow(title, isFolder = true) { open(tree) } }
+                TextButton(onClick = { remove(tree) }) { Text("폴더 빼기") }
+            }
+        }
         // 폴더 행과 같은 자리와 모양에 폴더 모양 아이콘을 두어, 영상 열기와 다른 동작으로 읽히게 한다.
         Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = add).heightIn(min = 56.dp)
             .padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
@@ -364,7 +381,7 @@ private fun SearchField(query: String, modifier: Modifier, changeQuery: (String)
 }
 
 @Composable
-private fun VideoRow(record: PlaybackRecord, play: () -> Unit, verticalPadding: Dp = 0.dp, open: () -> Unit) {
+private fun VideoRow(record: PlaybackRecord, play: () -> Unit, verticalPadding: Dp = 0.dp, remove: () -> Unit, open: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = play)
         .padding(start = 24.dp, end = 12.dp, top = verticalPadding, bottom = verticalPadding),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -378,6 +395,7 @@ private fun VideoRow(record: PlaybackRecord, play: () -> Unit, verticalPadding: 
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         ProgressPlayMark(progress(record))
+        DeleteButton(record.title, remove)
         DetailsButton(Modifier, onArtwork = false, open = open)
     }
 }

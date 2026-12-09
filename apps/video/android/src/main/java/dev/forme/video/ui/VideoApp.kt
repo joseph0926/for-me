@@ -1,5 +1,8 @@
 package dev.forme.video.ui
 
+import androidx.compose.ui.Alignment
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.forme.video.VideoRemovalModel
 import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -30,6 +33,7 @@ import java.util.Locale
  */
 @Composable
 fun VideoApp(model: VideoViewModel, closeApp: (() -> Unit)? = null) {
+    val removal: VideoRemovalModel = viewModel()
     val selection by model.selection.collectAsStateWithLifecycle()
     val notice by model.notice.collectAsStateWithLifecycle()
     val saveFailed by model.repository.saveFailed.collectAsStateWithLifecycle()
@@ -59,34 +63,42 @@ fun VideoApp(model: VideoViewModel, closeApp: (() -> Unit)? = null) {
         }
     }
 
+    val currentSelection = selection
+    if (currentSelection != null && model.repository.generation(currentSelection.uri.toString()) != currentSelection.generation) {
+        LaunchedEffect(currentSelection) { model.closeVideo() }
+    }
     Surface(Modifier.fillMaxSize()) {
-        // 재생 화면은 영상을 화면 끝까지 그리고 조작만 화면 잘림 부분을 피하므로 바깥 여백을 두지 않는다.
-        Column(if (watching) Modifier else Modifier.safeDrawingPadding()) {
-            val message = if (saveFailed) R.string.storage_failed else notice
-            message?.let {
-                Text(stringResource(it), color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.fillMaxWidth().then(if (watching) Modifier.safeDrawingPadding() else Modifier)
-                        .padding(horizontal = 24.dp, vertical = 8.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite })
-            }
-            val current = selection
-            if (current != null) {
-                // 재생 화면을 교차 전환하면 두 재생기가 동시에 열리므로 한 인스턴스만 유지한다.
-                key(current.sequence) {
-                    PlayerScreen(current, model, current.savedTitle,
-                        openFile, Modifier.weight(1f),
-                        closeLabel = if (closeApp != null) R.string.close_video else R.string.back_to_list)
+        Box(Modifier.fillMaxSize()) {
+            // 재생 화면은 영상을 화면 끝까지 그리고 조작만 화면 잘림 부분을 피하므로 바깥 여백을 두지 않는다.
+            Column(if (watching) Modifier else Modifier.safeDrawingPadding()) {
+                val cleanupFailed by model.removals.cleanupFailed.collectAsStateWithLifecycle()
+                val message = if (saveFailed || cleanupFailed) R.string.storage_failed else notice
+                message?.let {
+                    Text(stringResource(it), color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.fillMaxWidth().then(if (watching) Modifier.safeDrawingPadding() else Modifier)
+                            .padding(horizontal = 24.dp, vertical = 8.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite })
                 }
-            } else if (closeApp != null) {
-                LaunchedEffect(Unit) { closeApp() }
-            } else {
-                val recent by model.recent.collectAsStateWithLifecycle()
-                libraryState.SaveableStateProvider("library") {
-                    LibraryScreen(recent, openFile, model.folders, model::findFolderRecord, model::playFromFolder, Modifier.weight(1f)) { record ->
-                        model.select(record.uri.toUri(), fromPicker = false)
+                val current = selection
+                if (current != null) {
+                    // 재생 화면을 교차 전환하면 두 재생기가 동시에 열리므로 한 인스턴스만 유지한다.
+                    key(current.sequence) {
+                        PlayerScreen(current, model, current.savedTitle,
+                            openFile, Modifier.weight(1f), removal = removal,
+                            closeLabel = if (closeApp != null) R.string.close_video else R.string.back_to_list)
+                    }
+                } else if (closeApp != null) {
+                    if (removal.undo == null && !removal.busy && !removal.waiting && removal.message == null) LaunchedEffect(Unit) { closeApp() }
+                } else {
+                    val recent by model.recent.collectAsStateWithLifecycle()
+                    libraryState.SaveableStateProvider("library") {
+                        LibraryScreen(recent, openFile, removal, model.folders, model::findFolderRecord, model::playFromFolder, Modifier.weight(1f)) { record ->
+                            model.select(record.uri.toUri(), fromPicker = false)
+                        }
                     }
                 }
             }
+            Box(Modifier.align(Alignment.BottomCenter)) { RemovalDialogs(removal) }
         }
     }
 }

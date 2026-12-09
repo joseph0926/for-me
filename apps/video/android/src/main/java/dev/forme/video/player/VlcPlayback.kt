@@ -84,6 +84,7 @@ class VlcPlayback(
     folder: FolderQueue?,
     private val wantsToPlay: () -> Boolean,
     private val changePlayIntent: (Boolean) -> Unit,
+    private val writeGeneration: Long = repository.generation(uri.toString()),
     private var rate: Float = 1f,
     private var videoScale: VideoScale = VideoScale.Fit,
 ) {
@@ -521,7 +522,7 @@ class VlcPlayback(
     private fun save() {
         val snapshot = progress.snapshot() ?: return
         repository.save(PlaybackRecord(uri.toString(), state.title, snapshot.positionMs,
-            snapshot.durationMs, System.currentTimeMillis()))
+            snapshot.durationMs, System.currentTimeMillis()), writeGeneration)
     }
 
     private fun fail(message: Int) {

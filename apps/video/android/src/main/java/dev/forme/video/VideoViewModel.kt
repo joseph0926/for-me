@@ -1,7 +1,8 @@
 package dev.forme.video
 
+import dev.forme.video.data.keepDocumentAccess
+import kotlinx.coroutines.flow.combine
 import android.app.Application
-import android.content.Intent
 import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -27,6 +28,7 @@ data class VideoSelection(
     val accessUri: Uri = uri,
     val queue: FolderQueue? = null,
     val savedTitle: String? = null,
+    val generation: Long = 0,
 ) {
     var wantsToPlay by mutableStateOf(true)
 }
@@ -38,7 +40,10 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     val selection = mutableSelection.asStateFlow()
     private val mutableNotice = MutableStateFlow<Int?>(null)
     val notice = mutableNotice.asStateFlow()
-    val recent = repository.recent.catch {
+    internal val removals = (application as VideoApplication).removals
+    val recent = combine(repository.recent, removals.hidden) { records, hidden ->
+        records.filterNot { it.uri in hidden }
+    }.catch {
         mutableNotice.value = R.string.storage_failed
         emit(emptyList<PlaybackRecord>())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
@@ -81,8 +86,7 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 앱을 다시 켠 뒤에도 [uri]를 읽을 수 있게 권한을 유지한다. 권한을 준 쪽이 유지를 허락하지 않았으면 false다. */
     private fun keepReadAccess(uri: Uri): Boolean = try {
-        getApplication<Application>().contentResolver.takePersistableUriPermission(
-            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        keepDocumentAccess(getApplication(), uri)
         true
     } catch (_: SecurityException) {
         false
@@ -96,7 +100,7 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     private fun selectVideo(uri: Uri, access: Uri, queue: FolderQueue?) {
         val address = uri.toString()
         val title = recent.value.firstOrNull { it.uri == address }?.title ?: queue?.current?.title
-        mutableSelection.value = VideoSelection(uri, ++sequence, access, queue, title)
+        mutableSelection.value = VideoSelection(uri, ++sequence, access, queue, title, repository.generation(address))
     }
 
     /** 같은 폴더의 다음 영상을 폴더 목록에서 연 것과 같은 방식으로 연다. */

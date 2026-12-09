@@ -44,7 +44,7 @@ import java.util.Locale
 
 /** 영상 상세: 장면 배경, 제목과 한 줄 정보, 본 만큼 채워지는 이어보기 버튼, 파일 정보 표. */
 @Composable
-internal fun VideoDetail(record: PlaybackRecord, play: () -> Unit, close: () -> Unit, modifier: Modifier) {
+internal fun VideoDetail(record: PlaybackRecord, play: () -> Unit, close: () -> Unit, modifier: Modifier, remove: () -> Unit) {
     BackHandler(onBack = close)
     val context = LocalContext.current.applicationContext
     val info by produceState<VideoFileInfo?>(null, record.uri) {
@@ -80,6 +80,7 @@ internal fun VideoDetail(record: PlaybackRecord, play: () -> Unit, close: () -> 
             Text(stringResource(R.string.file_info), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             FileInfoTable(info)
+            VideoButton("영상 삭제", remove, secondary = true)
         }
     }
 }
