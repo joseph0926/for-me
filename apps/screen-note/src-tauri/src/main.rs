@@ -2,6 +2,7 @@
 
 mod opened_file;
 mod save_copy;
+mod window_mode;
 
 fn main() {
     let builder = tauri::Builder::default();
@@ -27,6 +28,7 @@ fn main() {
             opened_file::read_opened_image
         ])
         .setup(|_app| {
+            window_mode::restore(_app.handle())?;
             #[cfg(windows)]
             if let Ok(cwd) = std::env::current_dir() {
                 if let Some(request) = opened_file::from_args(std::env::args_os(), &cwd) {
