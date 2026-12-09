@@ -261,7 +261,12 @@ kbd:last-child { margin-right: 4px; }
   grid-template: "head" 57px "stage" minmax(0,1fr) "foot" 32px / minmax(0,1fr);
 }
 .surface[data-mode="view"] { cursor: default; touch-action: auto; }
-.gif-player { display: block; width: 100%; height: 100%; object-fit: contain; }
+.gif-player { position: absolute; display: block; user-select: none; }
+.workspace[data-draggable="true"], .workspace[data-draggable="true"] .surface { cursor: grab; }
+.workspace[data-panning="true"], .workspace[data-panning="true"] .surface { cursor: grabbing; }
+.zoom-controls { display: flex; align-items: center; gap: 3px; }
+.zoom-controls button { padding: 2px 7px; }
+.zoom-controls .fit-scale { min-width: 4ch; text-align: center; }
 .header-actions .mode-button.primary { background: var(--accent); color: var(--ink); }
 .header-actions .mode-button.primary:hover { background: #cee57a; }
 @media (max-width: 700px) {

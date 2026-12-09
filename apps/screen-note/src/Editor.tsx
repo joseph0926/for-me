@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type Konva from "konva";
 import { Group, Image as CanvasImage, Layer, Stage } from "react-konva";
+import { useImageViewport } from "./useImageViewport";
+import { ZoomControls } from "./ZoomControls";
 import { Icon } from "./Icon";
 import { StudioHeader, ToolRail, undoShortcut, useEditorShortcuts } from "./Studio";
 import { saveCopy } from "./save";
@@ -75,27 +77,23 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
   const [memo, setMemo] = useState<{ point: Point; text: string; id?: number } | null>(null);
   const [message, setMessage] = useState("");
   const [exporting, setExporting] = useState(false);
-  const workspace = useRef<HTMLDivElement>(null);
   const marks = useRef<Konva.Group>(null);
-  const [space, setSpace] = useState({ width: 0, height: 0 });
   const view = visibleRegion(edits, { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight });
-  const scale = Math.min(space.width / view.width, space.height / view.height);
-  const width = view.width * scale;
-  const height = view.height * scale;
-  const transform = { scaleX: scale, scaleY: scale, x: -view.x * scale, y: -view.y * scale };
+  const viewport = useImageViewport(view, !editing, Boolean(memo || exporting || drag));
+  const { workspace, space, scale, left, top } = viewport;
+  // 보이는 부분만 캔버스로 그려 확대해도 픽셀 저장소가 창보다 커지지 않게 한다.
+  const width = Math.min(space.width, viewport.width);
+  const height = Math.min(space.height, viewport.height);
+  const visible = {
+    x: view.x + Math.max(0, -left) / (scale || 1),
+    y: view.y + Math.max(0, -top) / (scale || 1),
+    width: width / (scale || 1), height: height / (scale || 1),
+  };
+  const transform = { scaleX: scale, scaleY: scale, x: -visible.x * scale, y: -visible.y * scale };
   const boxPreview = drag?.tool === "box" ? selection(drag.start, drag.end) : null;
   const transformed = transformedMark(drag, view);
   const outline = transformed ?? selected;
   const bounds = outline && scale > 0 ? outlineBounds(outline, scale) : null;
-
-  useLayoutEffect(() => {
-    const element = workspace.current!;
-    const observer = new ResizeObserver(([entry]) => {
-      setSpace({ width: entry.contentRect.width, height: entry.contentRect.height });
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
 
   useLayoutEffect(() => {
     onEdited(edits.length > 0 || Boolean(memo?.text.trim()));
@@ -108,7 +106,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
   }, [message]);
 
   function pointer(event: ReactPointerEvent<HTMLDivElement>) {
-    return imagePoint({ x: event.clientX, y: event.clientY }, event.currentTarget.getBoundingClientRect(), view);
+    return imagePoint({ x: event.clientX, y: event.clientY }, event.currentTarget.getBoundingClientRect(), visible);
   }
 
   function begin(event: ReactPointerEvent<HTMLDivElement>) {
@@ -152,7 +150,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
     if (current.tool === "pen") {
       const bounds = event.currentTarget.getBoundingClientRect();
       const coalesced = event.nativeEvent.getCoalescedEvents?.() ?? [];
-      const samples = coalesced.map(sample => imagePoint({ x: sample.clientX, y: sample.clientY }, bounds, view));
+      const samples = coalesced.map(sample => imagePoint({ x: sample.clientX, y: sample.clientY }, bounds, visible));
       samples.push(end);
       setDrag({ ...current, end, points: appendSamples(current.points, samples) });
     } else {
@@ -200,6 +198,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
     if (Math.abs(end.x - drag.start.x) * scale < 2 || Math.abs(end.y - drag.start.y) * scale < 2) return;
     const area = selection(drag.start, end);
     if (drag.box === "crop") {
+      viewport.reset();
       setEdits(history => [...history, { tool: "crop", area }]);
     } else {
       addMark({ tool: drag.box, area, strokeWidth: 3 / scale, color: boxColor(drag.box) });
@@ -248,6 +247,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
     setMessage("");
   }
   function undo() {
+    if (edits.at(-1)?.tool === "crop") viewport.reset();
     setEdits(history => history.slice(0, -1));
     setSelectedId(null);
     setMessage("");
@@ -286,7 +286,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
       <div className="matte" onPointerDown={event => {
         if (!toolBusy && (event.target === event.currentTarget || event.target === workspace.current)) setSelectedId(null);
       }}>
-        <div className="workspace" ref={workspace}>
+        <div className="workspace" ref={workspace} data-draggable={!editing && viewport.zoom > 1}>
           {scale > 0 && (
             <div className="sheet" style={{ width, height }}>
               <div
@@ -318,15 +318,15 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
                   </Layer>
                 </Stage>
                 {boxPreview && drag?.tool === "box" && drag.box === "crop" && (
-                  <CropPreview area={boxPreview} view={view} scale={scale} />
+                  <CropPreview area={boxPreview} view={visible} scale={scale} />
                 )}
               </div>
             </div>
           )}
           {selected && selectedId !== null && bounds && !memo && (
             <SelectionBar key={selectedId} space={space} bounds={{
-              x: (space.width - width) / 2 + (bounds.x - view.x) * scale,
-              y: (space.height - height) / 2 + (bounds.y - view.y) * scale,
+              x: left + (bounds.x - view.x) * scale,
+              y: top + (bounds.y - view.y) * scale,
               width: bounds.width * scale, height: bounds.height * scale,
             }}>
               <MarkColors value={selected.color} disabled={toolBusy || !!drag} onChange={color => recolor(selectedId, color)} />
@@ -353,8 +353,8 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
           )}
           {memo && (
             <form className="memo" style={{
-              left: Math.max(0, Math.min(space.width - 244, (space.width - width) / 2 + (memo.point.x - view.x) * scale)),
-              top: Math.max(0, Math.min(space.height - 174, (space.height - height) / 2 + (memo.point.y - view.y) * scale)),
+              left: Math.max(0, Math.min(space.width - 244, left + (memo.point.x - view.x) * scale)),
+              top: Math.max(0, Math.min(space.height - 174, top + (memo.point.y - view.y) * scale)),
             }} onSubmit={event => { event.preventDefault(); applyMemo(); }}>
               <label htmlFor="note">메모</label>
               <textarea id="note" autoFocus rows={2} value={memo.text}
@@ -379,7 +379,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
         <span className="status-file">{name}</span>
         <span>{editing ? "편집" : "보기"}</span>
         <span className="dimensions">{view.width} × {view.height} px</span>
-        <span className="fit-scale">맞춤 {Math.round(scale * 100)}%</span>
+        <ZoomControls viewport={viewport} disabled={toolBusy || !!drag} />
       </footer>
       {message && <div role="status" className="notice">{message}</div>}
     </section>
