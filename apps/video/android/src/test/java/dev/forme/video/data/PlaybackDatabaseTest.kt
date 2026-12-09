@@ -3,6 +3,11 @@ package dev.forme.video.data
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -15,6 +20,27 @@ import java.util.UUID
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PlaybackDatabaseTest {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun closingAnOldPlayerCannotRecreateRemovedHistory() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val database = Room.inMemoryDatabaseBuilder(context, PlaybackDatabase::class.java).build()
+        try {
+            val repository = PlaybackRepository(database)
+            val record = PlaybackRecord("content://videos/1", "영상", 7000, 12000, 1)
+            val oldPlayer = repository.generation(record.uri)
+            database.playback().save(record)
+            repository.remove(record.uri)
+            repository.save(record, oldPlayer)
+            assertNull(repository.find(record.uri))
+            repository.save(record, repository.generation(record.uri))
+            assertEquals(record, repository.find(record.uri))
+        } finally {
+            database.close()
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test fun reopeningDatabasePreservesPositionsForEachUri() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "test-${UUID.randomUUID()}.db"
