@@ -18,6 +18,7 @@ import dev.forme.music.data.Track
 import dev.forme.music.playback.PlaybackService
 import dev.forme.music.playback.toMediaItem
 import dev.forme.music.playback.forNextPlayback
+import dev.forme.music.playback.forShuffledPlayback
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -91,10 +92,17 @@ class PlayerConnection(private val context: Context, private val onMessage: (Str
 
     /** [tracks]를 대기열로 바꾸고 [startIndex]의 곡부터 재생한다. */
     fun play(tracks: List<Track>, startIndex: Int, shuffle: Boolean = false) = send {
-        it.shuffleModeEnabled = shuffle
-        it.setMediaItems(tracks.map(Track::toMediaItem), startIndex.coerceAtLeast(0), 0)
-        it.prepare()
-        it.play()
+        if (tracks.isEmpty()) return@send
+        val items = tracks.map(Track::toMediaItem).toMutableList()
+        if (shuffle) {
+            items[0] = items.first().forShuffledPlayback()
+            it.setMediaItems(items, 0, 0)
+        } else {
+            it.shuffleModeEnabled = false
+            it.setMediaItems(items, startIndex.coerceAtLeast(0), 0)
+            it.prepare()
+            it.play()
+        }
     }
 
     fun playNext(track: Track) = playNext(listOf(track))

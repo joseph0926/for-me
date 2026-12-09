@@ -250,7 +250,7 @@ private fun PlayerBody(state: PlayerUiState) {
 
 /**
  * 대기열: 맨 위 지금 곡 머리, '지금 재생 중', 실제로 나올 순서의 '다음 곡'과 지우기, 이미 지난 곡.
- * 다음 곡 줄은 오른쪽 손잡이를 잡고 끌어 순서를 바꾼다. 셔플 중에는 재생 순서와 목록 순서가 달라 끌기를 숨기고 메뉴만 둔다.
+ * 다음 곡 줄은 오른쪽 손잡이를 잡고 끌어 순서를 바꾼다. 셔플 중에는 끌기를 숨기고 메뉴만 둔다.
  */
 @Composable
 private fun QueueBody(state: PlayerUiState, connection: PlayerConnection) {

@@ -45,13 +45,23 @@ class QueueStore(private val dao: QueueDao, private val clock: () -> Long = Syst
         val items = dao.items()
         if (items.isEmpty()) return null
         val state = dao.state()
-        return QueueSnapshot(
+        val snapshot = QueueSnapshot(
             items = items,
             currentIndex = (state?.currentIndex ?: 0).coerceIn(0, items.lastIndex),
             positionMs = (state?.positionMs ?: 0).coerceAtLeast(0),
             shuffle = state?.shuffle ?: false,
             repeatMode = state?.repeatMode ?: 0,
         )
+        // 0.3.x는 셔플 순위를 따로 저장했다. 위치만 다시 저장해도 같은 곡을 가리키도록 함께 옮긴다.
+        if (!snapshot.shuffle || items.none { it.shufflePosition != null }) return snapshot
+        val ordered = items.sortedBy { it.shufflePosition }
+        if (ordered.indices.any { ordered[it].shufflePosition != it }) return snapshot
+        val migrated = snapshot.copy(
+            items = ordered.mapIndexed { index, item -> item.copy(position = index, shufflePosition = null) },
+            currentIndex = ordered.indexOf(items[snapshot.currentIndex]),
+        )
+        dao.saveQueue(migrated.items, stateOf(migrated))
+        return migrated
     }
 
     fun saveQueue(snapshot: QueueSnapshot) {

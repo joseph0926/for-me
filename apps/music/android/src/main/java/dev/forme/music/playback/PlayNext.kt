@@ -2,11 +2,8 @@ package dev.forme.music.playback
 
 import android.os.Bundle
 import androidx.annotation.OptIn
-import androidx.media3.common.C
 import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
@@ -15,46 +12,55 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlin.random.Random
 
 private const val PLAY_NEXT = "dev.forme.music.PLAY_NEXT"
+private const val START_SHUFFLED = "dev.forme.music.START_SHUFFLED"
 
-fun MediaItem.forNextPlayback(): MediaItem = buildUpon()
-    .setRequestMetadata(MediaItem.RequestMetadata.Builder().setExtras(Bundle().apply { putBoolean(PLAY_NEXT, true) }).build())
-    .build()
+private fun MediaItem.withPlaybackRequest(key: String): MediaItem {
+    val extras = Bundle(requestMetadata.extras ?: Bundle.EMPTY).apply { putBoolean(key, true) }
+    val request = requestMetadata.buildUpon().setExtras(extras).build()
+    return buildUpon().setRequestMetadata(request).build()
+}
 
-internal fun Timeline.shuffleIndices(): List<Int> = buildList(windowCount) {
-    var index = getFirstWindowIndex(true)
-    while (index != C.INDEX_UNSET) {
-        add(index)
-        index = getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
+fun MediaItem.forNextPlayback(): MediaItem = withPlaybackRequest(PLAY_NEXT)
+
+fun MediaItem.forShuffledPlayback(): MediaItem = withPlaybackRequest(START_SHUFFLED)
+
+/** 셔플을 끌 때도 재생 위치와 남은 순서가 유지되도록, 섞은 순서를 대기열 자체에 담는다. */
+@OptIn(UnstableApi::class)
+internal class QueuePlayer(private val engine: ExoPlayer, private val random: Random = Random.Default) : ForwardingSimpleBasePlayer(engine) {
+    init {
+        engine.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(engine.mediaItemCount))
     }
-}
 
-@OptIn(UnstableApi::class)
-internal fun ExoPlayer.applyShuffleIndices(indices: List<Int>) {
-    setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(indices.toIntArray(), Random.nextLong()))
-}
+    override fun handleSetMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long): ListenableFuture<*> {
+        if (mediaItems.firstOrNull()?.requestMetadata?.extras?.getBoolean(START_SHUFFLED) != true) {
+            return super.handleSetMediaItems(mediaItems, startIndex, startPositionMs)
+        }
+        startShuffled(mediaItems)
+        return Futures.immediateVoidFuture()
+    }
 
-/** 화면에서 명령을 보낸 뒤에도 곡은 넘어갈 수 있어 서비스가 삽입 시점의 현재 곡을 기준으로 삼는다. */
-@OptIn(UnstableApi::class)
-internal class QueuePlayer(private val engine: ExoPlayer) : ForwardingSimpleBasePlayer(engine) {
+    override fun handleSetShuffleModeEnabled(shuffleModeEnabled: Boolean): ListenableFuture<*> {
+        if (shuffleModeEnabled && !engine.shuffleModeEnabled && engine.mediaItemCount > 0) {
+            startShuffled((0 until engine.mediaItemCount).map(engine::getMediaItemAt))
+        } else {
+            engine.shuffleModeEnabled = shuffleModeEnabled
+        }
+        return Futures.immediateVoidFuture()
+    }
+
+    private fun startShuffled(items: List<MediaItem>) {
+        engine.setMediaItems(items.shuffled(random), 0, 0L)
+        engine.shuffleModeEnabled = true
+        engine.prepare()
+        engine.play()
+    }
+
     override fun handleAddMediaItems(index: Int, mediaItems: List<MediaItem>): ListenableFuture<*> {
         if (mediaItems.firstOrNull()?.requestMetadata?.extras?.getBoolean(PLAY_NEXT) != true) {
             return super.handleAddMediaItems(index, mediaItems)
         }
         val empty = engine.mediaItemCount == 0
-        val current = engine.currentMediaItemIndex
-        val insertAt = if (empty) 0 else current + 1
-        val order = if (engine.shuffleModeEnabled) engine.currentTimeline.shuffleIndices() else null
-        engine.addMediaItems(insertAt, mediaItems)
-        if (order != null) {
-            val next = buildList {
-                if (empty) addAll(mediaItems.indices)
-                for (old in order) {
-                    add(if (old < insertAt) old else old + mediaItems.size)
-                    if (old == current) addAll(insertAt until insertAt + mediaItems.size)
-                }
-            }
-            engine.applyShuffleIndices(next)
-        }
+        engine.addMediaItems(if (empty) 0 else engine.currentMediaItemIndex + 1, mediaItems)
         if (empty) engine.prepare()
         return Futures.immediateVoidFuture()
     }

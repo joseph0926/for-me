@@ -1,5 +1,5 @@
 // 앱 버전은 시맨틱 버전 하나만 고친다.
-val appVersion = "0.3.1"
+val appVersion = "0.4.0"
 
 plugins {
     id("com.android.application")

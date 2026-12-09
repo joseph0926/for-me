@@ -110,10 +110,6 @@ class PlaybackService : MediaSessionService() {
             player.shuffleModeEnabled = saved.shuffle
             player.repeatMode = saved.repeatMode
             player.setMediaItems(saved.items.map { it.toMediaItem() }, saved.currentIndex, saved.positionMs)
-            val order = saved.items.sortedBy { it.shufflePosition }
-            if (order.indices.all { order[it].shufflePosition == it }) {
-                player.applyShuffleIndices(order.map { it.position })
-            }
             player.prepare()
         }
         restored = true
@@ -133,12 +129,7 @@ class PlaybackService : MediaSessionService() {
             queueChangedDuringRestore = true
             return
         }
-        val order = player.currentTimeline.shuffleIndices()
-        val ranks = IntArray(order.size)
-        order.forEachIndexed { rank, index -> ranks[index] = rank }
-        val items = ranks.indices.map { index ->
-            player.getMediaItemAt(index).toQueueItem(index).copy(shufflePosition = ranks[index])
-        }
+        val items = (0 until player.mediaItemCount).map { index -> player.getMediaItemAt(index).toQueueItem(index) }
         queueStore.saveQueue(snapshotOf(player, items))
     }
 
