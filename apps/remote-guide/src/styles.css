@@ -1,0 +1,109 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans-kr/400.css";
+@import "@fontsource/ibm-plex-sans-kr/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+/*
+ * 이 완성작의 시각 정체성(topic.json identity).
+ * 인쇄 설명서 종이 같은 바탕과 잉크색 강조. 색은 상태를 말한다: 끝냄은 초록, 미검증은 황갈색, 건너뜀은 회색.
+ * shadcn 컴포넌트가 읽는 변수(--primary, --border, --ring)는 아래에서 이 값에 잇는다. shadcn 기본 테마 값은 쓰지 않는다.
+ */
+:root {
+  --surface: #f1ede4;
+  --raised: #faf8f3;
+  --accent: #22395c;
+  --on-accent: #faf8f3;
+  --ink: #1d1c19;
+  --muted: #6a655b;
+  --line: #d9d2c4;
+  --backdrop: #e7e1d4;
+  --done: #2f6b45;
+  --on-done: #f4f8f3;
+  --unverified-ink: #74490a;
+  --unverified-bg: #efdcb4;
+  --skipped-ink: #5f5a50;
+  --skipped-bg: #e2dccf;
+  --code-bg: #24272b;
+  --code-ink: #ece9e2;
+  --code-muted: #a6a39b;
+  --radius: 4px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: light;
+
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --border: var(--line);
+  --ring: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #1b1a18;
+    --raised: #24231f;
+    /* 어두운 화면의 강조는 무채색(C18) */
+    --accent: #ebe6db;
+    --on-accent: #1b1a18;
+    --ink: #ebe6db;
+    --muted: #a39d91;
+    --line: #3a3832;
+    --backdrop: #2b2a26;
+    --done: #7fbf95;
+    --on-done: #14211a;
+    --unverified-ink: #e5c27e;
+    --unverified-bg: #3d321d;
+    --skipped-ink: #b4aea2;
+    --skipped-bg: #34322c;
+    --code-bg: #111110;
+    --code-ink: #ebe6db;
+    --code-muted: #8f8a80;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans KR", system-ui, sans-serif;
+  --font-title: var(--font-sans);
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-backdrop: var(--backdrop);
+  --color-done: var(--done);
+  --color-on-done: var(--on-done);
+  --color-unverified-ink: var(--unverified-ink);
+  --color-unverified-bg: var(--unverified-bg);
+  --color-skipped-ink: var(--skipped-ink);
+  --color-skipped-bg: var(--skipped-bg);
+  --color-code-bg: var(--code-bg);
+  --color-code-ink: var(--code-ink);
+  --color-code-muted: var(--code-muted);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --radius-work: var(--radius);
+  --ease-out-guide: var(--ease-out);
+}
+
+html,
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* base layer에 두어야 컴포넌트의 focus-visible: 유틸리티(안쪽 테두리, 띄우는 거리)가 이 기본값을 덮는다 */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}

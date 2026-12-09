@@ -1,0 +1,31 @@
+import { cva, type VariantProps } from "class-variance-authority";
+import { Slot } from "radix-ui";
+import type { ComponentProps } from "react";
+
+import { cn } from "@/lib/utils";
+
+// shadcn new-york Button을 바탕으로, 모양은 이 가이드의 두 벌(주 버튼, 글자 버튼)만 남겼다.
+const buttonVariants = cva(
+  "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-sans text-[14px] font-semibold transition-transform duration-100 ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        primary: "h-9 rounded-work bg-primary px-4 text-primary-foreground",
+        text: "h-9 rounded-work px-2 text-accent underline decoration-1 underline-offset-4",
+      },
+    },
+    defaultVariants: { variant: "primary" },
+  },
+);
+
+function Button({
+  className,
+  variant,
+  asChild = false,
+  ...props
+}: ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "button";
+  return <Comp data-slot="button" className={cn(buttonVariants({ variant }), className)} {...props} />;
+}
+
+export { Button };
