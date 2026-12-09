@@ -12,7 +12,7 @@ class LibraryRowsTest {
         id = id,
         kind = kind,
         takenAtMillis = LocalDateTime.parse(taken).atZone(seoul).toInstant().toEpochMilli(),
-        modifiedSeconds = 0,
+        modifiedSeconds = LocalDateTime.parse(taken).atZone(seoul).toEpochSecond(),
         durationMillis = 0,
         favorite = false,
     )
@@ -22,7 +22,7 @@ class LibraryRowsTest {
             item(1, "2025-12-24T18:00"),
             item(2, "2026-10-03T12:00", MediaKind.VIDEO),
             item(3, "2026-11-22T15:41"),
-            // 그날 가장 최근 항목이 동영상이어도 크게 두는 칸은 사진이다.
+            // 그날 맨 앞 항목이 동영상이어도 정렬한 자리에 둔다.
             item(4, "2026-11-22T16:02", MediaKind.VIDEO),
             item(5, "2026-11-22T14:00"),
         ),
@@ -30,13 +30,13 @@ class LibraryRowsTest {
     )
 
     @Test
-    fun `일 단위는 하루마다 첫 사진을 크게 두고 나머지를 칸으로 잇는다`() {
+    fun `일 단위는 하루마다 첫 항목을 크게 두고 나머지를 칸으로 잇는다`() {
         val rows = libraryRows(library, LibraryUnit.DAY)
         assertEquals(
-            listOf("hero-2026-11-22", "tile-4", "tile-5", "hero-2026-10-03", "hero-2025-12-24"),
+            listOf("hero-2026-11-22", "tile-3", "tile-5", "hero-2026-10-03", "hero-2025-12-24"),
             rows.map { it.key },
         )
-        assertEquals(3L, (rows.first() as LibraryRow.DayHero).item.id)
+        assertEquals(4L, (rows.first() as LibraryRow.DayHero).item.id)
         // 동영상만 있는 날은 동영상을 크게 둔다.
         assertEquals(2L, (rows[3] as LibraryRow.DayHero).item.id)
     }

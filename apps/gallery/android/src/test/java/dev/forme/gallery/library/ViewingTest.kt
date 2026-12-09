@@ -13,7 +13,7 @@ class ViewingTest {
         id = id,
         kind = kind,
         takenAtMillis = LocalDateTime.parse(taken).atZone(seoul).toInstant().toEpochMilli(),
-        modifiedSeconds = 0,
+        modifiedSeconds = LocalDateTime.parse(taken).atZone(seoul).toEpochSecond(),
         durationMillis = 0,
         favorite = false,
     )
@@ -29,9 +29,9 @@ class ViewingTest {
     )
 
     @Test
-    fun `일 단위에서 넘기는 순서는 크게 둔 칸을 그날 맨 앞에 둔 화면 순서다`() {
-        // 11월 22일의 가장 최근 항목은 동영상(2)이지만 크게 두는 칸은 사진(1)이라 1이 먼저 온다.
-        assertEquals(listOf(1L, 2L, 3L, 4L), viewerOrder(libraryRows(library, LibraryUnit.DAY)).map { it.id })
+    fun `일 단위에서 넘기는 순서는 시간순으로 놓은 격자 순서다`() {
+        // 11월 22일의 첫 항목인 동영상(2)이 크게 보이고 사진(1)이 뒤따른다.
+        assertEquals(listOf(2L, 1L, 3L, 4L), viewerOrder(libraryRows(library, LibraryUnit.DAY)).map { it.id })
     }
 
     @Test

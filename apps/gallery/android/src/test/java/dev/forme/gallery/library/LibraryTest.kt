@@ -12,7 +12,7 @@ class LibraryTest {
         id = id,
         kind = kind,
         takenAtMillis = LocalDateTime.parse(taken).atZone(seoul).toInstant().toEpochMilli(),
-        modifiedSeconds = 0,
+        modifiedSeconds = LocalDateTime.parse(taken).atZone(seoul).toEpochSecond(),
         durationMillis = 0,
         favorite = favorite,
     )
