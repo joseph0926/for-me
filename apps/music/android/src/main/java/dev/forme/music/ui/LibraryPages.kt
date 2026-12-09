@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -37,6 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -411,7 +413,7 @@ private fun PlaylistDetail(
 /** 재생 목록 이름을 받는 창. 빈 이름으로는 만들 수 없다. */
 @Composable
 fun NameDialog(title: String, initial: String, confirmLabel: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf(initial) }
+    val name = rememberTextFieldState(initialText = initial, initialSelection = TextRange.Zero)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Sokji.Raised,
@@ -419,10 +421,10 @@ fun NameDialog(title: String, initial: String, confirmLabel: String, onConfirm: 
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("이름", style = MaterialTheme.typography.labelLarge)
-                NameField(name) { name = it }
+                NameField(name)
             }
         },
-        confirmButton = { TextAction(confirmLabel, onClick = { onConfirm(name) }, color = Sokji.AccentText, enabled = name.isNotBlank()) },
+        confirmButton = { TextAction(confirmLabel, onClick = { onConfirm(name.text.toString()) }, color = Sokji.AccentText, enabled = name.text.isNotBlank()) },
         dismissButton = { TextAction("취소", onClick = onDismiss) },
     )
 }

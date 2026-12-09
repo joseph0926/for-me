@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +41,8 @@ fun SongsTab(
     onAddToQueue: (Track) -> Unit,
     onAddToPlaylist: (Track) -> Unit,
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    val queryState = rememberTextFieldState()
+    val query = queryState.text.toString()
     var order by rememberSaveable { mutableStateOf(TrackOrder.NAME) }
     val all = (libraryState as? LibraryState.Loaded)?.tracks.orEmpty()
     val shown = remember(all, query, order) { all.matching(query).sortedFor(order) }
@@ -58,7 +60,7 @@ fun SongsTab(
             item(key = "access") { AudioAccessNotice(audioAccess, onRequestAudio) }
         }
         item(key = "search") {
-            SearchField(query, { query = it }, "곡 이름이나 가수로 찾기", Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+            SearchField(queryState, "곡 이름이나 가수로 찾기", Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         }
         item(key = "tools") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

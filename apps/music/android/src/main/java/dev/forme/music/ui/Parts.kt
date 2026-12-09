@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -122,12 +125,11 @@ fun EmptyLine(text: String) {
 
 /** 이름 찾기 칸. 높이 44dp, 1dp 선, 초점이 오면 강조색 2dp 선 하나만 그린다. */
 @Composable
-fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+fun SearchField(state: TextFieldState, placeholder: String, modifier: Modifier = Modifier) {
     var focused by remember { mutableStateOf(false) }
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
+        state = state,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = Sokji.Ink, fontWeight = FontWeight.Normal),
         cursorBrush = SolidColor(Sokji.Accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -136,20 +138,20 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
             .border(if (focused) 2.dp else 1.dp, if (focused) Sokji.Accent else Sokji.Line, Sokji.Corner)
             .background(Sokji.Raised, Sokji.Corner)
             .onFocusChanged { focused = it.isFocused },
-        decorationBox = { field ->
+        decorator = { field ->
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = Sokji.Muted, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f)) {
-                    if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Normal, color = Sokji.Faint)
+                    if (state.text.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Normal, color = Sokji.Faint)
                     field()
                 }
-                if (value.isNotEmpty()) {
+                if (state.text.isNotEmpty()) {
                     Icon(
                         painterResource(R.drawable.ic_close),
                         contentDescription = "찾는 말 지우기",
                         tint = Sokji.Muted,
-                        modifier = Modifier.size(20.dp).clip(CircleShape).clickable { onValueChange("") },
+                        modifier = Modifier.size(20.dp).clip(CircleShape).clickable { state.clearText() },
                     )
                 }
             }
@@ -268,12 +270,11 @@ fun RowScope.Shortcut(icon: Int, label: String, onClick: () -> Unit) {
 
 /** 이름 입력 칸. 찾기 칸과 같은 높이와 선이고 아이콘이 없다. */
 @Composable
-fun NameField(value: String, onValueChange: (String) -> Unit) {
+fun NameField(state: TextFieldState) {
     var focused by remember { mutableStateOf(false) }
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
+        state = state,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = Sokji.Ink, fontWeight = FontWeight.Normal),
         cursorBrush = SolidColor(Sokji.Accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -282,7 +283,7 @@ fun NameField(value: String, onValueChange: (String) -> Unit) {
             .height(44.dp)
             .border(if (focused) 2.dp else 1.dp, if (focused) Sokji.Accent else Sokji.Line, Sokji.Corner)
             .onFocusChanged { focused = it.isFocused },
-        decorationBox = { field ->
+        decorator = { field ->
             Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) { field() }
         },
     )
