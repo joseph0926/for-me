@@ -54,6 +54,8 @@ import dev.forme.gallery.LibraryState
 import dev.forme.gallery.MediaAccess
 import dev.forme.gallery.R
 import dev.forme.gallery.library.Labels
+import dev.forme.gallery.library.GallerySort
+import dev.forme.gallery.library.SortKey
 import dev.forme.gallery.library.LibraryUnit
 import dev.forme.gallery.library.MAX_ITEMS_PER_REQUEST
 import dev.forme.gallery.library.MediaItem
@@ -112,6 +114,8 @@ class GalleryUi(
     val tileBounds: TileBounds,
     val labels: Labels,
     val zone: ZoneId,
+    val sort: GallerySort,
+    val onSort: (GallerySort) -> Unit,
     val selection: Selection?,
     /** [selection] 가운데 지금도 있는 항목 수. 고르는 사이 다른 앱이 지운 항목은 세지 않는다. */
     private val selectedCount: Int,
@@ -186,7 +190,8 @@ fun GalleryApp(
     val marginPx = with(LocalDensity.current) { TileVisibleMargin.toPx() }
 
     var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
-    var unit by rememberSaveable { mutableStateOf(LibraryUnit.DAY) }
+    var dateUnit by rememberSaveable { mutableStateOf(LibraryUnit.DAY) }
+    val unit = if (library?.sort?.key == SortKey.NAME) LibraryUnit.ALL else dateUnit
     var albumRoute by rememberSaveable { mutableStateOf<String?>(null) }
     val queryState = rememberTextFieldState()
     val query = queryState.text.toString()
@@ -268,6 +273,8 @@ fun GalleryApp(
         tileBounds = tileBounds,
         labels = labels,
         zone = zone,
+        sort = library?.sort ?: GallerySort(),
+        onSort = viewModel::chooseSort,
         selection = selection,
         selectedCount = selectedItems.size,
         startSelection = { scope, first -> selection = Selection(scope, listOfNotNull(first)) },
@@ -310,7 +317,7 @@ fun GalleryApp(
             Box(Modifier.weight(1f)) {
                 tabStates.SaveableStateProvider(tab.name) {
                     when (tab) {
-                        Tab.LIBRARY -> LibraryTab(library, access, canAskAccess, onRequestAccess, unit, { unit = it }, rows, ui)
+                        Tab.LIBRARY -> LibraryTab(library, access, canAskAccess, onRequestAccess, unit, { dateUnit = it }, rows, ui)
                         Tab.ALBUMS -> AlbumsTab(
                             route = albumRoute,
                             folders = folders,
@@ -321,7 +328,7 @@ fun GalleryApp(
                             onNewAlbum = { sheet = SheetRequest.NewAlbum(emptyList()) },
                             onPickFromLibrary = {
                                 tab = Tab.LIBRARY
-                                if (unit == LibraryUnit.YEAR || unit == LibraryUnit.MONTH) unit = LibraryUnit.DAY
+                                if (unit == LibraryUnit.YEAR || unit == LibraryUnit.MONTH) dateUnit = LibraryUnit.DAY
                                 selection = Selection(LIBRARY_SCOPE, emptyList())
                             },
                             ui = ui,

@@ -1,9 +1,10 @@
+import { sortEntries, type SortPreference } from "../../../shared/sort";
 // 오른쪽 클릭 메뉴(r5): 열기, 정렬 하위 메뉴, 즐겨찾기, 색 태그, 별점, 폴더로 옮기기, 탐색기에서 보기와 경로 복사, 휴지통.
 import { motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { canEditInScreenNote } from "../api";
-import { canCompare, colorTags, parentDir, sortKeys, sortLabels, type ColorTag, type FolderChoice, type MediaItem, type SortKey } from "../library";
+import { canCompare, colorTags, parentDir, type ColorTag, type FolderChoice, type MediaItem } from "../library";
 import { colorTagHex, colorTagLabels } from "./colorTags";
 import { ChevronRight, StarIcon } from "./Icons";
 import { MenuList } from "./MenuList";
@@ -17,10 +18,10 @@ export interface MenuState {
 interface ContextMenuProps {
   menu: MenuState;
   targets: MediaItem[];
-  sort: SortKey;
+  sort: SortPreference | null;
   onClose: () => void;
   onOpen: () => void;
-  onSort: (key: SortKey) => void;
+  onSort: (key: SortPreference) => void;
   onFavorite: () => void;
   onColorTag: (tag: ColorTag | null) => void;
   onRating: (rating: number) => void;
@@ -131,12 +132,17 @@ export function ContextMenu(props: ContextMenuProps) {
               ]}
             />
           </div>
-          <Sub label="정렬 기준" open={submenu === "sort"} onOpen={() => setSubmenu("sort")} right={opensRight}>
-            <MenuList
-              role="menuitemradio"
-              entries={sortKeys.map((key) => ({ key, label: sortLabels[key], checked: props.sort === key, onSelect: run(() => props.onSort(key)) }))}
-            />
-          </Sub>
+          {props.sort && (
+            <Sub label="정렬 기준" open={submenu === "sort"} onOpen={() => setSubmenu("sort")} right={opensRight}>
+              <MenuList
+                role="menuitemradio"
+                entries={sortEntries(props.sort, next => {
+                  props.onSort(next);
+                  onClose();
+                })}
+              />
+            </Sub>
+          )}
           <Divider />
           <div onPointerEnter={() => setSubmenu(null)}>
             <MenuList

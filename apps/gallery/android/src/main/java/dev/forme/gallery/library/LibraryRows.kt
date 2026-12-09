@@ -32,9 +32,8 @@ sealed interface LibraryRow {
 fun libraryRows(library: Library, unit: LibraryUnit): List<LibraryRow> = when (unit) {
     LibraryUnit.ALL -> library.items.map { LibraryRow.Tile(it) }
     LibraryUnit.DAY -> library.days.flatMap { group ->
-        // 크게 둘 칸은 그날의 첫 사진이다. 동영상만 있는 날은 동영상을 쓴다.
-        val hero = group.items.firstOrNull { it.kind == MediaKind.PHOTO } ?: group.items.first()
-        listOf(LibraryRow.DayHero(group, hero)) + group.items.filter { it.id != hero.id }.map { LibraryRow.Tile(it) }
+        val first = group.items.first()
+        listOf(LibraryRow.DayHero(group, first)) + group.items.drop(1).map { LibraryRow.Tile(it) }
     }
     LibraryUnit.MONTH -> library.months.map { LibraryRow.Card(unit, it, coverOf(it.items)) }
     LibraryUnit.YEAR -> library.years.map { LibraryRow.Card(unit, it, coverOf(it.items)) }
@@ -42,8 +41,8 @@ fun libraryRows(library: Library, unit: LibraryUnit): List<LibraryRow> = when (u
 
 /** 카드를 눌렀을 때 내려갈 단위와 그 단위에서 보여 줄 묶음. 연은 그해의 최근 달로, 월은 그달의 최근 날로 간다. */
 fun drillDown(card: LibraryRow.Card): Pair<LibraryUnit, String> = when (card.unit) {
-    LibraryUnit.YEAR -> LibraryUnit.MONTH to YearMonth.from(card.group.date).toString()
-    else -> LibraryUnit.DAY to card.group.date.toString()
+    LibraryUnit.YEAR -> LibraryUnit.MONTH to (card.group.date?.let { YearMonth.from(it).toString() } ?: UNKNOWN_TIME)
+    else -> LibraryUnit.DAY to (card.group.date?.toString() ?: UNKNOWN_TIME)
 }
 
 /** [groupKey] 묶음이 시작하는 줄. 찾지 못하면 맨 위(0)로 간다. */

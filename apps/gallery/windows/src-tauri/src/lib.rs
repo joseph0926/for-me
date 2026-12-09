@@ -74,6 +74,7 @@ struct ItemDto {
     favorite: bool,
     color_tag: Option<String>,
     trashed: bool,
+    trash_order: i64,
 }
 
 #[derive(Serialize)]
@@ -141,6 +142,7 @@ fn to_dto(id: &str, info: &FileInfo, meta: Meta, palette: Option<Vec<String>>) -
         favorite: meta.favorite,
         color_tag: meta.color_tag,
         trashed: meta.trashed,
+        trash_order: meta.trash_order,
     }
 }
 

@@ -7,6 +7,10 @@ import androidx.lifecycle.viewModelScope
 import dev.forme.gallery.albums.AlbumDatabase
 import dev.forme.gallery.albums.AlbumEntryRow
 import dev.forme.gallery.albums.AlbumRow
+import android.content.Context
+import androidx.core.content.edit
+import dev.forme.gallery.library.GallerySort
+import dev.forme.gallery.library.SortKey
 import dev.forme.gallery.library.Library
 import dev.forme.gallery.library.MediaItem
 import dev.forme.gallery.library.MediaStoreSource
@@ -18,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -47,21 +52,40 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     private val albumDao = database.albums()
     val thumbnails = ThumbnailLoader(application.contentResolver)
 
-    private data class MediaSnapshot(val library: Library, val trashed: List<MediaItem>)
+    private data class MediaSnapshot(val items: List<MediaItem>, val trashed: List<MediaItem>)
 
     private val media = MutableStateFlow<MediaSnapshot?>(null)
 
+    private val preferences = application.getSharedPreferences("gallery-sort", Context.MODE_PRIVATE)
+    private val sort = MutableStateFlow(GallerySort(
+        key = SortKey.entries.find { it.name == preferences.getString("key", null) } ?: SortKey.MODIFIED,
+        reversedKeys = SortKey.entries.filterTo(mutableSetOf()) { preferences.getBoolean(it.name, false) },
+    ))
+
+    fun chooseSort(next: GallerySort) {
+        preferences.edit {
+            putString("key", next.key.name)
+            SortKey.entries.forEach { putBoolean(it.name, it in next.reversedKeys) }
+        }
+        sort.value = next
+    }
+
+    private val ordered = combine(media, sort) { snapshot, preference ->
+        snapshot?.let { Library(it.items, ZoneId.systemDefault(), preference) to it.trashed }
+    }.flowOn(Dispatchers.Default)
+
     // 앱 앨범과 앨범 이름 검색도 복원할 수 있도록 두 저장소의 첫 조회를 함께 기다린다.
-    val library: StateFlow<LibraryState> = combine(media, albumDao.albums(), albumDao.entries()) { snapshot, rows, entries ->
+    val library: StateFlow<LibraryState> = combine(ordered, albumDao.albums(), albumDao.entries()) { snapshot, rows, entries ->
         if (snapshot == null) return@combine LibraryState.Loading
+        val (library, trashed) = snapshot
         val byAlbum = entries.groupBy { it.albumId }
         val albums = rows.map { row ->
             val saved = byAlbum[row.id].orEmpty()
-            val resolved = resolveAlbum(saved.map(AlbumEntryRow::toEntry), snapshot.library)
+            val resolved = resolveAlbum(saved.map(AlbumEntryRow::toEntry), library)
             if (resolved.updates.isNotEmpty()) albumDao.updateResolved(row.id, saved, resolved.updates)
             AppAlbum(row.id, row.name, resolved.items)
         }
-        LibraryState.Loaded(snapshot.library, snapshot.trashed, albums)
+        LibraryState.Loaded(library, trashed, albums)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, LibraryState.Loading)
 
     private var loading: Job? = null
@@ -80,8 +104,7 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             } else {
                 withContext(Dispatchers.IO) { source.loadAll() to source.loadTrashed() }
             }
-            val library = withContext(Dispatchers.Default) { Library(items, ZoneId.systemDefault()) }
-            media.value = MediaSnapshot(library, trashed)
+            media.value = MediaSnapshot(items, trashed)
         }
     }
 

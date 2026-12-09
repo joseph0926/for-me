@@ -25,6 +25,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import dev.forme.gallery.library.SortKey
+import dev.forme.gallery.library.UNKNOWN_TIME
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -181,6 +184,7 @@ private fun AlbumDetail(collection: MediaCollection, onBack: () -> Unit, onPickF
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             title = collection.name,
+            trailing = { if (collection.kind != CollectionKind.TRASH) GallerySortMenu(ui.sort, ui.onSort) },
             subtitle = Labels.count(collection.items),
             selecting = ui.selectionHeader(collection.scope),
             onSelect = if (collection.items.isNotEmpty()) ({ ui.startSelection(collection.scope, null) }) else null,
@@ -193,6 +197,11 @@ private fun AlbumDetail(collection: MediaCollection, onBack: () -> Unit, onPickF
                 else -> EmptyState(R.drawable.natjang_albums, "항목이 없습니다")
             }
             return@Column
+        }
+        val groups = remember(collection, ui.sort, ui.zone) {
+            if (collection.kind == CollectionKind.TRASH || ui.sort.key == SortKey.NAME) {
+                mapOf(null to collection.items)
+            } else collection.items.groupBy { ui.sort.date(it, ui.zone)?.let(ui.labels::day) ?: UNKNOWN_TIME }
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
@@ -211,8 +220,13 @@ private fun AlbumDetail(collection: MediaCollection, onBack: () -> Unit, onPickF
                     )
                 }
             }
-            items(collection.items, key = { it.id }) { item ->
-                GridTile(item, collection.scope, collection.scope, ui, widthPx / 3, Modifier.aspectRatio(1f))
+            groups.forEach { (label, group) ->
+                if (label != null) item(key = "day-$label", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(label, Modifier.padding(12.dp), style = NatjangType.captionStrong)
+                }
+                items(group, key = { it.id }) { item ->
+                    GridTile(item, collection.scope, collection.scope, ui, widthPx / 3, Modifier.aspectRatio(1f))
+                }
             }
         }
     }

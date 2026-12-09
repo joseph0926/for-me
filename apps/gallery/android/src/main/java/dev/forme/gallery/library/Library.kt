@@ -36,47 +36,39 @@ data class MediaItem(
     val mimeType: String = "",
     /** 같은 저장소 색인에서 같은 줄이 계속 쓰이는지 확인하는 값. */
     val storeRowKey: String? = null,
+    val addedSeconds: Long = 0,
 )
 
 /** 연, 월, 일 가운데 하나로 묶은 사진들. [key]는 "2026", "2026-11", "2026-11-22" 꼴이다. */
-data class MediaGroup(val key: String, val date: LocalDate, val items: List<MediaItem>)
+data class MediaGroup(val key: String, val date: LocalDate?, val items: List<MediaItem>)
 
 /**
  * 보관함 전체. 최근 순으로 정렬한 항목과 연, 월, 일 묶음을 한 번에 만든다.
  * 날짜는 [zone]의 달력으로 나눈다. 여행지에서 찍은 사진도 지금 기기의 시간대로 묶인다.
  */
-class Library(items: List<MediaItem>, private val zone: ZoneId) {
-    /** 보관함, 앨범, 검색 결과가 함께 쓰는 최근 순서. 같은 시각이면 나중에 등록된 항목이 먼저다. */
-    val order: Comparator<MediaItem> = compareByDescending<MediaItem> { it.takenAtMillis }.thenByDescending { it.id }
-    val items: List<MediaItem> = items.sortedWith(order)
-    val days: List<MediaGroup> = groupConsecutive { it.toString() }
-    val months: List<MediaGroup> = groupConsecutive { YearMonth.from(it).toString() }
-    val years: List<MediaGroup> = groupConsecutive { it.year.toString() }
+class Library(items: List<MediaItem>, private val zone: ZoneId, val sort: GallerySort = GallerySort()) {
+    val order = sort.comparator()
+    val items = items.sortedWith(order)
+    val days = groups { it.toString() }
+    val months = groups { YearMonth.from(it).toString() }
+    val years = groups { it.year.toString() }
+    val photoCount = this.items.count { it.kind == MediaKind.PHOTO }
+    val videoCount = this.items.size - photoCount
 
-    val photoCount: Int = this.items.count { it.kind == MediaKind.PHOTO }
-    val videoCount: Int = this.items.size - photoCount
-
+    // 검색의 날짜와 최근 달 제안은 보관함 정렬을 바꿔도 촬영 시간을 따른다.
     fun dateOf(item: MediaItem): LocalDate = Instant.ofEpochMilli(item.takenAtMillis).atZone(zone).toLocalDate()
+    val captureMonths by lazy {
+        this.items.map { dateOf(it).withDayOfMonth(1) }.distinct().sortedDescending().take(12)
+    }
 
-    // 최근 순으로 정렬돼 있으므로 같은 묶음은 이어져 있다.
-    private fun groupConsecutive(keyOf: (LocalDate) -> String): List<MediaGroup> {
-        val groups = mutableListOf<MediaGroup>()
-        var currentKey: String? = null
-        var current = mutableListOf<MediaItem>()
-        for (item in items) {
-            val date = dateOf(item)
-            val key = keyOf(date)
-            if (key != currentKey) {
-                if (current.isNotEmpty()) groups += MediaGroup(currentKey!!, dateOf(current.first()), current)
-                currentKey = key
-                current = mutableListOf()
-            }
-            current += item
-        }
-        if (current.isNotEmpty()) groups += MediaGroup(currentKey!!, dateOf(current.first()), current)
-        return groups
+    private fun groups(keyOf: (LocalDate) -> String): List<MediaGroup> {
+        if (sort.key == SortKey.NAME) return emptyList()
+        val grouped = items.groupBy { item -> sort.date(item, zone)?.let(keyOf) ?: UNKNOWN_TIME }
+        return grouped.map { (key, group) -> MediaGroup(key, sort.date(group.first(), zone), group) }
     }
 }
+
+const val UNKNOWN_TIME = "시간 정보 없음"
 
 /** 월과 연 카드의 대표 사진. 즐겨찾기한 사진, 가장 최근 사진, 첫 항목 순으로 고른다. */
 fun coverOf(items: List<MediaItem>): MediaItem =

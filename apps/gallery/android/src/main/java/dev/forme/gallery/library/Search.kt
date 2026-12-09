@@ -90,9 +90,10 @@ fun search(query: String, library: Library, collectionNames: Map<Long, List<Stri
     }
 
     val scored = library.items.map { it to score(it) }.filter { it.second > 0 }
-    val best = scored.sortedWith(compareByDescending<Pair<MediaItem, Int>> { it.second }.thenComparator { a, b -> library.order.compare(a.first, b.first) })
+    val captureOrder = compareByDescending<MediaItem> { it.takenAtMillis }.thenByDescending { it.id }
+    val best = scored.sortedWith(compareByDescending<Pair<MediaItem, Int>> { it.second }.thenComparator { a, b -> captureOrder.compare(a.first, b.first) })
         .map { it.first }
-    val recent = scored.map { it.first }
+    val recent = scored.map { it.first }.sortedWith(captureOrder)
     val byDay = recent.groupBy { library.dateOf(it) }.map { (date, items) -> MediaGroup(date.toString(), date, items) }
     return SearchResult(best, byDay)
 }

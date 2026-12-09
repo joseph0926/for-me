@@ -61,10 +61,10 @@ function localStamp(ms: number): string {
 /// 읽은 항목을 화면 항목으로 바꾼다. 찍은 날이 없으면 파일을 만든 시각을 쓴다.
 export function toItems(view: LibraryView): MediaItem[] {
   const folders = new Map(view.folders.map((folder) => [folder.id, folder]));
-  return view.items.map((item) => fromScanned(item, item.meta, item.trashedPath, folders.get(item.folderId)));
+  return view.items.map((item, index) => fromScanned(item, item.meta, item.trashedPath, folders.get(item.folderId), index + 1));
 }
 
-export function fromScanned(item: Scanned, meta: Meta, trashedPath: string | null, folder?: FolderView): MediaItem {
+export function fromScanned(item: Scanned, meta: Meta, trashedPath: string | null, folder?: FolderView, trashOrder = 0): MediaItem {
   const shownPath = trashedPath ?? item.path;
   const root = folder?.path ?? "";
   const relative = root ? item.path.slice(root.replace(/\/$/, "").length + 1) : "";
@@ -72,6 +72,7 @@ export function fromScanned(item: Scanned, meta: Meta, trashedPath: string | nul
     id: item.path,
     path: item.path,
     trashedPath,
+    trashOrder: trashedPath ? trashOrder : 0,
     kind: item.kind,
     src: convertFileSrc(shownPath) + "?v=" + item.modifiedMs,
     modifiedMs: item.modifiedMs,
@@ -79,7 +80,7 @@ export function fromScanned(item: Scanned, meta: Meta, trashedPath: string | nul
     width: item.width,
     height: item.height,
     bytes: item.bytes,
-    takenAt: item.takenAt ?? localStamp(item.createdMs),
+    takenAt: item.takenAt ?? localStamp(item.createdMs || item.modifiedMs),
     createdMs: item.createdMs,
     folder: folder?.name ?? "",
     folderId: item.folderId,

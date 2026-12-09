@@ -27,6 +27,7 @@ interface ItemDto {
   favorite: boolean;
   colorTag: string | null;
   trashed: boolean;
+  trashOrder: number;
 }
 
 export interface Library {
@@ -95,6 +96,9 @@ function toItem(dto: ItemDto): MediaItem {
     height: dto.height,
     bytes: dto.bytes,
     takenAt: dto.exifTaken ?? localMinute(dto.modifiedMs),
+    modifiedMs: dto.modifiedMs,
+    createdMs: dto.createdMs,
+    trashOrder: dto.trashOrder,
     addedAt: dto.createdMs || dto.modifiedMs,
     duration: dto.duration ?? undefined,
     tags: dto.tags,

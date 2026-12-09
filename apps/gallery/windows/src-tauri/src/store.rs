@@ -19,6 +19,7 @@ pub struct Meta {
     pub favorite: bool,
     pub color_tag: Option<String>,
     pub trashed: bool,
+    pub trash_order: i64,
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -143,6 +144,7 @@ impl Store {
                     }
                     if let Some(trashed) = patch.trashed {
                         meta.trashed = trashed;
+                        meta.trash_order = if trashed { patch.trash_order.unwrap_or(0) } else { 0 };
                     }
                 }
             }
@@ -195,6 +197,7 @@ pub struct MetaPatch {
     #[serde(default, deserialize_with = "present")]
     color_tag: Option<Option<String>>,
     trashed: Option<bool>,
+    trash_order: Option<i64>,
 }
 
 fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Option<String>>, D::Error> {

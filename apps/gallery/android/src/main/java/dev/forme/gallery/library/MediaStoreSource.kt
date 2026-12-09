@@ -57,6 +57,7 @@ class MediaStoreSource(private val context: Context) {
         private val id = c.getColumnIndexOrThrow(FileColumns._ID)
         private val type = c.getColumnIndexOrThrow(FileColumns.MEDIA_TYPE)
         private val taken = c.getColumnIndexOrThrow(FileColumns.DATE_TAKEN)
+        private val addedTime = c.getColumnIndexOrThrow(FileColumns.DATE_ADDED)
         private val modified = c.getColumnIndexOrThrow(FileColumns.DATE_MODIFIED)
         private val duration = c.getColumnIndexOrThrow(FileColumns.DURATION)
         private val favorite = c.getColumnIndexOrThrow(FileColumns.IS_FAVORITE)
@@ -89,6 +90,7 @@ class MediaStoreSource(private val context: Context) {
                 // 촬영 정보가 없는 파일(받은 이미지, 화면 캡처 일부)은 파일을 마지막으로 고친 시각으로 둔다.
                 takenAtMillis = if (c.isNull(taken)) modifiedSeconds * 1000 else c.getLong(taken),
                 modifiedSeconds = modifiedSeconds,
+                addedSeconds = c.getLong(addedTime),
                 durationMillis = if (c.isNull(duration)) 0 else c.getLong(duration),
                 favorite = c.getInt(favorite) == 1,
                 width = if (turned) storedHeight else storedWidth,
@@ -116,6 +118,7 @@ class MediaStoreSource(private val context: Context) {
             FileColumns.MEDIA_TYPE,
             FileColumns.DATE_TAKEN,
             FileColumns.DATE_MODIFIED,
+            FileColumns.DATE_ADDED,
             FileColumns.DURATION,
             FileColumns.IS_FAVORITE,
             FileColumns.WIDTH,

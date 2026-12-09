@@ -1,8 +1,9 @@
+import { sortEntries, sortLabels, directionLabel, type SortPreference } from "../../../shared/sort";
 // 격자 위의 거르기 줄(r3): 형식, 색, 태그, 별점과 정렬, 썸네일 크기.
 import { motion } from "motion/react";
 import type { CSSProperties } from "react";
 
-import { kindLabels, sortKeys, sortLabels, type Filters, type MediaItem, type MediaKind, type SortKey } from "../library";
+import { kindLabels, type Filters, type MediaItem, type MediaKind } from "../library";
 import { swatches } from "../palette";
 import { ChevronDown, CloseIcon, StarIcon } from "./Icons";
 import { MenuList } from "./MenuList";
@@ -14,8 +15,8 @@ interface FilterBarProps {
   // 태그 옆 건수를 세는 범위. 지금 보고 있는 곳의 항목이다.
   placeItems: MediaItem[];
   tags: string[];
-  sort: SortKey;
-  onSort: (next: SortKey) => void;
+  sort: SortPreference | null;
+  onSort: (next: SortPreference) => void;
   thumbSize: number;
   onThumbSize: (next: number) => void;
 }
@@ -176,32 +177,29 @@ export function FilterBar({ filters, onFilters, placeItems, tags, sort, onSort, 
       )}
 
       <div className="ml-auto flex items-center gap-3">
-        <Popover
-          align="right"
-          label={
-            <>
-              {sortLabels[sort]}
-              <ChevronDown size={14} />
-            </>
-          }
-        >
-          {(close) => (
-            <div className="w-36">
-              <MenuList
-                role="menuitemradio"
-                entries={sortKeys.map((key) => ({
-                  key,
-                  checked: sort === key,
-                  label: sortLabels[key],
-                  onSelect: () => {
-                    onSort(key);
+        {sort && (
+          <Popover
+            align="right"
+            label={
+              <>
+                {sortLabels[sort.key]} {directionLabel(sort.key, sort.reversed[sort.key])}
+                <ChevronDown size={14} />
+              </>
+            }
+          >
+            {(close) => (
+              <div className="w-36">
+                <MenuList
+                  role="menuitemradio"
+                  entries={sortEntries(sort, next => {
+                    onSort(next);
                     close();
-                  },
-                }))}
-              />
-            </div>
-          )}
-        </Popover>
+                  })}
+                />
+              </div>
+            )}
+          </Popover>
+        )}
         <label className="hidden items-center gap-2 text-[var(--muted)] sm:flex">
           <span className="sr-only">썸네일 크기</span>
           <span className="size-2.5 rounded-[2px] border border-current" />

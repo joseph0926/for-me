@@ -87,7 +87,6 @@ pub fn scan_folder(root: &Path, folder_id: &str) -> ScanResult {
 pub fn read_item(path: &Path, kind: Kind, meta: &fs::Metadata, folder_id: &str) -> Option<Scanned> {
     let created_ms = meta
         .created()
-        .or_else(|_| meta.modified())
         .ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_millis() as u64)

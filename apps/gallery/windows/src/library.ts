@@ -1,3 +1,5 @@
+import type { ItemGroup } from "../../shared/sort";
+
 // 보관함 항목과 그 변경, 보는 위치(폴더 등)와 거르기, 정렬, 날짜 묶음 계산.
 export type MediaKind = "image" | "video" | "gif";
 
@@ -24,6 +26,8 @@ export interface MediaItem {
   takenAt: string;
   // 파일이 그 자리에 생긴 시각(ms). 최근 추가 목록이 이 값으로 고른다.
   addedAt: number;
+  createdMs: number;
+  modifiedMs: number;
   // 초. 동영상이고 셸이 길이를 알 때만 있다.
   duration?: number;
   tags: string[];
@@ -32,6 +36,7 @@ export interface MediaItem {
   colorTag: ColorTag | null;
   note: string;
   trashed: boolean;
+  trashOrder: number;
 }
 
 export type Place =
@@ -53,17 +58,6 @@ export interface Filters {
 
 export const emptyFilters: Filters = { kind: null, color: null, tags: [], minRating: 0, query: "" };
 
-// 기준마다 방향을 하나로 정해 둔다(tastepin 정렬): 찍은 날과 크기, 별점은 큰 쪽이 위, 이름은 가나다순.
-export const sortKeys = ["taken", "name", "bytes", "rating"] as const;
-export type SortKey = (typeof sortKeys)[number];
-
-export const sortLabels: Record<SortKey, string> = {
-  taken: "찍은 날순",
-  name: "이름순",
-  bytes: "큰 파일순",
-  rating: "별점순",
-};
-
 export const kindLabels: Record<MediaKind, string> = { image: "이미지", video: "동영상", gif: "GIF" };
 
 // 최근 추가는 지난 7일 안에 생긴 파일이다.
@@ -78,7 +72,7 @@ export type EditAction =
   | { type: "addTag"; ids: string[]; tag: string }
   | { type: "removeTag"; id: string; tag: string };
 
-export type MetaPatch = Partial<Pick<MediaItem, "favorite" | "colorTag" | "rating" | "trashed">>;
+export type MetaPatch = Partial<Pick<MediaItem, "favorite" | "colorTag" | "rating" | "trashed" | "trashOrder">>;
 
 export type LibraryAction =
   | Exclude<EditAction, { type: "toggleFavorite" }>
@@ -207,39 +201,7 @@ export function applyFilters(
   });
 }
 
-export function sortItems(items: MediaItem[], key: SortKey): MediaItem[] {
-  const sorted = [...items];
-  switch (key) {
-    case "taken":
-      return sorted.sort((a, b) => b.takenAt.localeCompare(a.takenAt));
-    case "name":
-      return sorted.sort((a, b) => a.name.localeCompare(b.name, "ko"));
-    case "bytes":
-      return sorted.sort((a, b) => b.bytes - a.bytes);
-    case "rating":
-      return sorted.sort((a, b) => b.rating - a.rating || b.takenAt.localeCompare(a.takenAt));
-  }
-}
-
-export interface Group {
-  key: string;
-  label: string;
-  year: string | null;
-  items: MediaItem[];
-}
-
-// 찍은 날 순서일 때만 달마다 묶는다. 다른 정렬은 묶음 하나로 둔다.
-export function groupItems(items: MediaItem[], key: SortKey): Group[] {
-  if (key !== "taken") return [{ key: "all", label: "", year: null, items }];
-  const groups: Group[] = [];
-  for (const item of items) {
-    const month = item.takenAt.slice(0, 7);
-    const last = groups.at(-1);
-    if (last?.key === month) last.items.push(item);
-    else groups.push({ key: month, label: `${month.slice(0, 4)}년 ${Number(month.slice(5, 7))}월`, year: month.slice(0, 4), items: [item] });
-  }
-  return groups;
-}
+export type Group = ItemGroup<MediaItem>;
 
 export function allTags(items: MediaItem[]): string[] {
   return [...new Set(items.flatMap((item) => item.tags))].sort((a, b) => a.localeCompare(b, "ko"));

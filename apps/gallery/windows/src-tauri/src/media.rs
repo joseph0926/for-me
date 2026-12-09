@@ -112,12 +112,13 @@ impl Scanner {
                 };
                 let bytes = meta.len();
                 let modified_ms = millis(meta.modified());
+                let created_ms = millis(meta.created());
                 let path = entry.into_path();
 
                 let cached = self
                     .cache
                     .get(&path)
-                    .filter(|old| old.bytes == bytes && old.modified_ms == modified_ms && &old.root == root)
+                    .filter(|old| old.bytes == bytes && old.modified_ms == modified_ms && old.created_ms == created_ms && &old.root == root)
                     .cloned();
                 let info = match cached {
                     Some(info) => info,

@@ -59,6 +59,8 @@ import dev.forme.gallery.R
 import dev.forme.gallery.library.Labels
 import dev.forme.gallery.library.Library
 import dev.forme.gallery.library.LibraryRow
+import dev.forme.gallery.library.UNKNOWN_TIME
+import dev.forme.gallery.library.SortKey
 import dev.forme.gallery.library.LibraryUnit
 import dev.forme.gallery.library.drillDown
 import dev.forme.gallery.library.rowIndexOf
@@ -124,11 +126,12 @@ private fun LibraryContent(
                 title = stringResource(R.string.app_name),
                 showWordmark = true,
                 subtitle = Labels.count(library.photoCount, library.videoCount),
+                trailing = { GallerySortMenu(ui.sort, ui.onSort) },
                 selecting = ui.selectionHeader(LIBRARY_SCOPE),
                 onSelect = if (canSelect) ({ ui.startSelection(LIBRARY_SCOPE, null) }) else null,
             )
             // 단위마다 새 스크롤 상태를 만들어, 바꾼 단위의 맨 위나 고른 묶음에서 시작한다.
-            key(unit) {
+            key(unit, library.sort) {
                 val gridState = rememberLazyGridState(
                     initialFirstVisibleItemIndex = if (anchor == null) 0 else LEADING_ROWS + rowIndexOf(rows, anchor),
                 )
@@ -173,7 +176,7 @@ private fun LibraryContent(
         }
         // 첫 화면에서는 단위 전환을 바로 보이고, 고르기를 시작하고 끝낼 때만 나가고 들어온다.
         AnimatedVisibility(
-            visible = library.items.isNotEmpty() && !selecting,
+            visible = library.sort.key != SortKey.NAME && library.items.isNotEmpty() && !selecting,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 12.dp),
@@ -242,7 +245,7 @@ private fun DayHero(row: LibraryRow.DayHero, ui: GalleryUi, sizePx: Int, first: 
                 .height(96.dp)
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
         )
-        Text(ui.labels.day(row.group.date), Modifier.padding(start = titleStart, top = 12.dp), style = NatjangType.heroTitle)
+        Text(row.group.date?.let(ui.labels::day) ?: UNKNOWN_TIME, Modifier.padding(start = titleStart, top = 12.dp), style = NatjangType.heroTitle)
     }
 }
 
@@ -250,7 +253,7 @@ private fun DayHero(row: LibraryRow.DayHero, ui: GalleryUi, sizePx: Int, first: 
 @Composable
 private fun GroupCard(row: LibraryRow.Card, ui: GalleryUi, sizePx: Int, first: Boolean, onOpen: () -> Unit) {
     val large = row.unit == LibraryUnit.YEAR
-    val title = if (large) ui.labels.year(row.group.date) else ui.labels.month(row.group.date)
+    val title = row.group.date?.let { if (large) ui.labels.year(it) else ui.labels.month(it) } ?: UNKNOWN_TIME
     Box(Modifier.padding(start = 16.dp, end = 16.dp, top = if (first) 0.dp else 10.dp)) {
         Box(
             Modifier

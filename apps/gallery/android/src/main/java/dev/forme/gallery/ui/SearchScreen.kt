@@ -130,7 +130,7 @@ fun SearchTab(
             result.recentByDay.forEach { group ->
                 item(key = "day-${group.key}", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        ui.labels.day(group.date),
+                        group.date?.let(ui.labels::day) ?: dev.forme.gallery.library.UNKNOWN_TIME,
                         Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
                         style = NatjangType.captionStrong,
                         color = Natjang.colors.muted,
@@ -226,7 +226,7 @@ private fun LazyGridScope.suggestions(
             }
         }
     }
-    val months = library?.months.orEmpty().take(12)
+    val months = library?.captureMonths.orEmpty()
     if (months.isNotEmpty()) {
         item(key = "months", span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp)) {
@@ -236,18 +236,18 @@ private fun LazyGridScope.suggestions(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    months.forEach { group ->
+                    months.forEach { date ->
                         Box(
                             Modifier
                                 .height(36.dp)
                                 .clip(Natjang.shape)
                                 .background(Natjang.colors.sunken)
                                 // 해가 없는 "11월"은 모든 해에서 찾으므로 연도를 붙여 그 달만 찾는다.
-                                .clickable(role = Role.Button) { onQueryChange("${group.date.year}년 ${group.date.monthValue}월") }
+                                .clickable(role = Role.Button) { onQueryChange("${date.year}년 ${date.monthValue}월") }
                                 .padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(ui.labels.month(group.date), style = NatjangType.unit, color = Natjang.colors.ink)
+                            Text(ui.labels.month(date), style = NatjangType.unit, color = Natjang.colors.ink)
                         }
                     }
                 }

@@ -1,3 +1,4 @@
+import { orderedGroups, readSort, type SortPreference } from "../../shared/sort";
 // Stillfold 데스크톱: 오늘의레퍼런스 완성작 담음(2026-11-23-gallery)을 시작점으로 꺼냈다.
 // 왼쪽 목록, 가운데 격자, 오른쪽 정보 패널의 3단(r1)에 크게 보기를 겹쳐 띄운다. 항목은 사용자가 고른 폴더의 실제 파일이다.
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -51,16 +52,13 @@ import {
   applyFilters,
   countByKind,
   emptyFilters,
-  groupItems,
   itemsInPlace,
   libraryReducer,
   placeLabel,
   kindSummary,
-  sortItems,
   type Filters,
   type MediaItem,
   type Place,
-  type SortKey,
 } from "./library";
 import { isNear } from "./palette";
 import { usePalettes } from "./usePalettes";
@@ -79,7 +77,15 @@ export function App() {
   const palettes = usePalettes(thumbsReady ? items : noItems);
   const [place, setPlace] = useState<Place>({ type: "all" });
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [sort, setSort] = useState<SortKey>("taken");
+  const [sort, setSort] = useState(readSort);
+  const chooseSort = (next: SortPreference) => {
+    setSort(next);
+    try {
+      localStorage.setItem("gallery.sort", JSON.stringify(next));
+    } catch {
+      showToast("정렬 설정을 저장하지 못했습니다");
+    }
+  };
   const [columnWidth, setColumnWidth] = useState(150);
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
@@ -96,7 +102,7 @@ export function App() {
   const hiddenRoots = useMemo(() => folderViews.filter((folder) => folder.hidden).map((folder) => folder.path), [folderViews]);
   const groups = useMemo(() => {
     const filtered = applyFilters(itemsInPlace(items, place, hiddenRoots), filters, matchesColor);
-    return groupItems(sortItems(filtered, sort), sort);
+    return orderedGroups(filtered, sort, place.type === "trash", filters.query);
   }, [items, place, filters, sort, matchesColor, hiddenRoots]);
   const ordered = groups.flatMap((group) => group.items);
   const orderedIds = ordered.map((item) => item.id);
@@ -290,11 +296,12 @@ export function App() {
     trashItems(targets.map(toScanned)).then(
       (results) => {
         const done = reportFailures(results, "휴지통으로 옮기지");
+        const lastOrder = items.reduce((max, item) => Math.max(max, item.trashOrder), 0);
         dispatch({
           type: "relocate",
-          changes: done.map((result) => ({
+          changes: done.map((result, index) => ({
             id: result.path,
-            next: { trashed: true, trashedPath: result.newPath, src: convertFileSrc(result.newPath!) },
+            next: { trashed: true, trashOrder: lastOrder + index + 1, trashedPath: result.newPath, src: convertFileSrc(result.newPath!) },
           })),
         });
         const moved = done.map((result) => result.path);
@@ -545,8 +552,8 @@ export function App() {
             onFilters={setFilters}
             placeItems={placeItems}
             tags={tags}
-            sort={sort}
-            onSort={setSort}
+            sort={place.type === "trash" || filters.query.trim() ? null : sort}
+            onSort={chooseSort}
             columnWidth={columnWidth}
             onColumnWidth={setColumnWidth}
           />
@@ -653,10 +660,10 @@ export function App() {
           onEdit={menuTargets.length === 1 && canEdit(menuTargets[0]) ? () => externalAction(menuTargets[0], true) : undefined}
           onReveal={menuTargets.length === 1 ? () => externalAction(menuTargets[0], false) : undefined}
           onCopy={() => navigator.clipboard.writeText(menuTargets.map((item) => item.trashedPath ?? item.path).join("\n")).catch((e) => showToast(String(e)))}
-          sort={sort}
+          sort={place.type === "trash" || filters.query.trim() ? null : sort}
           onClose={() => setMenu(null)}
           onOpen={() => setViewerId(menu.ids[0])}
-          onSort={setSort}
+          onSort={chooseSort}
           onFavorite={() => dispatch({ type: "toggleFavorite", ids: menu.ids })}
           onColorTag={(colorTag) => dispatch({ type: "patch", ids: menu.ids, patch: { colorTag } })}
           onRating={(rating) => dispatch({ type: "patch", ids: menu.ids, patch: { rating } })}

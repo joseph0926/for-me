@@ -1,3 +1,4 @@
+import { orderedGroups, readSort, type SortPreference } from "../../shared/sort";
 // Windows 갤러리. 왼쪽 목록, 가운데 격자, 오른쪽 정보 패널의 3단에 크게 보기를 겹쳐 띄운다.
 // 화면 구성은 오늘의레퍼런스 2026-11-23-gallery 완성작(r1 Eagle, r2 Microsoft 사진, r3 Picsee, r5 Pixea 조합)을 따랐다.
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -39,17 +40,14 @@ import {
   emptyFilters,
   folderChoices,
   folderLabel,
-  groupItems,
   kindSummary,
   itemsInPlace,
   placeLabel,
-  sortItems,
   libraryReducer,
   type EditAction,
   type Filters,
   type MediaItem,
   type Place,
-  type SortKey,
 } from "./library";
 import { isNear } from "./palette";
 import { useLibrary } from "./useLibrary";
@@ -68,7 +66,15 @@ export function App() {
   const { items, pending, roots, hiddenRoots, palettes, loadState, reload, edit, removeItems, setHidden } = useLibrary(showToast);
   const [place, setPlace] = useState<Place>({ type: "all" });
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [sort, setSort] = useState<SortKey>("taken");
+  const [sort, setSort] = useState(readSort);
+  const chooseSort = (next: SortPreference) => {
+    setSort(next);
+    try {
+      localStorage.setItem("gallery.sort", JSON.stringify(next));
+    } catch {
+      showToast("정렬 설정을 저장하지 못했습니다");
+    }
+  };
   const [thumbSize, setThumbSize] = useState(140);
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
@@ -97,7 +103,7 @@ export function App() {
   const matchesColor = useCallback((item: MediaItem, color: string) => isNear(palettes[item.id] ?? [], color), [palettes]);
   const groups = useMemo(() => {
     const filtered = applyFilters(itemsInPlace(items, place, hiddenRoots), filters, matchesColor);
-    return groupItems(sortItems(filtered, sort), sort);
+    return orderedGroups(filtered, sort, place.type === "trash", filters.query);
   }, [items, place, hiddenRoots, filters, sort, matchesColor]);
   const ordered = groups.flatMap((group) => group.items);
   const orderedIds = ordered.map((item) => item.id);
@@ -151,7 +157,7 @@ export function App() {
       const next = rest[Math.min(viewerIndex, rest.length - 1)] ?? null;
       setViewerId(next);
     }
-    edit({ type: "patch", ids, patch: { trashed: true } }, items, () => {
+    edit({ type: "patch", ids, patch: { trashed: true, trashOrder: Date.now() } }, items, () => {
       showToast(`${ids.length}개를 휴지통으로 옮겼습니다`, () => edit({ type: "patch", ids, patch: { trashed: false } }));
     });
     setSelected((current) => current.filter((id) => !ids.includes(id)));
@@ -486,8 +492,8 @@ export function App() {
             onFilters={setFilters}
             placeItems={placeItems}
             tags={tags}
-            sort={sort}
-            onSort={setSort}
+            sort={place.type === "trash" || filters.query.trim() ? null : sort}
+            onSort={chooseSort}
             thumbSize={thumbSize}
             onThumbSize={setThumbSize}
           />
@@ -617,10 +623,10 @@ export function App() {
         <ContextMenu
           menu={menu}
           targets={menuTargets}
-          sort={sort}
+          sort={place.type === "trash" || filters.query.trim() ? null : sort}
           onClose={() => setMenu(null)}
           onOpen={() => setViewerId(menu.ids[0])}
-          onSort={setSort}
+          onSort={chooseSort}
           onFavorite={() => edit({ type: "toggleFavorite", ids: menu.ids })}
           onColorTag={(colorTag) => edit({ type: "patch", ids: menu.ids, patch: { colorTag } })}
           onRating={(rating) => edit({ type: "patch", ids: menu.ids, patch: { rating } })}

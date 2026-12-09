@@ -2,7 +2,7 @@ package dev.forme.gallery.library
 
 /**
  * 사진 보기에서 좌우로 넘길 순서. 보관함에 보이는 칸의 순서와 같게 둔다.
- * 일 단위에서는 크게 둔 칸이 그날 맨 앞이므로 시간 순서와 조금 다르다. 월과 연 단위에는 칸이 없다.
+ * 일 단위에서는 정렬한 첫 항목을 크게 보여 준다. 월과 연 단위에는 칸이 없다.
  */
 fun viewerOrder(rows: List<LibraryRow>): List<MediaItem> = rows.mapNotNull { row ->
     when (row) {
