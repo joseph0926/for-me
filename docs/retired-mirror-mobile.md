@@ -33,3 +33,5 @@
 공식 기능에 없는 것은 두 컴퓨터의 거울 할 일을 한 목록으로 보는 화면과, 꺼진 컴퓨터의 초안 보존입니다. 이 차이만으로는 앱을 유지하지 않았습니다.
 
 공식 기능 설명은 2026-12-09에 읽은 문서 기준입니다. [Codex 원격 연결 공지](https://openai.com/index/work-with-codex-from-anywhere/), [Codex 원격 연결 설정](https://learn.chatgpt.com/docs/remote-connections), [Claude Code Remote Control](https://code.claude.com/docs/en/remote-control), [Claude Code 모바일](https://code.claude.com/docs/en/mobile)
+
+두 공식 기능을 처음부터 설정하고 확인하며 매일 쓰는 순서는 [폰 원격 설정 가이드](../apps/remote-guide/README.md)에 있습니다.
