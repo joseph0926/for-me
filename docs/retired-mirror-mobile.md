@@ -32,6 +32,19 @@
 
 공식 기능에 없는 것은 두 컴퓨터의 거울 할 일을 한 목록으로 보는 화면과, 꺼진 컴퓨터의 초안 보존입니다. 이 차이만으로는 앱을 유지하지 않았습니다.
 
+## 폐기 뒤 확인한 빈틈
+
+2026-12-10 폰 원격 설정 가이드대로 Remote Control을 써 본 사용자가, 공식 기능으로 모두 대체된다는 판단에 빈틈이 있다고 알렸습니다. 사용자 원문은 “직접 해보니 빈틈이있습니다”입니다.
+
+| 빈틈 | 공식 기능으로 되는 것 | 공식 기능에 없는 것 |
+|---|---|---|
+| 거울 메뉴 막대가 폰에 없음 | Remote Control 세션에 거울 할 일을 보여 달라고 하면 Claude가 `loop.py list`, `show`, `done`, `snooze`를 실행합니다. 이 Mac에서 `loop.py list`가 동작하는 것은 확인했고, 폰에서 해 보지는 않았습니다 | 앱을 열지 않아도 보이는 열린 할 일 수, 학습 공백과 배포 드리프트가 새로 생길 때 오는 알림, 한 번 눌러 끝내는 완료와 미루기 |
+
+### 할 일
+
+- [ ] **폰에서 거울 관련 앱이나 기능 개발.** 위 표의 빈틈을 폰에서 메우는 앱이나 기능을 만든다. 범위는 빈틈 목록을 다 모은 뒤 "공식 기능에 없는 것" 열에 남은 것으로 정한다. 만들기 전에 이 문서의 폐기 이유와, 같은 계열 중계 도구 huddle과 relay의 은퇴 기록을 함께 본다.
+  - 2026-12-10 사용자 요청으로 등록했다. 원문: “할일로 등록: 폰에서 미러 관련 앱이나 기능 개발해야하는거”
+
 공식 기능 설명은 2026-12-09에 읽은 문서 기준입니다. [Codex 원격 연결 공지](https://openai.com/index/work-with-codex-from-anywhere/), [Codex 원격 연결 설정](https://learn.chatgpt.com/docs/remote-connections), [Claude Code Remote Control](https://code.claude.com/docs/en/remote-control), [Claude Code 모바일](https://code.claude.com/docs/en/mobile)
 
 두 공식 기능을 처음부터 설정하고 확인하며 매일 쓰는 순서는 [폰 원격 설정 가이드](../apps/remote-guide/README.md)에 있습니다.
