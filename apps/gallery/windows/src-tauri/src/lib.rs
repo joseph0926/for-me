@@ -394,7 +394,13 @@ fn forward_changes(app: AppHandle, changes: mpsc::Receiver<()>) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let opened = std::env::current_dir().ok().and_then(|cwd| path_argument(std::env::args_os(), &cwd));
+    let mut builder = tauri::Builder::default();
+    if opened.is_some() {
+        // 탐색기에서 파일을 열면 보관함과 다른 경로로 취급해 지난 보관함 화면을 복원하거나 덮어쓰지 않는다.
+        builder = builder.append_invoke_initialization_script("window.__LASTFRAME_ROUTE__ = '/open-file';");
+    }
+    builder
         // Windows는 이미 켜져 있을 때 연 파일도 새 프로세스로 보낸다. 새 프로세스는 닫고 켜져 있는 창에서 연다.
         // 이 플러그인은 다른 플러그인보다 먼저 등록해야 한다.
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
@@ -419,7 +425,7 @@ pub fn run() {
                 None => responder.respond(thumbs::status(404)),
             }
         })
-        .setup(|app| {
+        .setup(move |app| {
             let handle = app.handle().clone();
             let data_dir = app.path().app_data_dir()?;
             let cache_dir = app.path().app_local_data_dir()?.join("thumbs");
@@ -438,7 +444,7 @@ pub fn run() {
                 changes: sender,
                 startup_warning: Mutex::new(warning),
                 external: RwLock::new(HashMap::new()),
-                opened: Mutex::new(std::env::current_dir().ok().and_then(|cwd| path_argument(std::env::args_os(), &cwd))),
+                opened: Mutex::new(opened),
             };
             watch_roots(&state, &roots);
             app.manage(state);

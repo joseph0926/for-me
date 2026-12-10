@@ -4,6 +4,7 @@ import { orderedGroups, readSort, type SortPreference } from "../../shared/sort"
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { AnimatePresence, motion } from "motion/react";
+import { getRestoredFrame } from "lastframe";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import galleryLogo from "../src-tauri/icons/gallery/128x128.png";
@@ -53,6 +54,7 @@ import { isNear } from "./palette";
 import { useLibrary } from "./useLibrary";
 import { useDelayedFlag } from "./useDelayedFlag";
 import { useMediaQuery } from "./useMediaQuery";
+import { useGalleryFrameReady } from "./useGalleryFrameReady";
 
 const wideLayout = () => window.innerWidth >= 1100;
 
@@ -99,6 +101,7 @@ export function App() {
   // 크게 보기 중에는 md 이상에서 옆 칸을 쓴다.
   const infoAsSheet = viewerId || external ? !mdUp : !lgUp;
   const showSkeleton = useDelayedFlag(loadState === "loading");
+  useGalleryFrameReady(loadState !== "loading" && !showSkeleton);
 
   const matchesColor = useCallback((item: MediaItem, color: string) => isNear(palettes[item.id] ?? [], color), [palettes]);
   const groups = useMemo(() => {
@@ -506,7 +509,7 @@ export function App() {
             ) : (
               <motion.div
                 key="grid"
-                initial={{ opacity: 0 }}
+                initial={getRestoredFrame() ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
                 className="flex min-h-0 flex-1 flex-col"

@@ -286,6 +286,7 @@ function Tile({ item, width, height, selected, focused, selecting, onSelect, onO
       ) : (
         <img
           src={src}
+          crossOrigin="anonymous"
           alt=""
           loading="lazy"
           decoding="async"

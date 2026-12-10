@@ -85,8 +85,8 @@ function toItem(dto: ItemDto): MediaItem {
     id: dto.id,
     kind: dto.kind,
     src: convertFileSrc(dto.path),
-    // 주소에 파일 버전을 넣어, 파일이 바뀌면 웹뷰 캐시 대신 새 썸네일을 받게 한다.
-    thumb: `${convertFileSrc(dto.id, "thumb")}?v=${encodeURIComponent(dto.version)}`,
+    // 0.2.0까지 저장한 응답에는 픽셀 읽기 허용 헤더가 없어 주소도 구분한다.
+    thumb: `${convertFileSrc(dto.id, "thumb")}?v=${encodeURIComponent(dto.version)}&copy=1`,
     path: dto.path,
     name: dto.title ?? dto.fileName,
     fileName: dto.fileName,

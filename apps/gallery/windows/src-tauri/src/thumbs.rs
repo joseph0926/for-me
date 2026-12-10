@@ -205,6 +205,7 @@ fn respond_file(responder: UriSchemeResponder, file: &Path, mime: &str) {
             Response::builder()
                 .status(200)
                 .header("Content-Type", mime)
+                .header("Access-Control-Allow-Origin", if tauri::is_dev() { "http://localhost:1420" } else { "http://tauri.localhost" })
                 // 주소에 파일 버전이 들어 있어 같은 주소의 내용은 바뀌지 않는다.
                 .header("Cache-Control", "max-age=31536000, immutable")
                 .body(bytes)
