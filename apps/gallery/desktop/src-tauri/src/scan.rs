@@ -19,6 +19,9 @@ pub enum Kind {
 pub struct Scanned {
     pub path: String,
     pub kind: Kind,
+    // 예전 휴지통 기록은 표시할 파일을 확인해 채운다.
+    #[serde(default)]
+    pub still_preview: Option<bool>,
     pub name: String,
     pub width: u32,
     pub height: u32,
@@ -84,6 +87,44 @@ pub fn scan_folder(root: &Path, folder_id: &str) -> ScanResult {
     result
 }
 
+// PNG, WebP, HEIF 등은 같은 확장자로 정지 사진과 애니메이션을 모두 담을 수 있다.
+#[cfg(target_os = "macos")]
+fn single_frame(path: &Path) -> bool {
+    use objc2::rc::Retained;
+    use objc2_foundation::{NSString, NSURL};
+    use std::ffi::c_void;
+
+    #[link(name = "ImageIO", kind = "framework")]
+    unsafe extern "C" {
+        fn CGImageSourceCreateWithURL(url: *const c_void, options: *const c_void) -> *const c_void;
+        fn CGImageSourceGetCount(source: *const c_void) -> usize;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        fn CFRelease(value: *const c_void);
+    }
+
+    let url = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
+    // NSURL은 CFURL과 호환되며 Create로 받은 참조 하나만 해제한다.
+    unsafe {
+        let source = CGImageSourceCreateWithURL(Retained::as_ptr(&url).cast(), std::ptr::null());
+        if source.is_null() { return false; }
+        let count = CGImageSourceGetCount(source);
+        CFRelease(source);
+        count == 1
+    }
+}
+
+pub fn supports_still_preview(path: &Path, kind: Kind) -> bool {
+    if !matches!(kind, Kind::Image) { return false; }
+    let ext = path.extension().and_then(|value| value.to_str()).unwrap_or("").to_ascii_lowercase();
+    if matches!(ext.as_str(), "jpg" | "jpeg" | "bmp") { return true; }
+    #[cfg(target_os = "macos")]
+    { single_frame(path) }
+    #[cfg(not(target_os = "macos"))]
+    { false }
+}
+
 pub fn read_item(path: &Path, kind: Kind, meta: &fs::Metadata, folder_id: &str) -> Option<Scanned> {
     let created_ms = meta
         .created()
@@ -104,6 +145,7 @@ pub fn read_item(path: &Path, kind: Kind, meta: &fs::Metadata, folder_id: &str) 
     Some(Scanned {
         path: path.to_string_lossy().into_owned(),
         kind,
+        still_preview: Some(supports_still_preview(path, kind)),
         name: path.file_name()?.to_string_lossy().into_owned(),
         width,
         height,
@@ -158,6 +200,15 @@ pub fn exif_stamp(text: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn only_single_frame_pngs_use_still_previews() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        assert!(supports_still_preview(&root.join("icons/icon.png"), Kind::Image));
+        assert!(!supports_still_preview(&root.join("tests/fixtures/two-frame.png"), Kind::Image));
+        assert!(!supports_still_preview(&root.join("missing.png"), Kind::Image));
+    }
 
     #[test]
     fn exif_stamps() {

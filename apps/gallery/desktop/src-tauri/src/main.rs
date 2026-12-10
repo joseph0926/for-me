@@ -142,7 +142,9 @@ fn build_library(app: &tauri::AppHandle, state: &AppState, notice: Option<String
     for entry in &stored.trash {
         let _ = scope.allow_file(&entry.trashed_path);
         let meta = stored.meta.get(&entry.original_path).cloned().unwrap_or_default();
-        views.push(ItemView { item: entry.item.clone(), meta, trashed_path: Some(entry.trashed_path.clone()) });
+        let mut item = entry.item.clone();
+        item.still_preview.get_or_insert_with(|| scan::supports_still_preview(Path::new(&entry.trashed_path), item.kind));
+        views.push(ItemView { item, meta, trashed_path: Some(entry.trashed_path.clone()) });
     }
 
     state.watch.lock().unwrap().retain(&roots);
