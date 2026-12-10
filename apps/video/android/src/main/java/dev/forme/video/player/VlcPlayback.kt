@@ -39,6 +39,7 @@ import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
 import org.videolan.libvlc.interfaces.IMedia
+import org.videolan.libvlc.interfaces.IVLCVout
 import org.videolan.libvlc.util.VLCVideoLayout
 import java.io.IOException
 
@@ -199,9 +200,10 @@ class VlcPlayback(
     }
 
     private fun attachPlayerViews(view: VLCVideoLayout) {
-        // 일시정지 중 회전해도 마지막 영상 버퍼를 새 화면 크기에 맞춰 표시한다.
         val active = player ?: return
-        active.attachViews(view, null, true, true)
+        // SurfaceView로 내보낸다. 영상이 앱 화면 그리기와 따로 합성되어 조작을 띄울 때 덜 끊긴다(QA-039, A16 실험 앱 체감과
+        // 가상 기기 측정). 대신 화면이 가려지면 표면이 사라지므로 다시 보일 때 [reattachLostViews]로 연결한다.
+        active.attachViews(view, null, true, false)
         // 끝난 영상을 다시 열 때도 출력 화면을 새로 붙이므로 고른 화면 모드를 함께 적용한다.
         active.videoScale = videoScale.vlcType
     }
@@ -211,9 +213,48 @@ class VlcPlayback(
         player?.videoScale = scale.vlcType
     }
 
+    /**
+     * SurfaceView의 표면은 홈이나 파일 선택기로 화면이 가려지면 사라지고, libVLC는 영상 출력 연결을 끊은 뒤 다시 잇지 않는다.
+     * 다시 보일 때 끊긴 연결만 새로 붙인다. 붙어 있으면 그대로 두어 처음 열 때와 회전 때는 아무것도 하지 않는다.
+     *
+     * 다시 붙이면 libVLC가 껐던 영상 트랙을 켜는데, 디코더가 기준 화면이 아닌 곳부터 받아 다음 기준 화면까지
+     * 검거나 깨진 장면이 남는다(가상 기기에서 약 5초). 표면이 준비되면 지금 위치로 정확히 다시 이동해
+     * 디코더가 기준 화면부터 읽게 한다. libVLC가 알려 준 현재 시각이나 대기 중인 이동 목표로 가므로 이어보기 위치는 바뀌지 않는다.
+     */
+    private fun reattachLostViews() {
+        val active = player ?: return
+        val view = layout ?: return
+        if (active.vlcVout.areViewsAttached()) return
+        active.detachViews()
+        active.vlcVout.addCallback(object : IVLCVout.Callback {
+            override fun onSurfacesCreated(vlcVout: IVLCVout) {
+                vlcVout.removeCallback(this)
+                // 영상 트랙은 이 알림 뒤에 libVLC가 켜므로 그다음 차례에 이동한다.
+                handler.post { if (player === active) redecodeCurrentPicture(active) }
+            }
+
+            override fun onSurfacesDestroyed(vlcVout: IVLCVout) = Unit
+        })
+        attachPlayerViews(view)
+    }
+
+    private fun redecodeCurrentPicture(active: MediaPlayer) {
+        if (closed || ended || scrubbing || !state.seekable) return
+        // 멈춘 동안에는 시간 알림이 없어 앞선 이동이 아직 대기 중일 수 있다. 그때는 그 목표로 다시 이동한다.
+        if (progress.pendingSeekMs != null) {
+            seekIssuedFor = null
+        } else {
+            selectPosition(active.time.takeIf { it >= 0 } ?: return)
+        }
+        applySeek()
+    }
+
     fun setVisible(visible: Boolean) {
         this.visible = visible
-        if (visible) playIfRequested() else {
+        if (visible) {
+            reattachLostViews()
+            playIfRequested()
+        } else {
             seekClock.pause(SystemClock.elapsedRealtime())
             handler.removeCallbacks(previewSeek)
             previewScheduled = false
