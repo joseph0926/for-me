@@ -251,13 +251,13 @@ test("앱 검색에 설치본 밖의 사본이 나오거나 빌드 결과가 색
   const [, found] = checkProduct(root, macLike(), macProbes({ found: [join(root, "Applications/App.app"), copy] }), "darwin").checks;
   assert.equal(found.state, "old");
   assert.equal(found.cause, "duplicate");
-  assert.match(found.detail, /Downloads\/App\.app/);
+  assert.ok(found.detail.includes(copy), found.detail);
 
   // 색인 반영 전이라 검색에 나오지 않은 빌드 결과도 사본으로 센다.
   prepareApp("app/target/App.app", "exe", 9);
   const [, unindexed] = checkProduct(root, macLike({ sameAs: "target/App.app" }), macProbes(), "darwin").checks;
   assert.equal(unindexed.state, "old");
-  assert.match(unindexed.detail, /target\/App\.app/);
+  assert.ok(unindexed.detail.includes(join("target", "App.app")), unindexed.detail);
 });
 
 test("앱 검색에 설치본이 나오지 않으면 미확인이고, 설치본이 없으면 없음이다", () => {
