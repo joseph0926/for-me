@@ -39,7 +39,7 @@ private fun sessionRecords(rows: List<SessionRow>) = LearningRecords(
     sessions = rows.mapNotNull { row ->
         val kind = sessionKindOf(row.kind) ?: return@mapNotNull null
         val day = row.finishedEpochDay ?: return@mapNotNull null
-        FinishedSession(kind, LocalDate.ofEpochDay(day), row.passageId, row.score)
+        FinishedSession(kind, LocalDate.ofEpochDay(day), row.passageId, row.score, row.retryChangedDetail)
     },
     studyTime = rows.groupBy { LocalDate.ofEpochDay(it.epochDay) }.mapValues { (_, sessions) ->
         StudyTime(
@@ -127,7 +127,7 @@ class LearningStore(private val database: LearningDatabase) {
             val records = sessionRecords(dao.currentPlanningSessions())
             val current = readingTasks(pack, records, today).firstOrNull { it.kind == task.kind }
             val passage = current?.passage ?: return@withTransaction null
-            if (!current.canStart || task.passage?.id != passage.id) return@withTransaction null
+            if (!current.canStart || task.passage != passage) return@withTransaction null
             val kind = if (task.kind == TaskKind.Short) SessionKind.Short else SessionKind.Reading
             startSession(kind, nowMillis, today, passage.id)
         }
@@ -165,8 +165,8 @@ class LearningStore(private val database: LearningDatabase) {
         dao.upsertProgress(current.copy(stage = stage, dueEpochDay = nextDue(stage, today)?.toEpochDay()))
     }
 
-    suspend fun finishSession(sessionId: Long, nowMillis: Long, today: LocalDate, seconds: Int, score: Int? = null) {
-        dao.finishSession(sessionId, nowMillis, today.toEpochDay(), seconds, score)
+    suspend fun finishSession(sessionId: Long, nowMillis: Long, today: LocalDate, seconds: Int, score: Int? = null, retryChangedDetail: Boolean = false) {
+        dao.finishSession(sessionId, nowMillis, today.toEpochDay(), seconds, score, retryChangedDetail)
     }
 
     suspend fun closeSession(sessionId: Long, seconds: Int) {

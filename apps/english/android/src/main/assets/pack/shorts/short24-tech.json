@@ -78,15 +78,16 @@
     },
     {
       "kind": "세부",
-      "prompt": "옆 버튼 사이에 간격을 둔 목적은 무엇인가요?",
+      "prompt": "변경 후 버튼을 누를 수 있는 영역은 최소 얼마인가요?",
       "choices": [
-        "실수로 누르는 일을 줄이려고",
-        "아이콘이 더 잘 보이게 하려고",
-        "한 손으로 사진을 넘기기 쉽게 하려고"
+        "가로와 세로가 각각 48dp",
+        "가로와 세로가 각각 24dp",
+        "가로와 세로가 각각 8dp"
       ],
       "answer": 0,
-      "evidence": "added 8 dp of space between neighboring buttons to reduce accidental taps",
-      "explain": "옆 버튼 사이에 8dp 간격을 두어 의도하지 않은 탭을 줄이기 위해서예요."
+      "evidence": "each touch target is now at least 48 by 48 dp",
+      "previousValueSentence": "The icons were only 24 dp wide, and the touch area was the same size.",
+      "explain": "24dp는 예전 너비예요. 여백을 더한 뒤에는 가로와 세로가 각각 48dp 이상이에요."
     }
   ]
 }

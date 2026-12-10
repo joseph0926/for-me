@@ -74,6 +74,7 @@ data class SessionRow(
     val seconds: Int = 0,
     val passageId: String? = null,
     val score: Int? = null,
+    @ColumnInfo(defaultValue = "0") val retryChangedDetail: Boolean = false,
 )
 
 data class DayCount(val epochDay: Long, val count: Int)
@@ -135,10 +136,10 @@ interface LearningDao {
     suspend fun insertSession(row: SessionRow): Long
 
     @Query(
-        "UPDATE sessions SET finishedAtMillis = :finishedAtMillis, finishedEpochDay = :epochDay, seconds = :seconds, score = :score " +
+        "UPDATE sessions SET finishedAtMillis = :finishedAtMillis, finishedEpochDay = :epochDay, seconds = :seconds, score = :score, retryChangedDetail = :retryChangedDetail " +
             "WHERE id = :sessionId AND finishedAtMillis IS NULL",
     )
-    suspend fun finishSession(sessionId: Long, finishedAtMillis: Long, epochDay: Long, seconds: Int, score: Int?)
+    suspend fun finishSession(sessionId: Long, finishedAtMillis: Long, epochDay: Long, seconds: Int, score: Int?, retryChangedDetail: Boolean = false)
 
     /** 마치지 않고 닫은 학습은 공부한 초만 남긴다. */
     @Query("UPDATE sessions SET seconds = MAX(seconds, :seconds) WHERE id = :sessionId AND finishedAtMillis IS NULL")
@@ -172,9 +173,9 @@ interface LearningDao {
 
 @Database(
     entities = [WordProgressRow::class, AnswerRow::class, SessionRow::class, WordbookRow::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class LearningDatabase : RoomDatabase() {
     abstract fun dao(): LearningDao

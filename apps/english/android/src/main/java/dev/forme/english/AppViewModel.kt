@@ -315,7 +315,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (read.run.phase != ReadingPhase.Summary) return
         activeState.value = null
         val seconds = (elapsedMillis / 1000).toInt()
-        lastSessionWrite = viewModelScope.launch { store.finishSession(read.sessionId, now(), LocalDate.now(), seconds, read.run.score) }
+        lastSessionWrite = viewModelScope.launch {
+            store.finishSession(read.sessionId, now(), LocalDate.now(), seconds, read.run.score, read.run.retryChangedDetail)
+        }
     }
 
     fun setInWordbook(wordId: String, add: Boolean) {

@@ -4,8 +4,9 @@
   "kind": "daily",
   "topic": "카페 영업시간 변경 공지",
   "title": "New opening hours at Maple Corner",
-  "text": "Dear customers,\n\nFrom Monday, March 3, Maple Corner Cafe will open one hour later on weekdays, at 8:00 instead of 7:00. To make up for it, we will stay open until 9:00 in the evening, two hours later than before. Weekend hours stay the same. If you have ordered a cake for an early pickup, please call us so we can arrange a time.",
+  "text": "Dear customers,\n\nFrom Monday, March 3, Maple Corner Cafe will open one hour later on weekdays, at 8:00 instead of 7:00. Before March 3, we closed at 7:00. To make up for it, we will stay open until 9:00 in the evening, two hours later than before. Weekend hours stay the same. If you have ordered a cake for an early pickup, please call us so we can arrange a time.",
   "glossary": {
+    "closed": { "meaning": "문을 닫았다", "pron": "클로즈드", "word": "close" },
     "dear": { "meaning": "친애하는 (편지나 공지의 첫인사)", "pron": "디어", "word": "dear" },
     "customers": { "meaning": "손님들, 고객들 (customer의 복수형)", "pron": "커스터머스", "word": "customer" },
     "from": { "meaning": "~부터", "pron": "프롬" },
@@ -81,6 +82,7 @@
       ],
       "answer": 0,
       "evidence": "we will stay open until 9:00 in the evening",
+      "previousValueSentence": "Before March 3, we closed at 7:00.",
       "explain": "저녁 9시까지 연다고 했고, 이는 이전보다 두 시간 늦은 시각이에요."
     }
   ]

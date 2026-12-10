@@ -49,6 +49,8 @@ data class Question(
     // 정답의 근거가 되는 지문 속 구절. 지문 글자 그대로다.
     val evidence: String,
     val explain: String,
+    // 변경 전 값을 설명하는 본문 문장. 이 문장을 답으로 고른 경우만 다른 글에서 다시 묻는다.
+    val previousValueSentence: String? = null,
 )
 
 @Serializable

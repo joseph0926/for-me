@@ -25,7 +25,10 @@ data class WordProgress(val wordId: String, val stage: Int, val due: LocalDate?,
 enum class SessionKind { Retry, Review, Learn, Reading, Short }
 
 /** 끝까지 마친 학습 한 번. 연속 일수와 오늘 마친 일을 이것으로 센다. */
-data class FinishedSession(val kind: SessionKind, val on: LocalDate, val passageId: String? = null, val score: Int? = null)
+data class FinishedSession(
+    val kind: SessionKind, val on: LocalDate, val passageId: String? = null, val score: Int? = null,
+    val retryChangedDetail: Boolean = false,
+)
 
 /**
  * 홈과 기록 화면이 읽는 학습 기록. 날짜는 그때의 기기 시간대 날짜다(docs/research.md "오늘의 경계").
@@ -168,8 +171,15 @@ private fun shortTask(pack: Pack, shorts: List<FinishedSession>, shortsToday: Li
     val byId = pack.shorts.associateBy { it.id }
     val byKind = shortsToday.mapNotNull { byId[it.passageId]?.kind }.groupingBy { it }.eachCount()
     val lastRead = shorts.mapIndexed { index, session -> session.passageId to index }.toMap()
-    val next = pack.shorts.minWith(compareBy({ byKind[it.kind] ?: 0 }, { lastRead[it.id] ?: -1 }))
-    return TodayTask(TaskKind.Short, 1, done = false, passage = next, reread = next.id in lastRead, secondsLeft = secondsLeft)
+    val previous = shorts.lastOrNull()
+    val changedValueTexts = pack.shorts.filter { passage -> passage.questions.any { it.previousValueSentence != null } }
+    val retries = if (previous?.retryChangedDetail == true) changedValueTexts.filter { it.id != previous.passageId } else emptyList()
+    val firstToday = shortsToday.isEmpty()
+    val candidates = retries.ifEmpty { pack.shorts }
+    val next = candidates.minWith(compareBy({ byKind[it.kind] ?: 0 }, { lastRead[it.id] ?: -1 },
+        { if (firstToday && it in changedValueTexts) 0 else 1 }))
+    val passage = if (firstToday || retries.isNotEmpty()) next.withEvidenceQuestion() else next
+    return TodayTask(TaskKind.Short, 1, done = false, passage = passage, reread = next.id in lastRead, secondsLeft = secondsLeft)
 }
 
 /**
