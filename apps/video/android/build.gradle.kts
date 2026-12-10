@@ -1,5 +1,5 @@
 // 앱 버전은 시맨틱 버전 하나만 고친다. 올리는 규칙은 README의 버전 절을 따른다.
-val appVersion = "0.11.0"
+val appVersion = "0.11.1"
 
 plugins {
     id("com.android.application")
@@ -20,6 +20,15 @@ android {
         versionCode = semanticVersionCode(appVersion)
         versionName = appVersion
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+    }
+    buildTypes {
+        release {
+            // 휴대폰에 이미 설치된 디버그 빌드와 같은 키로 서명해야 기록과 파일 권한을 지킨 채 덮어 설치된다.
+            // 디버그 키는 머신마다 달라, 설치에 쓴 머신에서 만든 릴리스만 덮어 설치된다(README의 Android 절).
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
     buildFeatures {
         compose = true
