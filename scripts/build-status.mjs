@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // 오늘의레퍼런스 캡처 폴더의 위치는 그 저장소(2026-12-03 for-me에서 비공개 저장소로 이전)가 정한다.
@@ -22,6 +22,10 @@ const generatedDirs = new Set(["node_modules", "dist", "target", "build", ".grad
 // installs의 kind: android(adb로 기기마다), exe(Windows 실행 파일), app(macOS 앱 번들. path의 ~는 홈 폴더).
 // installs의 tauriBundleType: Tauri 설치 파일로 설치하는 제품에 둔다. 설치 파일이 실행 파일에 써 넣는 설치 형식이다(NSIS는 NSS).
 // app의 bundleId는 앱 검색에서 같은 앱의 다른 사본을 찾는 데 쓴다. sameAs는 설치에 쓰는 빌드 결과의 번들이다.
+// 아래 필드는 build-sync.mjs가 맞출 때만 쓴다. rebuild는 이 제품의 builds를 모두 다시 만드는 README의 명령,
+// depsInstall은 pnpm 의존성을 다시 설치하는 명령이다(program의 gradlew는 운영체제에 맞는 래퍼로 바뀐다).
+// android의 apk는 기기에 덮어쓰기 설치할 디버그 APK 폴더, exe의 via는 설치본을 맞추는 방식(copy: 빌드 결과 복사,
+// installer: 설치 파일 실행)이다. 이 필드가 없는 제품은 맞추는 방법을 README에서 찾도록 안내만 한다.
 export const products = [
   {
     id: "video",
@@ -33,7 +37,8 @@ export const products = [
       { label: "디버그 APK", kind: "apk", path: "android/build/outputs/apk/debug" },
       { label: "릴리스 APK", kind: "apk", path: "android/build/outputs/apk/release" },
     ],
-    installs: [{ kind: "android", packageId: "dev.forme.video" }],
+    rebuild: gradle(":android:lintDebug", ":android:testDebugUnitTest", ":android:assembleDebug", ":android:assembleRelease"),
+    installs: [{ kind: "android", packageId: "dev.forme.video", apk: "android/build/outputs/apk/debug" }],
   },
   {
     id: "music",
@@ -45,7 +50,8 @@ export const products = [
       { label: "디버그 APK", kind: "apk", path: "android/build/outputs/apk/debug" },
       { label: "릴리스 APK", kind: "apk", path: "android/build/outputs/apk/release" },
     ],
-    installs: [{ kind: "android", packageId: "dev.forme.music" }],
+    rebuild: gradle(":android:lintDebug", ":android:testDebugUnitTest", ":android:assembleDebug", ":android:assembleRelease"),
+    installs: [{ kind: "android", packageId: "dev.forme.music", apk: "android/build/outputs/apk/debug" }],
   },
   {
     id: "gallery",
@@ -57,7 +63,8 @@ export const products = [
       { label: "디버그 APK", kind: "apk", path: "android/build/outputs/apk/debug" },
       { label: "릴리스 APK", kind: "apk", path: "android/build/outputs/apk/release" },
     ],
-    installs: [{ kind: "android", packageId: "dev.forme.gallery" }],
+    rebuild: gradle(":android:lintDebug", ":android:testDebugUnitTest", ":android:assembleDebug", ":android:assembleRelease"),
+    installs: [{ kind: "android", packageId: "dev.forme.gallery", apk: "android/build/outputs/apk/debug" }],
   },
   {
     id: "gallery-mac",
@@ -85,7 +92,8 @@ export const products = [
       { label: "디버그 APK", kind: "apk", path: "android/build/outputs/apk/debug" },
       { label: "릴리스 APK", kind: "apk", path: "android/build/outputs/apk/release" },
     ],
-    installs: [{ kind: "android", packageId: "dev.forme.english" }],
+    rebuild: gradle(":android:lintDebug", ":android:testDebugUnitTest", ":android:check", ":android:assembleDebug", ":android:assembleRelease"),
+    installs: [{ kind: "android", packageId: "dev.forme.english", apk: "android/build/outputs/apk/debug" }],
   },
   {
     id: "screen-gif",
@@ -94,12 +102,15 @@ export const products = [
     version: { file: "src-tauri/tauri.conf.json", jsonKey: "version" },
     sources: ["src", "src-tauri", "encoder", "Cargo.toml", "Cargo.lock", "index.html", "package.json", "pnpm-lock.yaml", "vite.config.ts"],
     builds: [{ label: "릴리스 실행 파일", kind: "exe", path: "target/release/screen-gif.exe", os: "win32" }],
+    rebuild: { program: "pnpm", args: ["tauri", "build", "--no-bundle"] },
+    depsInstall: { program: "pnpm", args: ["install"] },
     installs: [
       {
         kind: "exe",
         label: "Windows 설치본",
         path: "%LOCALAPPDATA%/Programs/screen-gif/screen-gif.exe",
         sameAs: "target/release/screen-gif.exe",
+        via: "copy",
         os: "win32",
       },
       {
@@ -123,6 +134,8 @@ export const products = [
       { label: "릴리스 실행 파일", kind: "exe", path: "src-tauri/target/release/screen-note.exe", os: "win32" },
       { label: "설치 파일", kind: "nsis", path: "src-tauri/target/release/bundle/nsis", os: "win32" },
     ],
+    rebuild: { program: "corepack", args: ["pnpm", "tauri", "build", "--bundles", "nsis", "--", "--locked"] },
+    depsInstall: { program: "corepack", args: ["pnpm", "install", "--frozen-lockfile"] },
     installs: [
       {
         kind: "exe",
@@ -130,6 +143,7 @@ export const products = [
         path: "%LOCALAPPDATA%/Screen Note/screen-note.exe",
         sameAs: "src-tauri/target/release/screen-note.exe",
         tauriBundleType: "NSS",
+        via: "installer",
         os: "win32",
       },
       {
@@ -174,6 +188,11 @@ export const products = [
     ],
   },
 ];
+
+// Android 앱 README의 자동 검사 명령. 데몬을 남기지 않도록 --no-daemon으로 실행한다.
+function gradle(...tasks) {
+  return { program: "gradlew", args: ["--no-daemon", ...tasks] };
+}
 
 // 갤러리는 주제 파일을 빌드에 묶으므로 topic.ts와 topics/도 갤러리의 소스로 본다.
 function todayRefBuilds(productDir) {
@@ -259,7 +278,7 @@ function newestInstaller(dir) {
 }
 
 // 산출물의 위치, 버전과 만든 시각. 산출물이 없으면 null.
-function readArtifact(productDir, build, probes) {
+export function readArtifact(productDir, build, probes) {
   const path = join(productDir, build.path);
   if (build.kind === "nsis") {
     const installer = newestInstaller(path);
@@ -414,7 +433,7 @@ function checkAppSearch(install, path, build, probes) {
     return { label, state: "unchecked", detail: `${install.bundleId} 앱 검색 조회 실패` };
   }
   const copies = found.filter((candidate) => candidate !== path);
-  const buildIndexed = existsSync(build) && !build.split("/").some((part) => part.endsWith(".noindex"));
+  const buildIndexed = existsSync(build) && !build.split(sep).some((part) => part.endsWith(".noindex"));
   if (buildIndexed && !copies.includes(build)) copies.push(build);
   if (copies.length > 0) {
     return { label, state: "old", cause: "duplicate", detail: `설치본 밖에 같은 앱 ${copies.length}개: ${copies.join(", ")}` };
@@ -422,6 +441,8 @@ function checkAppSearch(install, path, build, probes) {
   if (!found.includes(path)) return { label, state: "unchecked", detail: "검색 결과에 설치본이 없음. 색인 반영 전이거나 Spotlight가 꺼져 있음" };
   return { label, state: "ok", detail: "설치본 한 곳만 나옴" };
 }
+
+export const noAndroidDevice = "연결된 기기나 가상 기기 없음";
 
 function checkAndroidInstall(install, sourceVersion, probes) {
   let devices;
@@ -431,19 +452,19 @@ function checkAndroidInstall(install, sourceVersion, probes) {
     return [{ label: "Android 기기", state: "unchecked", detail: "adb 기기 목록 조회 실패" }];
   }
   if (devices === null) return [{ label: "Android 기기", state: "unchecked", detail: "adb를 찾지 못함" }];
-  if (devices.length === 0) return [{ label: "Android 기기", state: "unchecked", detail: "연결된 기기나 가상 기기 없음" }];
+  if (devices.length === 0) return [{ label: "Android 기기", state: "unchecked", detail: noAndroidDevice }];
   return devices.map((serial) => {
     const label = `기기 ${serial}`;
     let version;
     try {
       version = probes.androidVersion(serial, install.packageId);
     } catch {
-      return { label, state: "unchecked", detail: `${install.packageId} 설치 버전 조회 실패` };
+      return { label, serial, state: "unchecked", detail: `${install.packageId} 설치 버전 조회 실패` };
     }
-    if (!version) return { label, state: "missing", detail: `${install.packageId} 설치 안 됨` };
-    if (!sourceVersion) return { label, state: "unchecked", detail: `설치 버전 ${version}, 소스 버전을 읽지 못함` };
-    if (version !== sourceVersion) return { label, state: "old", cause: "version", detail: `${version}, 소스는 ${sourceVersion}` };
-    return { label, state: "ok", detail: version };
+    if (!version) return { label, serial, state: "missing", detail: `${install.packageId} 설치 안 됨` };
+    if (!sourceVersion) return { label, serial, state: "unchecked", detail: `설치 버전 ${version}, 소스 버전을 읽지 못함` };
+    if (version !== sourceVersion) return { label, serial, state: "old", cause: "version", detail: `${version}, 소스는 ${sourceVersion}` };
+    return { label, serial, state: "ok", detail: version };
   });
 }
 
@@ -546,18 +567,23 @@ export function systemProbes(platform = process.platform) {
   };
 }
 
-function findAdb(platform) {
-  const exe = platform === "win32" ? "adb.exe" : "adb";
+// adb가 있는 Android SDK 폴더. 없으면 null.
+export function androidSdkRoot(platform = process.platform) {
   const sdkRoots = [
     process.env.ANDROID_HOME,
     process.env.ANDROID_SDK_ROOT,
     platform === "win32" ? process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "Android", "Sdk") : join(homedir(), "Library", "Android", "sdk"),
   ];
-  for (const sdkRoot of sdkRoots) {
-    const adb = sdkRoot && join(sdkRoot, "platform-tools", exe);
-    if (adb && existsSync(adb)) return adb;
-  }
-  return null;
+  return sdkRoots.find((sdkRoot) => sdkRoot && existsSync(join(sdkRoot, "platform-tools", adbName(platform)))) ?? null;
+}
+
+export function adbName(platform = process.platform) {
+  return platform === "win32" ? "adb.exe" : "adb";
+}
+
+function findAdb(platform) {
+  const sdkRoot = androidSdkRoot(platform);
+  return sdkRoot && join(sdkRoot, "platform-tools", adbName(platform));
 }
 
 // 설치 경로의 %환경 변수%(Windows)와 앞머리 ~(홈 폴더)를 푼다. 환경 변수가 비어 있으면 null.
@@ -571,7 +597,7 @@ function expandPath(path) {
   return missing ? null : resolve(expanded);
 }
 
-function sha256(content) {
+export function sha256(content) {
   return createHash("sha256").update(content).digest("hex");
 }
 
@@ -579,13 +605,13 @@ function osName(platform) {
   return { darwin: "macOS", win32: "Windows", linux: "Linux" }[platform] ?? platform;
 }
 
-function formatTime(ms) {
+export function formatTime(ms) {
   const d = new Date(ms);
   const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-const stateLabels = { ok: "최신", old: "오래됨", missing: "없음", unchecked: "미확인" };
+export const stateLabels = { ok: "최신", old: "오래됨", missing: "없음", unchecked: "미확인" };
 
 function printReport(node, results, platform) {
   const lines = [`[${stateLabels[node.state]}] ${node.detail}`, ""];
