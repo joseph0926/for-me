@@ -1,11 +1,12 @@
 // 크게 보기(r2): 위쪽 파일 이름과 동작, 이미지 확대와 끌어 옮기기, 아래 필름 띠와 크기, 배율 막대.
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent as ReactPointerEvent } from "react";
 
 import { attachGentleScroll, useImageGestures } from "../imageGestures";
 import { canEdit } from "../backend";
 import { formatBytes } from "../format";
 import type { MediaItem } from "../library";
+import { findPreview } from "../photoPreviews";
 import { Thumb } from "./Thumb";
 import { ChevronLeft, PencilIcon, FilmIcon, FitIcon, HeartIcon, InfoIcon, TrashIcon, ZoomInIcon, ZoomOutIcon } from "./Icons";
 import { VideoPlayer } from "./VideoPlayer";
@@ -31,18 +32,58 @@ const stagePadding = 32;
 const idleMs = 2000;
 const chromeFade = { duration: 0.16, ease: "easeOut" } as const;
 
+// 현재 원본은 항상 열고, 양옆 원본은 해독한 픽셀의 예상 용량이 한도 안일 때만 유지한다.
+function nearbyPhotos(items: MediaItem[], index: number, previousId: string | null) {
+  const current = items[index];
+  const pixelBytes = (item: MediaItem) => item.width * item.height * 4;
+  let remaining = 128 * 1024 * 1024 - pixelBytes(current);
+  if (current.kind === "video") return [];
+  const photos = [current];
+  if (!current.stillPreview) return photos;
+  const neighbors = [items[index - 1], items[index + 1]];
+  // 양옆 중 한 장만 들어갈 때는 방금 보고 온 사진으로 되돌아갈 수 있게 한다.
+  if (neighbors[1]?.id === previousId) neighbors.reverse();
+  for (const neighbor of neighbors) {
+    if (!neighbor?.stillPreview || pixelBytes(neighbor) <= 0 || pixelBytes(neighbor) > remaining) continue;
+    remaining -= pixelBytes(neighbor);
+    photos.push(neighbor);
+  }
+  return photos;
+}
+
 export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onTrash, infoOpen, onToggleInfo }: ViewerProps) {
   const item = items[index];
+  const [previousId, setPreviousId] = useState<string | null>(null);
   const [filmstrip, setFilmstrip] = useState(true);
   const [zoom, setZoom] = useState<Zoom>("fit");
   const [box, setBox] = useState({ width: 0, height: 0 });
   const stage = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
+  const [stripRange, setStripRange] = useState({ start: 0, end: 0 });
   const attachStrip = useCallback((element: HTMLDivElement | null) => {
     strip.current = element;
     if (!element) return;
+    const updateRange = () => {
+      const button = element.firstElementChild as HTMLElement | null;
+      if (!button) return;
+      const style = getComputedStyle(element);
+      const step = button.offsetWidth + parseFloat(style.columnGap);
+      if (!step) return;
+      // 양쪽 한 화면까지 미리 그리고, 먼 칸은 버튼만 남겨 바로 이동할 수 있게 한다.
+      const left = element.scrollLeft - parseFloat(style.paddingLeft);
+      const width = element.clientWidth;
+      const start = Math.max(0, Math.floor((left - width) / step));
+      const end = Math.ceil((left + width * 2) / step);
+      setStripRange((old) => old.start === start && old.end === end ? old : { start, end });
+    };
+    updateRange();
+    const observer = new ResizeObserver(updateRange);
+    observer.observe(element);
+    element.addEventListener("scroll", updateRange, { passive: true });
     const detach = attachGentleScroll(element, "x");
     return () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", updateRange);
       detach();
       strip.current = null;
     };
@@ -109,6 +150,7 @@ export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onT
     setScale(next ?? (direction > 0 ? maxZoom : minZoom));
   };
   const go = (next: number) => {
+    if (next !== index) setPreviousId(item.id);
     setZoom("fit");
     onIndex(next);
   };
@@ -193,11 +235,12 @@ export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onT
       </motion.header>
 
       <div ref={stage} className="relative min-h-0 flex-1">
-        {item.kind === "video" ? (
-          <VideoPlayer key={item.id} item={item} />
-        ) : (
-          <ImageStage key={item.id} item={item} scale={scale} box={box} onToggleZoom={() => (zoom === "fit" ? setScale(1) : setZoom("fit"))} onWheelZoom={zoomBy} />
-        )}
+        {item.kind === "video" && <VideoPlayer key={item.src} item={item} />}
+        {nearbyPhotos(items, index, previousId).map((photo) => (
+          <Activity key={photo.src} mode={photo.id === item.id ? "visible" : "hidden"}>
+            <ImageStage item={photo} scale={scale} box={box} onToggleZoom={() => (zoom === "fit" ? setScale(1) : setZoom("fit"))} onWheelZoom={zoomBy} />
+          </Activity>
+        ))}
         {/* 앞뒤 이동은 아래 필름 띠와 ←, →가 맡는다(tastepin 크게 보기: 아래 필름 띠). 사진 양옆에 떠 있던 둥근 화살표는 뺐다. */}
       </div>
 
@@ -228,7 +271,9 @@ export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onT
                   i === index ? "opacity-100 outline-2 -outline-offset-2 outline-white" : "opacity-55 hover:opacity-90"
                 }`}
               >
-                <Thumb item={other} className="pointer-events-none size-full object-cover" />
+                {i >= stripRange.start && i < stripRange.end && (
+                  <Thumb item={other} className="pointer-events-none size-full object-cover" />
+                )}
               </button>
             ))}
           </motion.div>
@@ -340,6 +385,14 @@ function ImageStage({ item, scale, box, onToggleZoom, onWheelZoom }: StageProps)
     setDragging(false);
   };
 
+  const image = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    const element = image.current;
+    if (!element || element.complete && element.naturalWidth > 0) return;
+    const preview = findPreview(item.src);
+    if (preview) element.style.backgroundImage = `url("${preview.url}")`;
+  }, [item.src]);
+
   const imageStage = useRef<HTMLDivElement>(null);
   useImageGestures(imageStage, onWheelZoom, movable ? (dx, dy) => {
     setOffset((previous) => {
@@ -359,11 +412,13 @@ function ImageStage({ item, scale, box, onToggleZoom, onWheelZoom }: StageProps)
       onPointerCancel={endDrag}
     >
       {unreadable ? <p role="alert">이미지를 표시할 수 없습니다. 파일 위치와 읽기 권한을 확인하세요.</p> : <img
+        ref={image}
+        onLoad={(event) => { event.currentTarget.style.backgroundImage = ""; }}
         onError={() => setUnreadable(true)}
         src={item.src}
         alt={item.name}
         draggable={false}
-        className="max-w-none select-none"
+        className="max-w-none bg-contain bg-center bg-no-repeat select-none"
         style={{ width: shownWidth, height: shownHeight, transform: `translate(${shown.x}px, ${shown.y}px)` }}
       />}
     </div>

@@ -2,7 +2,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
-import type { ColorTag, MediaItem, MediaKind } from "./library";
+import { versionedSource, type ColorTag, type MediaItem, type MediaKind } from "./library";
 
 export interface FolderView {
   id: string;
@@ -23,6 +23,7 @@ export interface Meta {
 export interface Scanned {
   path: string;
   kind: MediaKind;
+  stillPreview: boolean;
   name: string;
   width: number;
   height: number;
@@ -74,7 +75,8 @@ export function fromScanned(item: Scanned, meta: Meta, trashedPath: string | nul
     trashedPath,
     trashOrder: trashedPath ? trashOrder : 0,
     kind: item.kind,
-    src: convertFileSrc(shownPath) + "?v=" + item.modifiedMs,
+    stillPreview: item.stillPreview,
+    src: versionedSource(convertFileSrc(shownPath), item),
     modifiedMs: item.modifiedMs,
     name: item.name,
     width: item.width,
@@ -100,6 +102,7 @@ export function toScanned(item: MediaItem): Scanned {
     path: item.path,
     modifiedMs: item.modifiedMs,
     kind: item.kind,
+    stillPreview: item.stillPreview,
     name: item.name,
     width: item.width,
     height: item.height,

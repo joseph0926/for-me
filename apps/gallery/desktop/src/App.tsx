@@ -6,7 +6,7 @@ import { Compare } from "./components/Compare";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { Activity, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useFrameReady } from "lastframe/react";
 
 import { ContextMenu, type MenuState } from "./components/ContextMenu";
@@ -60,6 +60,7 @@ import {
   type MediaItem,
   type Place,
 } from "./library";
+import { retainPreviews } from "./photoPreviews";
 import { isNear } from "./palette";
 import { usePalettes } from "./usePalettes";
 import { useVisibleThumbsReady } from "./useVisibleThumbsReady";
@@ -77,6 +78,11 @@ export function App() {
   const palettes = usePalettes(thumbsReady ? items : noItems);
   const [place, setPlace] = useState<Place>({ type: "all" });
   const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [visitedKinds, setVisitedKinds] = useState<Filters["kind"][]>([null]);
+  const changeFilters = (next: Filters) => {
+    setFilters(next);
+    setVisitedKinds((visited) => visited.includes(next.kind) ? visited : [...visited, next.kind]);
+  };
   const [sort, setSort] = useState(readSort);
   const chooseSort = (next: SortPreference) => {
     setSort(next);
@@ -92,25 +98,41 @@ export function App() {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [finder, setFinder] = useState<{ items: MediaItem[]; index: number } | null>(null);
+  const finderItems = finder?.items;
+  useEffect(() => {
+    const sources = new Set(items.map((item) => item.src));
+    for (const item of finderItems ?? []) sources.add(item.src);
+    retainPreviews(sources);
+  }, [items, finderItems]);
   const [viewerId, setViewerId] = useState<string | null>(null);
   const [infoOpen, setInfoOpen] = useState(wideLayout);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const matchesColor = useCallback((item: MediaItem, color: string) => isNear(palettes[item.id] ?? [], color), [palettes]);
+  const filterPalettes = filters.color ? palettes : null;
+  const matchesColor = useCallback((item: MediaItem, color: string) => isNear(filterPalettes?.[item.id] ?? [], color), [filterPalettes]);
   const hiddenRoots = useMemo(() => folderViews.filter((folder) => folder.hidden).map((folder) => folder.path), [folderViews]);
-  const groups = useMemo(() => {
-    const filtered = applyFilters(itemsInPlace(items, place, hiddenRoots), filters, matchesColor);
-    return orderedGroups(filtered, sort, place.type === "trash", filters.query);
-  }, [items, place, filters, sort, matchesColor, hiddenRoots]);
-  const ordered = groups.flatMap((group) => group.items);
+  const placeItems = useMemo(() => itemsInPlace(items, place, hiddenRoots), [items, place, hiddenRoots]);
+  const { kind, color, tags: filterTags, minRating, query } = filters;
+  const allKindGroups = useMemo(() => {
+    const filtered = applyFilters(placeItems, { kind: null, color, tags: filterTags, minRating, query }, matchesColor);
+    return orderedGroups(filtered, sort, place.type === "trash", query);
+  }, [placeItems, color, filterTags, minRating, query, matchesColor, sort, place.type]);
+  const tabs = useMemo(() => visitedKinds.map((tabKind) => ({
+    kind: tabKind,
+    groups: tabKind === null ? allKindGroups : allKindGroups.flatMap((group) => {
+      const items = group.items.filter((item) => item.kind === tabKind);
+      return items.length ? [{ ...group, items }] : [];
+    }),
+  })), [allKindGroups, visitedKinds]);
+  const activeTab = tabs.find((tab) => tab.kind === kind);
+  const ordered = activeTab?.groups.flatMap((group) => group.items) ?? [];
   const orderedIds = ordered.map((item) => item.id);
   const visibleSelection = ordered.filter((item) => selected.includes(item.id));
   const selectedSet = new Set(visibleSelection.map((item) => item.id));
   const viewerIndex = viewerId ? orderedIds.indexOf(viewerId) : -1;
   const counts = countByKind(ordered);
-  const placeItems = itemsInPlace(items, place, hiddenRoots);
   const tags = allTags(items.filter((item) => !item.trashed));
 
   const showToast = useCallback((message: string, undo?: () => void) =>
@@ -473,6 +495,16 @@ export function App() {
     );
 
   const sheetOpen = sidebarOpen || (infoOpen && (viewerId !== null || !wideLayout()));
+  const gridProps = {
+    columnWidth,
+    selected: selectedSet,
+    focusId,
+    empty: emptyMessage,
+    onSelect: select,
+    onClearSelection: clearSelection,
+    onOpen: (id: string) => { if (place.type !== "trash") setViewerId(id); },
+    onContextMenu: openMenu,
+  };
 
   return (
     <>
@@ -549,7 +581,7 @@ export function App() {
         <main className="relative flex min-w-0 flex-1 flex-col" aria-label={`${placeLabel(place)} 격자`}>
           <FilterBar
             filters={filters}
-            onFilters={setFilters}
+            onFilters={changeFilters}
             placeItems={placeItems}
             tags={tags}
             sort={place.type === "trash" || filters.query.trim() ? null : sort}
@@ -557,17 +589,11 @@ export function App() {
             columnWidth={columnWidth}
             onColumnWidth={setColumnWidth}
           />
-          <Grid
-            groups={groups}
-            columnWidth={columnWidth}
-            selected={selectedSet}
-            focusId={focusId}
-            empty={emptyMessage}
-            onSelect={select}
-            onClearSelection={clearSelection}
-            onOpen={(id) => (place.type === "trash" ? undefined : setViewerId(id))}
-            onContextMenu={openMenu}
-          />
+          {tabs.map((tab) => (
+            <Activity key={tab.kind ?? "all"} mode={kind === tab.kind ? "visible" : "hidden"}>
+              <Grid {...gridProps} groups={tab.groups} />
+            </Activity>
+          ))}
           <SelectionBar
             onCompare={canCompare(visibleSelection) ? () => openCompare(visibleSelection) : undefined}
             count={visibleSelection.length}
@@ -691,7 +717,7 @@ function neighbour(current: string | null, key: string, ids: string[]): string |
   if (key === "ArrowRight") return ids[Math.min(ids.length - 1, index + 1)];
   const cells = Array.from(document.querySelectorAll<HTMLElement>("[data-item]"), (tile) => ({
     id: tile.dataset.item!, rect: tile.getBoundingClientRect(),
-  }));
+  })).filter(({ rect }) => rect.width > 0 && rect.height > 0);
   const from = cells.find((cell) => cell.id === current)?.rect;
   if (!from) return current;
   const centerX = from.left + from.width / 2;

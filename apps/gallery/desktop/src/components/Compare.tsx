@@ -109,14 +109,21 @@ export function Compare({ items, onClose }: { items: [MediaItem, MediaItem]; onC
         </button>
       </header>
 
-      <div className="relative min-h-0 flex-1">
-        {mode === "side" ? (
-          <div className="flex size-full gap-0.5">
-            <SidePane item={a} label="A" view={view} onView={setView} />
-            <SidePane item={b} label="B" view={view} onView={setView} />
-          </div>
-        ) : (
-          <SliderStage a={a} b={b} view={view} onView={setView} split={split} onSplit={setSplit} />
+      <div className="relative flex min-h-0 flex-1 gap-0.5">
+        {items.map((item) => (
+          <PhotoPane
+            key={item.src}
+            item={item}
+            frameItem={mode === "slider" ? a : item}
+            first={item.id === a.id}
+            mode={mode}
+            split={split}
+            view={view}
+            onView={setView}
+          />
+        ))}
+        {mode === "slider" && (
+          <SliderControls a={a} view={view} onView={setView} split={split} onSplit={setSplit} />
         )}
       </div>
 
@@ -142,7 +149,7 @@ function FileLine({ label, item, alignEnd = false }: { label: string; item: Medi
   );
 }
 
-function useBox(ref: RefObject<HTMLElement | null>) {
+function useBox(ref: RefObject<HTMLElement | null>, mode?: Mode) {
   const [box, setBox] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const element = ref.current;
@@ -151,7 +158,7 @@ function useBox(ref: RefObject<HTMLElement | null>) {
     const observer = new ResizeObserver(([entry]) => setBox({ width: entry.contentRect.width, height: entry.contentRect.height }));
     observer.observe(element);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, mode]);
   return box;
 }
 
@@ -206,33 +213,50 @@ function useZoomPan(
   return { startPan, movePan, endPan, dragging, reset: () => onView(fitView) };
 }
 
-function SidePane({ item, label, view, onView }: { item: MediaItem; label: string; view: View; onView: Dispatch<SetStateAction<View>> }) {
+interface PaneProps {
+  item: MediaItem;
+  frameItem: MediaItem;
+  first: boolean;
+  mode: Mode;
+  split: number;
+  view: View;
+  onView: Dispatch<SetStateAction<View>>;
+}
+
+function PhotoPane({ item, frameItem, first, mode, split, view, onView }: PaneProps) {
   const stage = useRef<HTMLDivElement>(null);
-  const box = useBox(stage);
-  const scale = fitScale(item, box) * view.zoom;
-  const shown = { width: item.width * scale, height: item.height * scale };
+  const box = useBox(stage, mode);
+  const scale = fitScale(frameItem, box) * view.zoom;
+  const shown = { width: frameItem.width * scale, height: frameItem.height * scale };
   const offset = clampOffset(view, shown, box);
   const pan = useZoomPan(stage, item, box, view, onView, offset);
   const movable = view.zoom > 1;
+  const overlay = mode === "slider";
+  const position = overlay ? "absolute inset-0" : "relative min-w-0 flex-1 bg-black/40";
 
   return (
     <div
       ref={stage}
-      className={`relative min-w-0 flex-1 overflow-hidden bg-black/40 ${movable ? (pan.dragging ? "cursor-grabbing" : "cursor-grab") : ""}`}
+      className={`${position} overflow-hidden ${movable ? (pan.dragging ? "cursor-grabbing" : "cursor-grab") : ""}`}
+      style={{
+        order: first ? 0 : 1,
+        zIndex: overlay && !first ? 1 : undefined,
+        clipPath: overlay && !first ? `inset(0 0 0 ${split * 100}%)` : undefined,
+      }}
       onDoubleClick={pan.reset}
       onPointerDown={(event) => movable && pan.startPan(event)}
       onPointerMove={pan.movePan}
       onPointerUp={pan.endPan}
       onPointerCancel={pan.endPan}
     >
-      <Picture item={item} shown={shown} offset={offset} />
-      <Badge label={label} className="left-3" />
+      <Picture item={item} shown={shown} offset={offset} contain={overlay && !first} />
+      {!overlay && <Badge label={first ? "A" : "B"} className="left-3" />}
     </div>
   );
 }
 
-function SliderStage(props: { a: MediaItem; b: MediaItem; view: View; onView: Dispatch<SetStateAction<View>>; split: number; onSplit: (split: number) => void }) {
-  const { a, b, view, onView, split, onSplit } = props;
+function SliderControls(props: { a: MediaItem; view: View; onView: Dispatch<SetStateAction<View>>; split: number; onSplit: (split: number) => void }) {
+  const { a, view, onView, split, onSplit } = props;
   const stage = useRef<HTMLDivElement>(null);
   const box = useBox(stage);
   // 두 이미지를 A의 비율로 맞춘 같은 상자에 그린다. B의 비율이 다르면 그 상자 안에 비율대로 들어간다.
@@ -267,17 +291,13 @@ function SliderStage(props: { a: MediaItem; b: MediaItem; view: View; onView: Di
   return (
     <div
       ref={stage}
-      className={`relative size-full touch-none overflow-hidden select-none ${view.zoom > 1 ? (pan.dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-ew-resize"}`}
+      className={`absolute inset-0 z-10 touch-none overflow-hidden select-none ${view.zoom > 1 ? (pan.dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-ew-resize"}`}
       onDoubleClick={pan.reset}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      <Picture item={a} shown={shown} offset={offset} />
-      <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${split * 100}%)` }}>
-        <Picture item={b} shown={shown} offset={offset} contain />
-      </div>
       <div className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white/90 shadow-[0_0_4px_rgb(0_0_0/0.5)]" style={{ left: `${split * 100}%` }} />
       <div
         data-split-handle

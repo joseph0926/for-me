@@ -11,6 +11,7 @@ export interface MediaSeed {
   // 앱 안 휴지통에 있으면 Finder 휴지통 안 위치
   trashedPath: string | null;
   kind: MediaKind;
+  stillPreview: boolean;
   // 화면이 읽는 주소(Tauri asset 프로토콜). 휴지통에 있으면 휴지통 안 파일을 가리킨다.
   src: string;
   name: string;
@@ -29,6 +30,10 @@ export interface MediaSeed {
   rating: number;
   // 초. 동영상만 있고, 화면이 재생기로 읽어 채운다.
   duration?: number;
+}
+
+export function versionedSource(url: string, item: Pick<MediaSeed, "bytes" | "modifiedMs">) {
+  return `${url}?size=${item.bytes}&v=${item.modifiedMs}`;
 }
 
 export const colorTags = ["red", "orange", "yellow", "green", "blue", "purple", "gray"] as const;
@@ -93,7 +98,11 @@ export function libraryReducer(items: MediaItem[], action: LibraryAction): Media
     }
     case "relocate": {
       const changes = new Map(action.changes.map((change) => [change.id, change.next]));
-      return items.map((item) => (changes.has(item.id) ? { ...item, ...changes.get(item.id) } : item));
+      return items.map((item) => {
+        const next = changes.get(item.id);
+        if (!next) return item;
+        return { ...item, ...next, src: next.src ? versionedSource(next.src, item) : item.src };
+      });
     }
     case "videoInfo":
       return items.map((item) =>

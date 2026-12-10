@@ -1,3 +1,5 @@
+import { findPreview } from "./photoPreviews";
+
 // 썸네일의 대표 색을 뽑고, 색 거르기에서 고른 견본과 가까운지 판단한다.
 export const swatches = [
   "#d9463b", "#ef8a3c", "#f2c94c", "#7fb069", "#2f8f6f", "#4aa3c7",
@@ -55,11 +57,14 @@ export function isNear(paletteHex: string[], swatchHex: string): boolean {
 
 // 48px로 줄인 이미지를 4비트씩 묶어 많이 나온 색부터 서로 충분히 다른 것만 6개까지 고른다.
 export async function extractPalette(src: string): Promise<string[]> {
-  const image = new Image();
-  image.decoding = "async";
-  image.crossOrigin = "anonymous";
-  image.src = src;
-  await image.decode();
+  let image: HTMLImageElement | HTMLCanvasElement | undefined = findPreview(src)?.pixels;
+  if (!image) {
+    image = new Image();
+    image.decoding = "async";
+    image.crossOrigin = "anonymous";
+    image.src = src;
+    await image.decode();
+  }
   const canvas = document.createElement("canvas");
   const size = 48;
   canvas.width = size;
