@@ -1,9 +1,5 @@
 //! macOS의 창과 모니터 정보.
-//!
-//! CoreGraphics는 화면 좌표를 주 모니터 왼쪽 위가 원점인 포인트로 준다. Tauri(tao)는 macOS에서
-//! 포인트에 그 모니터의 배율을 곱한 값을 물리 픽셀로 쓰므로(`MonitorHandle::position`), 여기서도
-//! 같은 방식으로 바꿔 Tauri의 창 위치와 맞춘다. 배율이 다른 모니터가 섞이면 이렇게 만든 물리 픽셀
-//! 좌표가 모니터 경계에서 어긋날 수 있는데, tao의 모니터 위치와 같은 한계다.
+//! 화면 배치와 영역은 주 모니터 왼쪽 위 기준의 포인트다. 녹화할 픽셀 수는 대상 화면의 배율로 정한다.
 
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSScreen;
@@ -11,11 +7,12 @@ use objc2_core_foundation::{
     CFArray, CFDictionary, CFNumber, CFRetained, CFString, CFType, CGPoint, CGRect, Type,
 };
 use objc2_core_graphics::{
-    CGDisplayBounds, CGDisplayCopyDisplayMode, CGDisplayMode, CGError, CGGetActiveDisplayList,
-    CGPreflightScreenCaptureAccess, CGRectMakeWithDictionaryRepresentation,
-    CGRequestScreenCaptureAccess, CGWindowListCopyWindowInfo, CGWindowListOption, kCGNullWindowID,
-    kCGWindowAlpha, kCGWindowBounds, kCGWindowLayer, kCGWindowName, kCGWindowNumber,
-    kCGWindowOwnerName, kCGWindowOwnerPID,
+    CGDisplayBounds, CGDisplayCopyDisplayMode, CGDisplayMode, CGError, CGEvent,
+    CGGetActiveDisplayList, CGGetDisplaysWithPoint, CGPreflightScreenCaptureAccess,
+    CGRectMakeWithDictionaryRepresentation, CGRequestScreenCaptureAccess,
+    CGWindowListCopyWindowInfo, CGWindowListOption, kCGNullWindowID, kCGWindowAlpha,
+    kCGWindowBounds, kCGWindowLayer, kCGWindowName, kCGWindowNumber, kCGWindowOwnerName,
+    kCGWindowOwnerPID,
 };
 
 use super::{MonitorArea, ScreenRect, WindowTarget};
@@ -42,14 +39,9 @@ struct Display {
     id: MonitorId,
     /// 포인트 단위 화면 범위
     frame: CGRect,
-    scale: f64,
 }
 
 impl Display {
-    fn physical_bounds(&self) -> ScreenRect {
-        to_physical(self.frame, self.scale)
-    }
-
     /// 포인트 단위 점과 이 모니터 사이의 거리. 모니터 안이면 0이다.
     fn distance_to(&self, x: f64, y: f64) -> f64 {
         let frame = self.frame;
@@ -76,7 +68,6 @@ fn active_displays() -> Vec<Display> {
         .map(|&id| Display {
             id,
             frame: CGDisplayBounds(id),
-            scale: display_scale(id),
         })
         .collect()
 }
@@ -93,11 +84,11 @@ pub fn display_scale(id: MonitorId) -> f64 {
     }
 }
 
-fn to_physical(rect: CGRect, scale: f64) -> ScreenRect {
-    let left = (rect.origin.x * scale).round() as i32;
-    let top = (rect.origin.y * scale).round() as i32;
-    let right = ((rect.origin.x + rect.size.width) * scale).round() as i32;
-    let bottom = ((rect.origin.y + rect.size.height) * scale).round() as i32;
+fn screen_rect(rect: CGRect) -> ScreenRect {
+    let left = rect.origin.x.round() as i32;
+    let top = rect.origin.y.round() as i32;
+    let right = (rect.origin.x + rect.size.width).round() as i32;
+    let bottom = (rect.origin.y + rect.size.height).round() as i32;
     ScreenRect {
         left,
         top,
@@ -106,7 +97,7 @@ fn to_physical(rect: CGRect, scale: f64) -> ScreenRect {
     }
 }
 
-/// Dock과 메뉴 막대를 뺀 모니터 범위(물리 픽셀). 모니터 범위와 같은 방식으로 물리 픽셀로 바꾼다.
+/// Dock과 메뉴 막대를 뺀 모니터 범위(포인트).
 ///
 /// AppKit은 주 모니터의 왼쪽 아래가 원점이고 위로 갈수록 커지는 포인트 좌표를 쓴다. CoreGraphics처럼
 /// 주 모니터 왼쪽 위가 원점인 좌표로 뒤집어 같은 모니터를 찾는다.
@@ -118,10 +109,7 @@ pub fn usable_bounds(id: MonitorId, mtm: MainThreadMarker) -> Option<ScreenRect>
     let screen = screens
         .iter()
         .find(|screen| same_rect(flip(screen.frame(), primary_height), display_frame))?;
-    Some(to_physical(
-        flip(screen.visibleFrame(), primary_height),
-        display_scale(id),
-    ))
+    Some(screen_rect(flip(screen.visibleFrame(), primary_height)))
 }
 
 fn flip(rect: CGRect, primary_height: f64) -> CGRect {
@@ -159,34 +147,35 @@ pub fn ensure_capture_permission() -> bool {
     false
 }
 
-/// 포인트 단위 점이 속한 모니터. 어느 모니터에도 없으면 가장 가까운 모니터를 고른다.
-fn display_near(displays: &[Display], x: f64, y: f64) -> Option<&Display> {
-    displays
-        .iter()
-        .min_by(|a, b| a.distance_to(x, y).total_cmp(&b.distance_to(x, y)))
+/// 메뉴를 고른 순간 포인터가 있던 화면을 찾는다. 모니터 경계의 점도 macOS가 직접 판정한다.
+pub fn menu_monitor() -> Option<MonitorArea> {
+    let event = CGEvent::new(None)?;
+    display_at(CGEvent::location(Some(&event)))
 }
 
-/// 포인트 단위 창 범위를 창 가운데가 놓인 모니터의 배율로 물리 픽셀로 바꾼다.
-fn window_to_physical(displays: &[Display], frame: CGRect) -> Option<ScreenRect> {
-    let center_x = frame.origin.x + frame.size.width / 2.0;
-    let center_y = frame.origin.y + frame.size.height / 2.0;
-    let display = display_near(displays, center_x, center_y)?;
-    Some(to_physical(frame, display.scale))
+fn display_at(point: CGPoint) -> Option<MonitorArea> {
+    let mut id = 0;
+    let mut count = 0;
+    let result = unsafe { CGGetDisplaysWithPoint(point, 1, &mut id, &mut count) };
+    (result == CGError::Success && count == 1).then(|| MonitorArea {
+        id,
+        bounds: screen_rect(CGDisplayBounds(id)),
+    })
 }
 
-/// 화면 좌표 한 점이 속한 모니터. 어느 모니터에도 없으면 가장 가까운 모니터를 고른다.
+/// 창 가운데가 모니터 사이의 빈 공간이면 가장 가까운 화면에 조작 막대를 놓는다.
 pub fn monitor_at(x: i32, y: i32) -> Option<MonitorArea> {
-    // 물리 픽셀은 모니터마다 배율이 달라, 각 모니터의 배율로 포인트로 되돌려 거리를 잰다.
-    let distance = |display: &Display| {
-        display.distance_to(f64::from(x) / display.scale, f64::from(y) / display.scale)
-    };
-    let displays = active_displays();
-    let display = displays
-        .iter()
-        .min_by(|a, b| distance(a).total_cmp(&distance(b)))?;
-    Some(MonitorArea {
-        id: display.id,
-        bounds: display.physical_bounds(),
+    let point = CGPoint::new(f64::from(x), f64::from(y));
+    display_at(point).or_else(|| {
+        let displays = active_displays();
+        let display = displays.iter().min_by(|a, b| {
+            a.distance_to(point.x, point.y)
+                .total_cmp(&b.distance_to(point.x, point.y))
+        })?;
+        Some(MonitorArea {
+            id: display.id,
+            bounds: screen_rect(display.frame),
+        })
     })
 }
 
@@ -200,7 +189,6 @@ pub fn visible_windows(own_process_id: u32) -> Result<Vec<WindowTarget>, String>
         CGRequestScreenCaptureAccess();
         return Err(PERMISSION_MESSAGE.to_string());
     }
-    let displays = active_displays();
     // 화면에 보이는 창만 앞에 놓인 순서대로 받는다.
     let options =
         CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements;
@@ -209,13 +197,12 @@ pub fn visible_windows(own_process_id: u32) -> Result<Vec<WindowTarget>, String>
     };
     Ok(window_infos(&list)
         .into_iter()
-        .filter_map(|info| describe_window(&info, &displays, own_process_id))
+        .filter_map(|info| describe_window(&info, own_process_id))
         .collect())
 }
 
 fn describe_window(
     info: &CFDictionary<CFString, CFType>,
-    displays: &[Display],
     own_process_id: u32,
 ) -> Option<WindowTarget> {
     if number(info, unsafe { kCGWindowLayer })? != NORMAL_WINDOW_LAYER {
@@ -231,7 +218,7 @@ fn describe_window(
     if alpha == Some(0.0) {
         return None;
     }
-    let bounds = window_to_physical(displays, frame(info)?)?;
+    let bounds = screen_rect(frame(info)?);
     if bounds.width <= 0 || bounds.height <= 0 {
         return None;
     }
@@ -251,7 +238,7 @@ fn describe_window(
 pub fn window_bounds(id: WindowId) -> Option<ScreenRect> {
     let list = CGWindowListCopyWindowInfo(CGWindowListOption::OptionIncludingWindow, id)?;
     let info = window_infos(&list).into_iter().next()?;
-    window_to_physical(&active_displays(), frame(&info)?)
+    Some(screen_rect(frame(&info)?))
 }
 
 /// `CGWindowListCopyWindowInfo`가 돌려준 배열의 창 정보. 각 항목은 문자열 키의 사전이다.
@@ -289,7 +276,7 @@ fn frame(info: &CFDictionary<CFString, CFType>) -> Option<CGRect> {
 mod tests {
     use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 
-    use super::{Display, to_physical};
+    use super::{Display, screen_rect};
     use crate::targets::ScreenRect;
 
     fn points(x: f64, y: f64, width: f64, height: f64) -> CGRect {
@@ -297,14 +284,14 @@ mod tests {
     }
 
     #[test]
-    fn retina_points_become_twice_as_many_pixels() {
+    fn external_screen_keeps_its_desktop_origin() {
         assert_eq!(
-            to_physical(points(10.5, 20.0, 100.0, 50.25), 2.0),
+            screen_rect(points(-1920.0, -100.0, 1920.0, 1200.0)),
             ScreenRect {
-                left: 21,
-                top: 40,
-                width: 200,
-                height: 101,
+                left: -1920,
+                top: -100,
+                width: 1920,
+                height: 1200,
             }
         );
     }
@@ -314,7 +301,6 @@ mod tests {
         let display = Display {
             id: 1,
             frame: points(0.0, 0.0, 1280.0, 832.0),
-            scale: 2.0,
         };
         assert_eq!(display.distance_to(640.0, 400.0), 0.0);
         assert_eq!(display.distance_to(1290.0, 400.0), 10.0);

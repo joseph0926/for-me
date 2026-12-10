@@ -23,10 +23,12 @@ windows-capture = "=2.0.1"
 [target.'cfg(target_os = "macos")'.dependencies]
 screencapturekit = "=11.1.2"
 libc = "0.2.191"
+block2 = "0.6.2"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSNotification", "NSOperation", "NSString", "block2"] }
 objc2 = "0.6.5"
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSScreen"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSScreen", "NSWindow", "NSWorkspace"] }
 objc2-core-foundation = { version = "0.3.2", features = ["CFArray", "CFCGTypes", "CFDictionary", "CFNumber", "CFString"] }
-objc2-core-graphics = { version = "0.3.2", features = ["CGDirectDisplay", "CGError", "CGGeometry", "CGWindow"] }
+objc2-core-graphics = { version = "0.3.2", features = ["CGEvent", "CGEventTypes", "CGDirectDisplay", "CGError", "CGGeometry", "CGWindow"] }
 
 [build-dependencies]
 tauri-build = { version = "2.7.4", features = [] }

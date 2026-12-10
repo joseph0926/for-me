@@ -47,7 +47,7 @@ type GifFile = GifEncoder<BufWriter<File>>;
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Target {
-    /// 화면의 물리 픽셀 좌표로 그린 영역
+    /// 화면 좌표로 그린 영역
     Region {
         rect: ScreenRect,
     },

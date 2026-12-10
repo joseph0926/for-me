@@ -1,7 +1,6 @@
 //! 녹화 대상을 고르는 데 필요한 창과 모니터 정보.
 //!
-//! 좌표는 모두 화면의 물리 픽셀이다. 창과 모니터를 찾는 방법은 운영체제마다 다르며, 각 운영체제
-//! 모듈이 물리 픽셀을 어떻게 얻는지 설명한다.
+//! 화면 좌표 단위는 macOS에서 포인트, Windows에서 물리 픽셀이다.
 
 use serde::{Deserialize, Serialize};
 
@@ -12,8 +11,8 @@ mod win32;
 
 #[cfg(target_os = "macos")]
 pub use macos::{
-    MonitorId, WindowId, display_scale, ensure_capture_permission, monitor_at, usable_bounds,
-    visible_windows, window_bounds,
+    MonitorId, WindowId, display_scale, ensure_capture_permission, menu_monitor, monitor_at,
+    usable_bounds, visible_windows, window_bounds,
 };
 #[cfg(windows)]
 pub use win32::{

@@ -108,17 +108,16 @@ fn region_source(content: &SCShareableContent, rect: ScreenRect) -> Result<Sourc
     };
 
     // ScreenCaptureKit은 잘라 낼 범위를 모니터 안의 포인트로 받는다.
-    let scale = targets::display_scale(monitor.id);
     let crop = CGRect::new(
-        f64::from(area.left - monitor.bounds.left) / scale,
-        f64::from(area.top - monitor.bounds.top) / scale,
-        f64::from(area.width) / scale,
-        f64::from(area.height) / scale,
+        f64::from(area.left - monitor.bounds.left),
+        f64::from(area.top - monitor.bounds.top),
+        f64::from(area.width),
+        f64::from(area.height),
     );
     Ok(Source {
         filter: filter.build().map_err(|e| e.to_string())?,
         crop: Some(crop),
-        size: (area.width as u32, area.height as u32),
+        size: pixel_size(area, targets::display_scale(monitor.id)),
     })
 }
 
@@ -129,6 +128,7 @@ fn window_source(content: &SCShareableContent, id: WindowId) -> Result<Source, S
         .find(|window| window.window_id() == id)
         .ok_or("창을 찾을 수 없습니다")?;
     let bounds = targets::window_bounds(id).ok_or("창을 찾을 수 없습니다")?;
+    let monitor = targets::monitor_of(&bounds).ok_or("창이 놓인 모니터를 찾을 수 없습니다")?;
     let filter = SCContentFilter::create()
         .with_window(&window)
         .build()
@@ -136,8 +136,15 @@ fn window_source(content: &SCShareableContent, id: WindowId) -> Result<Source, S
     Ok(Source {
         filter,
         crop: None,
-        size: (bounds.width as u32, bounds.height as u32),
+        size: pixel_size(bounds, targets::display_scale(monitor.id)),
     })
+}
+
+fn pixel_size(rect: ScreenRect, scale: f64) -> (u32, u32) {
+    (
+        (f64::from(rect.width) * scale).round() as u32,
+        (f64::from(rect.height) * scale).round() as u32,
+    )
 }
 
 /// ScreenCaptureKit의 캡처 큐에서 프레임을 받아 복사한 뒤 변환 큐에 넣는다.
@@ -231,7 +238,19 @@ pub fn local_timestamp() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::bgra_to_rgba;
+    use super::{ScreenRect, bgra_to_rgba, pixel_size};
+
+    #[test]
+    fn the_same_drag_uses_the_selected_displays_pixel_density() {
+        let rect = ScreenRect {
+            left: -300,
+            top: -150,
+            width: 100,
+            height: 50,
+        };
+        assert_eq!(pixel_size(rect, 1.0), (100, 50));
+        assert_eq!(pixel_size(rect, 2.0), (200, 100));
+    }
 
     #[test]
     fn swaps_channels_drops_row_padding_and_makes_pixels_opaque() {

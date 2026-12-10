@@ -9,11 +9,15 @@ mod targets;
 use std::{path::Path, sync::Mutex, time::Duration};
 
 use tauri::{
-    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, RunEvent, WebviewUrl,
-    WebviewWindow, WebviewWindowBuilder, Wry,
+    AppHandle, Emitter, Manager, RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry,
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
 };
+
+#[cfg(target_os = "macos")]
+use tauri::{LogicalPosition as ScreenPosition, LogicalSize as ScreenSize};
+#[cfg(windows)]
+use tauri::{PhysicalPosition as ScreenPosition, PhysicalSize as ScreenSize};
 
 use recording::{Interruption, Recording, Target};
 use targets::{MonitorArea, ScreenRect, WindowId, WindowTarget};
@@ -98,7 +102,7 @@ impl TrayItems {
 }
 
 fn main() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .setup(|app| {
             // 트레이에만 상주하므로 Dock 아이콘과 앱 메뉴를 두지 않는다. 다른 앱의 전체 화면 위에 선택
             // 오버레이를 띄우는 데도 필요하다고 알려져 있다(docs/research.md의 Tauri 창 동작 차이).
@@ -117,9 +121,16 @@ fn main() {
                     // (Tauri WebviewWindowBuilder::new 문서의 알려진 문제) 창 작업을 별도 스레드로 넘긴다.
                     let app = app.clone();
                     let id = event.id().as_ref().to_string();
+                    #[cfg(target_os = "macos")]
+                    let menu_monitor = (id == "record").then(targets::menu_monitor).flatten();
                     std::thread::spawn(move || match id.as_str() {
                         "record" => {
-                            if let Err(error) = open_overlay(&app) {
+                            #[cfg(windows)]
+                            let menu_monitor = app
+                                .cursor_position()
+                                .ok()
+                                .and_then(|p| targets::monitor_at(p.x as i32, p.y as i32));
+                            if let Err(error) = open_overlay(&app, menu_monitor) {
                                 eprintln!("선택 오버레이를 열 수 없습니다: {error}");
                             }
                         }
@@ -150,6 +161,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             view_session,
+            overlay_frame,
             list_windows,
             cancel_selection,
             start_recording,
@@ -157,16 +169,39 @@ fn main() {
             cancel_recording,
         ])
         .build(tauri::generate_context!())
-        .expect("Tauri 앱을 만들 수 없습니다")
-        .run(|_app, event| {
-            // 창을 모두 닫아도 트레이에 남아 있어야 한다. 종료 메뉴는 코드를 주고 끝내므로 막지 않는다.
-            if let RunEvent::ExitRequested {
-                api, code: None, ..
-            } = event
-            {
-                api.prevent_exit();
-            }
-        });
+        .expect("Tauri 앱을 만들 수 없습니다");
+    #[cfg(target_os = "macos")]
+    let stop_observing = observe_desktop(app.handle().clone());
+    app.run(|_app, event| {
+        // 창을 모두 닫아도 트레이에 남아 있어야 한다. 종료 메뉴는 코드를 주고 끝내므로 막지 않는다.
+        if let RunEvent::ExitRequested {
+            api, code: None, ..
+        } = event
+        {
+            api.prevent_exit();
+        }
+    });
+    #[cfg(target_os = "macos")]
+    stop_observing();
+}
+
+#[cfg(target_os = "macos")]
+fn observe_desktop(app: AppHandle) -> impl FnOnce() {
+    use objc2_app_kit::{NSWorkspace, NSWorkspaceActiveSpaceDidChangeNotification};
+    let center = NSWorkspace::sharedWorkspace().notificationCenter();
+    let changed = block2::RcBlock::new(move |_| {
+        let _ = app.emit_to(OVERLAY, "desktop-changed", ());
+    });
+    // 알림 센터가 콜백을 복사한다. 종료할 때 같은 센터에서 등록을 해제한다.
+    let observer = unsafe {
+        center.addObserverForName_object_queue_usingBlock(
+            Some(NSWorkspaceActiveSpaceDidChangeNotification),
+            None,
+            None,
+            &changed,
+        )
+    };
+    move || unsafe { center.removeObserver((*observer).as_ref()) }
 }
 
 // 매 녹화에서 같은 네이티브 창을 쓴다. 이전 창의 닫힘 통지와 다음 창의 생성이 겹치지 않는다.
@@ -183,18 +218,30 @@ fn recording_window(app: &AppHandle, label: &str, title: &str) -> tauri::Result<
         .transparent(label != TOOLBAR)
         .shadow(label == TOOLBAR)
         .focused(label == OVERLAY)
-        .accept_first_mouse(label == TOOLBAR)
+        .accept_first_mouse(label == TOOLBAR || (cfg!(target_os = "macos") && label == OVERLAY))
+        .visible_on_all_workspaces(cfg!(target_os = "macos") && label == OVERLAY)
         .always_on_top(true)
         .skip_taskbar(true)
         .resizable(false)
         .visible(false)
         .build()?,
     };
+    #[cfg(target_os = "macos")]
+    if label != OVERLAY {
+        window.with_webview(|webview| {
+            use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
+            // Tauri가 메인 스레드에서 이 웹 화면을 소유한 창을 넘겨준다.
+            let native = unsafe { &*webview.ns_window().cast::<NSWindow>() };
+            native.setCollectionBehavior(
+                native.collectionBehavior() | NSWindowCollectionBehavior::MoveToActiveSpace,
+            );
+        })?;
+    }
     window.set_content_protected(true)?;
     Ok(window)
 }
 
-fn open_overlay(app: &AppHandle) -> tauri::Result<()> {
+fn open_overlay(app: &AppHandle, monitor: Option<MonitorArea>) -> tauri::Result<()> {
     let state = app.state::<AppState>();
     let mut session = state.session.lock().unwrap();
     if matches!(session.phase, Phase::Recording(_)) {
@@ -204,26 +251,20 @@ fn open_overlay(app: &AppHandle) -> tauri::Result<()> {
     if !targets::ensure_capture_permission() {
         return Ok(());
     }
-    let cursor = app.cursor_position()?;
-    let monitor = targets::monitor_at(cursor.x as i32, cursor.y as i32)
-        .ok_or_else(|| std::io::Error::other("선택 화면을 띄울 모니터가 없습니다"))?;
+    let monitor =
+        monitor.ok_or_else(|| std::io::Error::other("선택 화면을 띄울 모니터가 없습니다"))?;
     let window = recording_window(app, OVERLAY, "screen-gif 선택")?;
-    window.set_position(PhysicalPosition::new(
-        monitor.bounds.left,
-        monitor.bounds.top,
-    ))?;
-    window.set_size(PhysicalSize::new(
+    window.set_size(ScreenSize::new(
         monitor.bounds.width as u32,
         monitor.bounds.height as u32,
     ))?;
+    window.set_position(ScreenPosition::new(monitor.bounds.left, monitor.bounds.top))?;
     window.show()?;
-    if !matches!(session.phase, Phase::Selecting) {
-        if matches!(session.phase, Phase::Ended(_)) {
-            hide_window(app, TOOLBAR);
-        }
-        session.id += 1;
-        session.phase = Phase::Selecting;
+    if matches!(session.phase, Phase::Ended(_)) {
+        hide_window(app, TOOLBAR);
     }
+    session.id += 1;
+    session.phase = Phase::Selecting;
     notify_session_changed(app);
     window.set_focus()
 }
@@ -231,15 +272,15 @@ fn open_overlay(app: &AppHandle) -> tauri::Result<()> {
 fn open_toolbar(app: &AppHandle, anchor: ScreenRect) -> tauri::Result<()> {
     let monitor = targets::monitor_of(&anchor)
         .ok_or_else(|| std::io::Error::other("조작 막대를 띄울 모니터가 없습니다"))?;
-    let scale = scale_of(app, &monitor)?;
+    let scale = layout_scale(app, &monitor)?;
     let width = (TOOLBAR_SIZE.0 * scale).round() as i32;
     let height = (TOOLBAR_SIZE.1 * scale).round() as i32;
     let gap = (TOOLBAR_GAP * scale).round() as i32;
     let (left, top) = toolbar_position(anchor, usable_area(app, &monitor), (width, height), gap);
 
     let window = recording_window(app, TOOLBAR, "screen-gif 녹화")?;
-    window.set_position(PhysicalPosition::new(left, top))?;
-    window.set_size(PhysicalSize::new(width as u32, height as u32))?;
+    window.set_position(ScreenPosition::new(left, top))?;
+    window.set_size(ScreenSize::new(width as u32, height as u32))?;
     window.show()
 }
 
@@ -313,7 +354,7 @@ fn place_frame(
     let Some(monitor) = targets::monitor_of(&target) else {
         return Ok(());
     };
-    let thickness = (FRAME_THICKNESS * scale_of(app, &monitor)?).round() as i32;
+    let thickness = (FRAME_THICKNESS * layout_scale(app, &monitor)?).round() as i32;
     // 테두리를 대상 바깥에 그려 녹화되는 내용을 가리지 않는다. 모니터 밖으로 나가는 쪽은 안쪽으로 들어온다.
     let outer = ScreenRect {
         left: target.left - thickness,
@@ -322,8 +363,8 @@ fn place_frame(
         height: target.height + 2 * thickness,
     };
     let placed = outer.intersect(&monitor.bounds).unwrap_or(target);
-    window.set_position(PhysicalPosition::new(placed.left, placed.top))?;
-    window.set_size(PhysicalSize::new(placed.width as u32, placed.height as u32))
+    window.set_position(ScreenPosition::new(placed.left, placed.top))?;
+    window.set_size(ScreenSize::new(placed.width as u32, placed.height as u32))
 }
 
 /// 녹화 중인 창이 움직이거나 크기가 바뀌면 테두리를 따라 옮긴다. 녹화가 끝나면 멈춘다.
@@ -351,7 +392,7 @@ fn follow_window(app: AppHandle, id: WindowId, recording_id: u64, mut last: Scre
 
 /// 모니터의 배율. 논리 픽셀 하나가 차지하는 물리 픽셀 수
 #[cfg(windows)]
-fn scale_of(app: &AppHandle, monitor: &MonitorArea) -> tauri::Result<f64> {
+fn layout_scale(app: &AppHandle, monitor: &MonitorArea) -> tauri::Result<f64> {
     Ok(app
         .monitor_from_point(
             f64::from(monitor.bounds.left),
@@ -361,13 +402,10 @@ fn scale_of(app: &AppHandle, monitor: &MonitorArea) -> tauri::Result<f64> {
         .unwrap_or(1.0))
 }
 
-/// 모니터의 배율. 논리 픽셀 하나가 차지하는 물리 픽셀 수
-///
-/// macOS의 Tauri `monitor_from_point`는 물리 픽셀이 아니라 포인트 좌표를 받아, 물리 픽셀로 찾으면
-/// 모니터를 찾지 못하거나 다른 모니터가 나온다(QA-003). 모니터를 찾을 때 구한 배율을 쓴다.
+/// macOS의 화면 배치는 포인트 단위를 그대로 쓴다.
 #[cfg(target_os = "macos")]
-fn scale_of(_app: &AppHandle, monitor: &MonitorArea) -> tauri::Result<f64> {
-    Ok(targets::display_scale(monitor.id))
+fn layout_scale(_app: &AppHandle, _monitor: &MonitorArea) -> tauri::Result<f64> {
+    Ok(1.0)
 }
 
 fn hide_window(app: &AppHandle, label: &str) {
@@ -449,6 +487,33 @@ fn reveal_in_file_manager(path: &Path) {
         .arg("-R")
         .arg(path)
         .spawn();
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OverlayFrame {
+    left: f64,
+    top: f64,
+    units_per_point: f64,
+    pixels_per_point: f64,
+}
+
+#[tauri::command]
+async fn overlay_frame(window: WebviewWindow) -> tauri::Result<OverlayFrame> {
+    let position = window.inner_position()?;
+    let pixels_per_point = window.scale_factor()?;
+    let units_per_point = if cfg!(target_os = "macos") {
+        1.0
+    } else {
+        pixels_per_point
+    };
+    let origin = position.to_logical::<f64>(pixels_per_point);
+    Ok(OverlayFrame {
+        left: origin.x * units_per_point,
+        top: origin.y * units_per_point,
+        units_per_point,
+        pixels_per_point,
+    })
 }
 
 #[tauri::command]

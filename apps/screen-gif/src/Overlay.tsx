@@ -2,17 +2,11 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { motion } from "motion/react";
 import { useEffect, useState, type PointerEvent } from "react";
 
-import { cancelSelection, listWindows, startRecording, type ScreenRect, type Target, type WindowTarget } from "./commands";
+import { cancelSelection, listWindows, readOverlayFrame, startRecording, type OverlayFrame, type ScreenRect, type Target, type WindowTarget } from "./commands";
 
 /** 오버레이 창 안의 CSS 픽셀 좌표 */
 type Box = { x: number; y: number; width: number; height: number };
 type Point = { x: number; y: number };
-
-/**
- * 오버레이 창의 화면 위치(물리 픽셀)와 배율. Rust가 정한 위치가 아니라 실제 창 위치를 쓴다.
- * macOS는 화면 전체에 놓은 창을 메뉴 막대 아래로 옮겨 놓는다(QA-003).
- */
-type OverlayFrame = { left: number; top: number; scale: number };
 
 /** 누른 뒤 이만큼 움직여야 클릭이 아니라 드래그로 본다 */
 const DRAG_THRESHOLD = 4;
@@ -28,21 +22,42 @@ export function Overlay({ id }: { id: number }) {
 
   useEffect(() => {
     let active = true;
+    const overlay = getCurrentWindow();
+    let geometryRequest = 0;
+    let windowsRequest = 0;
     const fail = (reason: unknown) => active && setError(String(reason));
-    // 창이 처음 그려진 뒤에 자리를 잡거나 운영체제가 옮길 수 있어, 옮겨질 때마다 다시 읽는다.
-    const refreshFrame = () => {
-      readOverlayFrame()
-        .then((next) => active && setFrame(next))
-        .catch(fail);
+    const refreshFrame = async () => {
+      const request = ++geometryRequest;
+      try {
+        const next = await readOverlayFrame();
+        if (active && request === geometryRequest) setFrame(next);
+      } catch (reason) {
+        if (request === geometryRequest) fail(reason);
+      }
     };
-    refreshFrame();
-    const unlisten = getCurrentWindow().onMoved(refreshFrame);
-    listWindows()
-      .then((next) => active && setTargets(next))
-      .catch(fail);
+    const refreshDesktop = async () => {
+      if (!active) return;
+      const request = ++windowsRequest;
+      setGesture({ kind: "idle" });
+      setCursor(null);
+      setTargets([]);
+      void refreshFrame();
+      try {
+        const next = await listWindows();
+        if (active && request === windowsRequest) setTargets(next);
+      } catch (reason) {
+        if (request === windowsRequest) fail(reason);
+      }
+    };
+    const subscriptions = [
+      overlay.onMoved(refreshFrame),
+      overlay.onScaleChanged(refreshFrame),
+      overlay.listen("desktop-changed", refreshDesktop),
+    ];
+    void Promise.all(subscriptions).then(refreshDesktop, fail);
     return () => {
       active = false;
-      void unlisten.then((stop) => stop());
+      subscriptions.forEach((subscription) => void subscription.then((stop) => stop(), fail));
     };
   }, []);
 
@@ -78,19 +93,21 @@ export function Overlay({ id }: { id: number }) {
     }
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (event: PointerEvent) => {
     const finished = gesture;
     setGesture({ kind: "idle" });
     if (!frame) return;
-    if (finished.kind === "dragging") {
-      const rect = toScreen(boxBetween(finished.start, finished.current), frame);
+    const end = pointOf(event);
+    if (finished.kind !== "idle" && distance(finished.start, end) >= DRAG_THRESHOLD) {
+      const rect = toScreen(boxBetween(finished.start, end), frame);
       if (rect.width >= 2 && rect.height >= 2) begin({ kind: "region", rect });
-    } else if (finished.kind === "pressing" && hovered) {
-      begin({ kind: "window", id: hovered.id });
+    } else if (finished.kind === "pressing") {
+      const target = windows.find((w) => contains(w.box, end));
+      if (target) begin({ kind: "window", id: target.id });
     }
   };
 
-  const dragSize = gesture.kind === "dragging" && frame ? toScreen(boxBetween(gesture.start, gesture.current), frame) : null;
+  const dragSize = gesture.kind === "dragging" ? boxBetween(gesture.start, gesture.current) : null;
 
   return (
     <div
@@ -98,6 +115,8 @@ export function Overlay({ id }: { id: number }) {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onLostPointerCapture={() => setGesture({ kind: "idle" })}
+      onPointerCancel={() => setGesture({ kind: "idle" })}
     >
       <motion.div
         className="pointer-events-none absolute left-0 top-0"
@@ -110,12 +129,12 @@ export function Overlay({ id }: { id: number }) {
         // 드래그 중에는 손을 그대로 따라가고, 창 사이를 옮겨 다닐 때만 한 덩어리로 옮겨 간다.
         transition={gesture.kind === "dragging" ? { duration: 0 } : { type: "spring", visualDuration: 0.25, bounce: 0.15 }}
       />
-      {dragSize && cursor && (
+      {dragSize && cursor && frame && (
         <div
           className="pointer-events-none absolute rounded-[6px] bg-[#101318] px-2 text-[14px] leading-[24px] text-[#eceef2] tabular-nums"
           style={{ left: cursor.x + 16, top: cursor.y + 16 }}
         >
-          {dragSize.width} × {dragSize.height}
+          {Math.round(dragSize.width * frame.pixelsPerPoint)} × {Math.round(dragSize.height * frame.pixelsPerPoint)}
         </div>
       )}
       {error && (
@@ -143,14 +162,8 @@ function boxBetween(a: Point, b: Point): Box {
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
 }
 
-async function readOverlayFrame(): Promise<OverlayFrame> {
-  const overlay = getCurrentWindow();
-  const [position, scale] = await Promise.all([overlay.innerPosition(), overlay.scaleFactor()]);
-  return { left: position.x, top: position.y, scale };
-}
-
 function toLocal(rect: ScreenRect, frame: OverlayFrame): Box {
-  const { scale } = frame;
+  const scale = frame.unitsPerPoint;
   return {
     x: (rect.left - frame.left) / scale,
     y: (rect.top - frame.top) / scale,
@@ -160,7 +173,7 @@ function toLocal(rect: ScreenRect, frame: OverlayFrame): Box {
 }
 
 function toScreen(box: Box, frame: OverlayFrame): ScreenRect {
-  const { scale } = frame;
+  const scale = frame.unitsPerPoint;
   const left = Math.round(frame.left + box.x * scale);
   const top = Math.round(frame.top + box.y * scale);
   return {
