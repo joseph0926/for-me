@@ -1,6 +1,6 @@
 // 메뉴 항목 목록. 가리킨 항목으로 옅은 면 하나가 따라 움직인다(tastepin 드롭다운 메뉴: 항목 30px, 글자 14px).
 import { motion } from "motion/react";
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { CheckIcon } from "./Icons";
 
@@ -16,10 +16,24 @@ export interface MenuEntry {
 
 export function MenuList({ entries, role = "menuitem" }: { entries: MenuEntry[]; role?: "menuitem" | "menuitemradio" | "menuitemcheckbox" }) {
   const [hovered, setHovered] = useState<string | null>(null);
-  // 같은 화면에 메뉴가 둘 열려도 따라오는 면이 서로 건너가지 않게 메뉴마다 이름을 따로 둔다.
-  const layoutId = useId();
+  const activeIndex = entries.findIndex((entry) => entry.key === hovered && !entry.disabled);
   return (
-    <div className="flex flex-col" onPointerLeave={() => setHovered(null)}>
+    <div
+      className="relative isolate flex flex-col [--row-height:30px]"
+      onPointerLeave={() => setHovered(null)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setHovered(null);
+      }}
+    >
+      {activeIndex >= 0 && (
+        <motion.span
+          aria-hidden="true"
+          initial={false}
+          animate={{ y: `${activeIndex * 100}%` }}
+          transition={{ duration: 0.12, ease: [0.215, 0.61, 0.355, 1] }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-[var(--row-height)] rounded-[4px] bg-[var(--hover)]"
+        />
+      )}
       {entries.map((entry) => (
         <button
           key={entry.key}
@@ -30,17 +44,10 @@ export function MenuList({ entries, role = "menuitem" }: { entries: MenuEntry[];
           onPointerEnter={() => setHovered(entry.key)}
           onFocus={() => setHovered(entry.key)}
           onClick={entry.onSelect}
-          className={`relative flex h-[30px] w-full items-center gap-2 rounded-[4px] px-2.5 text-left text-[14px] outline-none disabled:text-[var(--faint)] ${
+          className={`relative z-[1] flex h-[var(--row-height)] w-full items-center gap-2 rounded-[4px] px-2.5 text-left text-[14px] disabled:text-[var(--faint)] ${
             entry.danger ? "text-[#d8383e] dark:text-[#ff6b70]" : ""
           }`}
         >
-          {hovered === entry.key && !entry.disabled && (
-            <motion.span
-              layoutId={layoutId}
-              className="absolute inset-0 rounded-[4px] bg-[var(--hover)]"
-              transition={{ duration: 0.12, ease: "easeOut" }}
-            />
-          )}
           <span className="relative flex min-w-0 flex-1 items-center gap-2">{entry.label}</span>
           {entry.hint && <span className="relative text-[13px] text-[var(--faint)]">{entry.hint}</span>}
           {entry.checked && <CheckIcon size={15} className="relative" />}

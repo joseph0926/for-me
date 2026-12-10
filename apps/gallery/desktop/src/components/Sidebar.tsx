@@ -147,7 +147,18 @@ export function Sidebar({ items, folders, hiddenRoots, place, onPlace, onAddFold
         {row({ type: "recent" }, <ClockIcon size={17} />, "최근 추가", { title: "지난 7일 안에 생긴 파일" })}
       </div>
       <div className="flex flex-col gap-0.5">
-        <p className="px-2.5 pb-1 text-[13px] font-[650] text-[var(--faint)]">폴더</p>
+        <div className="flex items-center justify-between gap-2 pr-1 pl-2.5">
+          <p className="text-[13px] font-[650] text-[var(--faint)]">폴더</p>
+          <button
+            type="button"
+            onClick={onAddFolder}
+            title="Command나 Shift로 여러 폴더를 함께 고를 수 있습니다"
+            className="flex h-8 items-center gap-1.5 rounded-md border border-[var(--line)] px-2 text-[13px] text-[var(--ink)] hover:bg-[var(--hover)]"
+          >
+            <ImportIcon size={15} />
+            폴더 추가
+          </button>
+        </div>
         {folders.map((folder) => {
           const root = folder.path;
           const hidden = hiddenRoots.includes(root);
@@ -169,17 +180,8 @@ export function Sidebar({ items, folders, hiddenRoots, place, onPlace, onAddFold
         })}
       </div>
       {/* 휴지통은 보관함 묶음에서 빼 목록 맨 아래에 둔다(tastepin 지운 뒤 보관: 옆 목록 맨 아래). */}
-      <div className="mt-auto flex flex-col gap-2">
+      <div className="mt-auto">
         {row({ type: "trash" }, <TrashIcon size={17} />, "휴지통")}
-        <button
-          type="button"
-          onClick={onAddFolder}
-          title="Command나 Shift로 여러 폴더를 함께 고를 수 있습니다"
-          className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border border-[var(--line)] text-[var(--ink)] hover:bg-[var(--hover)]"
-        >
-          <ImportIcon size={17} />
-          폴더 추가
-        </button>
       </div>
     </nav>
   );
