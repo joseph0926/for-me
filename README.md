@@ -12,17 +12,19 @@
 
 앱마다 `apps/<앱>/` 폴더에 문서, 코드와 빌드 설정을 둡니다. 앱마다 언어와 빌드 도구가 다를 수 있어 저장소 루트에는 어느 앱의 빌드 파일도 두지 않습니다.
 
-| 앱 | 폴더 | 대상 | 상태 |
+현재 버전과 어느 기기에서 무엇을 확인했는지는 각 앱 README의 현재 상태 절이 소유합니다. 이 표에는 버전과 확인 범위를 적지 않습니다.
+
+| 앱 | 폴더 | 대상 | 하는 일 |
 |---|---|---|---|
-| [장면](apps/video/README.md) | `apps/video` | Android, 이후 Windows와 macOS | 0.8.1. 영상과 자막을 열고 보던 위치에서 이어봅니다. 사용자가 휴대폰에서 보관함 탭과 첫 재생 대기 문제 해결을 확인했고, 재생바를 띄울 때의 끊김 개선은 가상 기기에서 확인했습니다. |
-| [Trackfold](apps/music/README.md) | `apps/music` | Android | 0.3.0. 음악을 묶어 찾고 여러 곡을 재생 목록에 담습니다. 사용자가 휴대폰에서 사용했습니다. 이어폰과 블루투스 분리 동작은 미확인입니다. |
-| [Stillfold](apps/gallery/README.md) | `apps/gallery` | Android, macOS, Windows | Android 0.5.1은 날짜별 보관함과 앨범을 제공합니다. 사용자가 휴대폰 확인을 마쳤다고 알렸습니다. Mac 0.3.3과 Windows Gallery 0.1.1에서는 폴더의 사진을 훑고 두 장을 비교할 수 있습니다. |
-| [Lineglow](apps/english/README.md) | `apps/english` | Android | 0.11.0. 단어를 복습하고 짧은 글부터 독해를 연습합니다. 사용자가 휴대폰에서 긴 글 잠금, 문제 도중 원문 보기, 학습 기록 내보내기를 확인했습니다. |
-| [screen-gif](apps/screen-gif/README.md) | `apps/screen-gif` | Windows, macOS | 선택한 영역이나 창을 GIF로 저장합니다. Windows 개발 빌드에서 녹화와 저장을 확인했고, Mac에서는 사용자가 취소와 정지를 번갈아 조작해 GIF 세 개를 저장했습니다. |
-| [TermKeys](apps/termkeys/README.md) | `apps/termkeys` | macOS | 0.6.0. 기본 터미널에서 줄의 처음과 끝으로 이동하고 링크를 엽니다. 보안 키보드 입력이 켜져 있으면 Ghostty에서 한 번 알려 줍니다. |
+| [장면](apps/video/README.md) | `apps/video` | Android, 이후 Windows와 macOS | 영상과 자막을 열고 보던 위치에서 이어보며, 여러 편을 골라 지울 수 있습니다. |
+| [Trackfold](apps/music/README.md) | `apps/music` | Android | 음악을 묶어 찾고 여러 곡을 재생 목록에 담습니다. |
+| [Stillfold](apps/gallery/README.md) | `apps/gallery` | Android, macOS, Windows | Android는 날짜별 보관함과 앨범을, Mac과 Windows는 폴더의 사진 훑기와 두 장 비교를 제공합니다. |
+| [Lineglow](apps/english/README.md) | `apps/english` | Android | 단어를 복습하고 짧은 글부터 독해를 연습합니다. |
+| [screen-gif](apps/screen-gif/README.md) | `apps/screen-gif` | Windows, macOS | 선택한 영역이나 창을 GIF로 저장합니다. |
+| [TermKeys](apps/termkeys/README.md) | `apps/termkeys` | macOS | 기본 터미널에서 줄의 처음과 끝으로 이동하고 링크를 엽니다. |
 | [Screen Note](apps/screen-note/README.md) | `apps/screen-note` | macOS, Windows | 이미지를 보기 모드로 열고 GIF를 재생합니다. Stillfold에서 편집을 선택하면 정지 이미지에 바로 메모하거나 자른 뒤 복사본을 저장할 수 있습니다. |
 | [사용과 개발 기록](apps/journal/README.md) | `apps/journal` | 로컬 웹과 개발 AI | 요청, 사용 경험, 변경, 검증과 버전을 연결합니다. 개인 기록은 로컬 파일에 보관합니다. |
-| [폰 원격 설정 가이드](apps/remote-guide/README.md) | `apps/remote-guide` | 로컬 웹 | 갤럭시 S25에서 컴퓨터의 Claude Code와 Codex에 일을 맡기는 공식 기능을 처음부터 따라 하는 가이드입니다. 화면은 브라우저에서 확인했고, 가이드 내용은 S25와 Windows에서 따라 해 보지 않았습니다. |
+| [폰 원격 설정 가이드](apps/remote-guide/README.md) | `apps/remote-guide` | 로컬 웹 | 갤럭시 S25에서 컴퓨터의 Claude Code와 Codex에 일을 맡기는 공식 기능을 처음부터 따라 하는 가이드입니다. |
 
 UI 레퍼런스를 수집하고 화면을 만드는 오늘의레퍼런스는 남의 제품 화면 캡처를 다뤄 2026-12-03 비공개 저장소로 옮겼습니다. Lineglow, Trackfold와 Stillfold 문서에 남은 완성작 이름은 그 저장소의 완성작을 가리킵니다.
 

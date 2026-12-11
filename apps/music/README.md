@@ -12,7 +12,7 @@
 
 현재 버전은 0.4.0입니다. 셔플을 켜면 전체 대기열을 새로 섞어 첫 곡부터 재생하고, 끄면 재생 위치와 남은 순서를 유지합니다. [셔플 검증](docs/verification.md#2026-12-09-040-셔플-시작과-다시-켜기)
 
-0.3.2에서는 곡 검색창과 재생 목록 이름 입력칸을 상태 기반으로 옮겼습니다. [입력 전환 검증](docs/verification.md#2026-12-09-032-곡-검색과-재생-목록-이름-입력-전환) 2026-11-28에 0.1.0으로 [첫 버전의 목표](docs/scope.md#첫-버전의-목표)를 구현했습니다. 재생 엔진은 Media3(1.11.1)입니다. Android 17 가상 기기에서 사용자 음악 사본으로 재생, 화면 밖 재생, 이어듣기, 덮어 설치, 권한 거절, 파일 삭제를 확인했습니다([검증 기록](docs/verification.md#2026-11-28-010-가상-기기-검증)). 0.3.0에서 [재설계 화면](docs/redesign.md#바꿔-끼움)을 기본으로 바꾸고 옛 화면을 없앴습니다(Android 14 가상 기기에서 덮어 설치와 보존 확인). 사용자는 12월 1일 실제 휴대폰에서 앱을 써 봤다고 확인했습니다. 기기와 설치 빌드, 이어폰이나 블루투스 연결을 끊었을 때의 동작은 보고되지 않았습니다. [사용자 확인 기록](docs/scope.md#할-일) 0.3.1은 기능 변경 없이 빌드 도구를 영어 앱과 같은 최신 안정판으로 옮긴 버전입니다([검증 기록](docs/verification.md#2026-12-08-031-빌드-도구-최신-안정판으로-옮긴-뒤-확인)).
+0.3.2에서는 곡 검색창과 재생 목록 이름 입력칸을 상태 기반으로 옮겼습니다. [입력 전환 검증](docs/verification.md#2026-12-09-032-곡-검색과-재생-목록-이름-입력-전환) 2026-11-28에 0.1.0으로 [첫 버전의 목표](docs/scope.md#첫-버전의-목표)를 구현했습니다. 재생 엔진은 Media3입니다(버전은 `android/build.gradle.kts`가 정합니다). Android 17 가상 기기에서 사용자 음악 사본으로 재생, 화면 밖 재생, 이어듣기, 덮어 설치, 권한 거절, 파일 삭제를 확인했습니다([검증 기록](docs/verification.md#2026-11-28-010-가상-기기-검증)). 0.3.0에서 [재설계 화면](docs/redesign.md#바꿔-끼움)을 기본으로 바꾸고 옛 화면을 없앴습니다(Android 14 가상 기기에서 덮어 설치와 보존 확인). 사용자는 12월 1일 실제 휴대폰에서 앱을 써 봤다고 확인했습니다. 기기와 설치 빌드, 이어폰이나 블루투스 연결을 끊었을 때의 동작은 보고되지 않았습니다. [사용자 확인 기록](docs/scope.md#할-일) 0.3.1은 기능 변경 없이 빌드 도구를 영어 앱과 같은 최신 안정판으로 옮긴 버전입니다([검증 기록](docs/verification.md#2026-12-08-031-빌드-도구-최신-안정판으로-옮긴-뒤-확인)).
 
 ## 문서
 
@@ -24,7 +24,7 @@
 
 ## 개발 환경
 
-[영어 앱](../english/README.md)과 같습니다. JDK 17, Android SDK Platform 37.1, Build-Tools 36.0.0, 이 폴더의 `gradlew`(Gradle 9.6.1)를 씁니다. AGP 9.5.1은 Kotlin을 내장해 `org.jetbrains.kotlin.android` 플러그인을 쓰지 않고, Compose 플러그인의 Kotlin 2.4.21로 Kotlin Gradle 플러그인 버전이 맞춰집니다. KSP는 2.3.14입니다. 이 폴더(`apps/music`)가 Gradle 빌드의 기준 폴더이고, SDK 위치는 `ANDROID_HOME` 또는 Git에서 제외한 `apps/music/local.properties`의 `sdk.dir`로 지정합니다.
+[영어 앱](../english/README.md)과 같습니다. JDK 17과 이 폴더의 `gradlew`를 씁니다. 필요한 SDK Platform과 Build-Tools는 `android/build.gradle.kts`의 `compileSdk`와 `buildToolsVersion`, Gradle 버전은 `gradle/wrapper/gradle-wrapper.properties`, AGP, Kotlin, KSP 버전은 이 폴더 `build.gradle.kts`의 플러그인 선언이 정합니다. AGP 9는 Kotlin을 내장해 `org.jetbrains.kotlin.android` 플러그인을 쓰지 않고, Compose 플러그인의 Kotlin 버전으로 Kotlin Gradle 플러그인 버전이 맞춰집니다. 이 폴더(`apps/music`)가 Gradle 빌드의 기준 폴더이고, SDK 위치는 `ANDROID_HOME` 또는 Git에서 제외한 `apps/music/local.properties`의 `sdk.dir`로 지정합니다.
 
 `android/build.gradle.kts`에서 `buildToolsVersion`을 지우지 않습니다. 정하지 않으면 Android Gradle 플러그인이 SDK에 다른 Build-Tools를 자동으로 설치합니다.
 

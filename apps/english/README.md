@@ -8,7 +8,7 @@
 
 ## 현재 상태
 
-0.18.0의 하루 목표는 단어 10분과 독해 15분입니다. 예정된 복습을 마치면 점수에 관계없이 남은 시간에 새 단어를 익힙니다. 오늘 복습한 단어는 10분 목표를 채운 뒤에도 다시 연습할 수 있습니다. 짧은 글은 한 편씩 이어 읽습니다. 최근 서로 다른 6편에서 9문제 이상 맞히면 긴 글을 선택할 수 있습니다. 디버그 앱은 기록 탭에서 학습 기록을 파일로 저장할 수 있습니다. 사용자는 휴대폰에서 학습 기록 내보내기, 독해 문제 도중 글 보기, 짧은 글 문제 수 증가와 긴 글 잠금을 확인했습니다. [검증 기록](docs/verification.md#2026-12-03-짧은-글-분량과-긴-글-잠금-해제)
+현재 버전은 0.18.0입니다. 0.18.0은 가상 기기에서 확인했습니다. 하루 목표는 단어 10분과 독해 15분입니다. 예정된 복습을 마치면 점수에 관계없이 남은 시간에 새 단어를 익힙니다. 오늘 복습한 단어는 10분 목표를 채운 뒤에도 다시 연습할 수 있습니다. 짧은 글은 한 편씩 이어 읽습니다. 최근 서로 다른 6편에서 9문제 이상 맞히면 긴 글을 선택할 수 있습니다. 디버그 앱은 기록 탭에서 학습 기록을 파일로 저장할 수 있습니다. 사용자는 0.11.0의 휴대폰에서 학습 기록 내보내기, 독해 문제 도중 글 보기, 짧은 글 문제 수 증가와 긴 글 잠금을 확인했습니다. [검증 기록](docs/verification.md#2026-12-03-짧은-글-분량과-긴-글-잠금-해제)
 
 - **오늘(홈):** 진행 원, 연속 일수, 단어, 짧은 글, 선택할 수 있는 긴 글과 각 활동의 남은 시간
 - **단어 복습과 새 단어 익히기:** 뜻 고르기, 보기 없이 한국어 뜻 쓰기, 영어 빈칸 쓰기, 두 문장에 단어 배치, 표현 순서 맞추기, 형식별 힌트, 다음 복습 시점, 헷갈리는 쓰임 설명, 틀린 단어 끝에 다시 묻기, 섞인 출제 순서, 문장 소리, 그만둘 때 확인 시트
@@ -52,9 +52,9 @@
 
 ## 개발 환경
 
-JDK 17, Android SDK Platform 37.1(컴파일), Build-Tools 36.0.0, 이 폴더의 `gradlew`(Gradle 9.6.1)를 씁니다. 이 폴더(`apps/english`)가 Gradle 빌드의 기준 폴더이고, SDK 위치는 `ANDROID_HOME` 또는 Git에서 제외한 `apps/english/local.properties`의 `sdk.dir`로 지정합니다.
+JDK 17과 이 폴더의 `gradlew`를 씁니다. 필요한 SDK Platform과 Build-Tools는 `android/build.gradle.kts`의 `compileSdk`와 `buildToolsVersion`, Gradle 버전은 `gradle/wrapper/gradle-wrapper.properties`가 정합니다. 이 폴더(`apps/english`)가 Gradle 빌드의 기준 폴더이고, SDK 위치는 `ANDROID_HOME` 또는 Git에서 제외한 `apps/english/local.properties`의 `sdk.dir`로 지정합니다.
 
-다른 Android 앱(장면, Trackfold, Stillfold)보다 한 세대 새 도구를 씁니다. AGP 9.5.1은 Kotlin을 내장해 `org.jetbrains.kotlin.android` 플러그인을 쓰지 않고, Compose와 직렬화 플러그인의 Kotlin 2.4.21로 Kotlin Gradle 플러그인 버전이 맞춰집니다. KSP는 2.3.14입니다.
+Trackfold, Stillfold와 같은 도구를 쓰고, 장면보다는 한 세대 새 도구입니다. AGP, Kotlin, KSP 버전은 이 폴더 `build.gradle.kts`의 플러그인 선언이 정합니다. AGP 9는 Kotlin을 내장해 `org.jetbrains.kotlin.android` 플러그인을 쓰지 않고, Compose와 직렬화 플러그인의 Kotlin 버전으로 Kotlin Gradle 플러그인 버전이 맞춰집니다.
 
 - `android/build.gradle.kts`에서 `buildToolsVersion`을 지우지 않습니다. 정하지 않으면 Android Gradle 플러그인이 SDK에 다른 Build-Tools를 자동으로 설치합니다.
 - Compose 1.13(BOM 2026.11.01)이 컴파일 SDK 37.1 이상을 요구해 SDK Platform 37.1을 설치했습니다(2026-11-29 사용자 결정). 다른 머신에서 빌드하려면 같은 플랫폼이 필요합니다.
@@ -83,7 +83,7 @@ JDK 17, Android SDK Platform 37.1(컴파일), Build-Tools 36.0.0, 이 폴더의 
   - `RecordAndReadingTest`: 기록 화면 숫자(7일, 분 올림, 목표 비율, 기억 단계, 공부한 날, 다음 날 첫 답)와 지문 회차
 - 앱 빌드: 디버그 APK(`android/build/outputs/apk/debug/english-debug.apk`)와 서명하지 않은 릴리스 APK(`android/build/outputs/apk/release/english-release-unsigned.apk`)를 만듭니다.
 
-라이브러리는 Compose(BOM 2026.11.01), Activity 1.13.0, Core 1.19.1, Lifecycle 2.11.1, Room 2.8.5, kotlinx.serialization 1.13.0입니다.
+라이브러리는 Compose, Activity, Core, Lifecycle, Room, kotlinx.serialization이고, 버전은 `android/build.gradle.kts`가 정합니다.
 
 ### 코드 구성
 
