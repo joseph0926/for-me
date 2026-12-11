@@ -83,6 +83,37 @@ test("다른 운영체제 전용 제품은 점검하지 않고 이유를 남긴�
   assert.match(result.note, /macOS 전용/);
 });
 
+const documented = { ...videoLike, builds: [], installs: [], docVersion: { file: "README.md", pattern: /현재 버전은 (\d+\.\d+\.\d+)입니다/ } };
+
+test("README의 현재 버전이 소스와 같으면 최신, 다르면 버전 차이로 오래됨이다", () => {
+  file("app/build.gradle.kts", 'val appVersion = "0.6.1"', 0);
+  file("app/README.md", "현재 버전은 0.6.1입니다. 예전 0.5.0 설명", 0);
+  const [same] = checkProduct(root, documented, noDevices, "win32").checks;
+  assert.equal(same.kind, "docs");
+  assert.equal(same.state, "ok");
+
+  file("app/README.md", "현재 버전은 0.6.0입니다.", 0);
+  const [stale] = checkProduct(root, documented, noDevices, "win32").checks;
+  assert.equal(stale.state, "old");
+  assert.equal(stale.cause, "version");
+  assert.match(stale.detail, /문서는 0\.6\.0, 소스는 0\.6\.1/);
+});
+
+test("README에서 현재 버전 문장이 사라지면 없음으로 알린다", () => {
+  file("app/build.gradle.kts", 'val appVersion = "0.6.1"', 0);
+  file("app/README.md", "0.6.1의 하루 목표는", 0);
+  const [check] = checkProduct(root, documented, noDevices, "win32").checks;
+  assert.equal(check.state, "missing");
+});
+
+test("문서의 현재 버전은 다른 운영체제 전용 제품도 점검한다", () => {
+  file("app/build.gradle.kts", 'val appVersion = "0.6.1"', 0);
+  file("app/README.md", "현재 버전은 0.6.0입니다.", 0);
+  const result = checkProduct(root, { ...documented, os: "darwin" }, noDevices, "win32");
+  assert.match(result.note, /macOS 전용/);
+  assert.deepEqual(result.checks.map((check) => [check.kind, check.state]), [["docs", "old"]]);
+});
+
 test("pnpm 설치 뒤 lockfile이 바뀌었거나 설치하지 않았으면 알린다", () => {
   file("web/pnpm-lock.yaml", "lock", 0);
   assert.equal(checkPnpmInstall(join(root, "web"), ".").state, "missing");
