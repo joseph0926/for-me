@@ -82,17 +82,17 @@ node scripts/build-status.mjs --json
 
 오래됨이나 없음이 하나라도 있으면 종료 코드 1, 모두 최신이거나 미확인이면 0입니다.
 
-`--json`의 점검마다 `kind`(산출물 `build`, 설치본 `install`, 의존성 `deps`)가 있고, 오래됨이면 `cause`(버전이 다름 `version`, 빌드 뒤 소스가 바뀜 `source`, 설치본이 빌드와 다른 파일 `content`, 앱 검색에 같은 앱이 더 나옴 `duplicate`, lockfile이 바뀜 `lockfile`)가 붙습니다. 거울(`~/dev/p/tools/mirror`)은 이 두 값으로 설치본 불일치와 산출물 버전 불일치만 머신별 할 일로 만듭니다. Android 가상 기기(`emulator-숫자`)의 버전 차이는 이 점검 결과에서 확인할 수 있고, 거울 할 일에서는 제외합니다. 실제 휴대폰의 버전 차이는 할 일에 표시합니다. 필드를 바꾸면 거울의 `forme_build_problem`도 함께 고칩니다.
+`--json`의 점검마다 `kind`(산출물 `build`, 설치본 `install`, 의존성 `deps`, 문서의 현재 버전 `docs`)가 있고, 오래됨이면 `cause`(버전이 다름 `version`, 빌드 뒤 소스가 바뀜 `source`, 설치본이 빌드와 다른 파일 `content`, 앱 검색에 같은 앱이 더 나옴 `duplicate`, lockfile이 바뀜 `lockfile`)가 붙습니다. 거울(`~/dev/p/tools/mirror`)은 이 두 값으로 설치본 불일치와 산출물 버전 불일치만 머신별 할 일로 만듭니다. Android 가상 기기(`emulator-숫자`)의 버전 차이는 이 점검 결과에서 확인할 수 있고, 거울 할 일에서는 제외합니다. 실제 휴대폰의 버전 차이는 할 일에 표시합니다. 필드를 바꾸면 거울의 `forme_build_problem`도 함께 고칩니다.
 
 - 대조 대상과 경로는 스크립트 위쪽의 `products`가 정합니다. 제품, 산출물 경로나 설치 위치가 바뀌면 그 표를 함께 고칩니다.
 - 빌드 뒤 소스 변경은 파일 수정 시각으로 판정합니다. `git pull`이나 브랜치 이동처럼 내용 없이 수정 시각만 바뀐 경우에도 오래됨으로 나옵니다.
 - 오늘의레퍼런스는 이 저장소 옆의 비공개 저장소 `../today-ref`를 점검하고, 그 저장소가 없는 머신에서는 건너뜁니다. 빌드 폴더에 `index.html`이 있어야 산출물로 셉니다. 갤러리는 그 저장소의 `scripts/captures.ts`가 정한 캡처 폴더를, 템플릿과 완성작은 각자의 `public` 폴더를 빌드 입력에 포함합니다.
 - 의존성은 pnpm이 설치할 때 남기는 `node_modules/.pnpm/lock.yaml`과 `pnpm-lock.yaml`의 수정 시각을 비교합니다. pnpm은 한 번 설치할 때 두 파일을 순서 없이 쓰므로 `pnpm-lock.yaml`이 5초 안에서 늦은 것은 같은 설치로 봅니다. 두 파일은 내용이 원래 달라 내용으로는 비교하지 않습니다. Cargo와 Gradle 의존성은 빌드할 때 받으므로 따로 보지 않습니다.
-- Windows 설치본은 실행 파일의 제품 버전과 SHA-256을 릴리스 빌드와 비교합니다. Screen Note는 설치 프로그램의 기본 경로, screen-gif는 실행 파일을 복사해 둔 `%LOCALAPPDATA%\Programs\screen-gif`를 봅니다.
-- Tauri 설치 파일은 실행 파일 안의 설치 형식 표시 `__TAURI_BUNDLE_TYPE_VAR_UNK`의 끝 세 글자를 바꿔 담습니다(NSIS는 `NSS`). 그래서 Screen Note처럼 설치 파일로 설치하는 제품은 `products`의 `tauriBundleType`에 그 값을 두고, 빌드 결과의 표시를 같은 값으로 바꾼 뒤 비교합니다. 실행 파일을 그대로 복사하는 screen-gif는 파일 전체를 비교합니다.
+- Windows 설치본은 실행 파일의 제품 버전과 SHA-256을 릴리스 빌드와 비교합니다. Screen Note와 Stillfold Windows(`apps/gallery/windows`, 설치 경로 `%LOCALAPPDATA%\Gallery`)는 설치 프로그램의 기본 경로, screen-gif는 실행 파일을 복사해 둔 `%LOCALAPPDATA%\Programs\screen-gif`를 봅니다.
+- Tauri 설치 파일은 실행 파일 안의 설치 형식 표시 `__TAURI_BUNDLE_TYPE_VAR_UNK`의 끝 세 글자를 바꿔 담습니다(NSIS는 `NSS`). 그래서 Screen Note처럼 설치 파일로 설치하는 제품은 `products`의 `tauriBundleType`에 그 값을 두고, 빌드 결과의 표시를 같은 값으로 바꾼 뒤 비교합니다. 실행 파일을 그대로 복사하는 screen-gif는 파일 전체를 비교합니다. Tauri 릴리스 빌드는 같은 소스로 다시 만들어도 실행 파일 내용이 달라지므로(2026-12-11 Stillfold Windows에서 `package.json`의 pnpm 버전만 바꿔 다시 빌드했을 때 확인), 다시 빌드한 뒤에는 버전이 같아도 설치본을 다시 설치해야 최신으로 나옵니다.
 - Android는 `adb devices`로 연결된 기기와 가상 기기마다 설치된 `versionName`을 읽습니다. adb 서버가 꺼져 있으면 이 명령이 서버를 켭니다. 기기 하나의 설치 버전 조회가 실패하면 그 기기를 미확인으로 표시하고 다음 기기를 점검합니다.
 - macOS 설치본은 [앞 절](#macos-앱-설치본-관리)의 확인을 자동으로 합니다. 앱 번들의 `Info.plist`에서 번들 식별자와 버전을 읽어 소스와 비교하고, 빌드 결과 번들(`products`의 `sameAs`)이 있으면 두 번들의 실행 파일 SHA-256을 비교합니다. 설치 뒤 빌드 결과를 휴지통에 옮겼으면 실행 파일은 비교하지 않습니다. 측정용 빌드처럼 설치하지 않을 빌드가 그 자리에 남아 있어도 실행 파일이 다르다고 나오므로, 오래됨이면 그 빌드가 무엇인지 앱의 검증 기록에서 먼저 확인합니다. 이어서 `mdfind`로 같은 번들 식별자의 앱을 찾아 설치본 한 곳만 나오는지 봅니다. 빌드 결과가 `.noindex` 밖에 있으면 색인 전이라도 사본으로 셉니다. 대상은 Screen Note, screen-gif, Stillfold Mac(`apps/gallery/desktop`), TermKeys입니다.
-- Windows에서는 Windows 설치본만, macOS에서는 macOS 설치본만 점검합니다. TermKeys와 Stillfold Mac은 Windows에서 점검하지 않습니다.
+- Windows에서는 Windows 설치본만, macOS에서는 macOS 설치본만 점검합니다. TermKeys와 Stillfold Mac은 Windows에서, Stillfold Windows는 macOS에서 점검하지 않습니다. 개발 서버로 여는 폰 원격 설정 가이드는 의존성만 점검합니다.
 - 테스트는 `node --test scripts/*.test.mjs`입니다.
 
 ### 빌드와 설치본 맞추기
@@ -113,6 +113,16 @@ node scripts/build-sync.mjs gallery --apply --avd Medium_Phone_API_37.0
 - Windows 설치본은 직접 할 일로 안내합니다. Claude 데스크톱 앱처럼 패키지로 설치된 앱 안에서 `%LOCALAPPDATA%`에 쓰면 그 앱만 보는 사본에 들어가기 때문입니다. screen-gif는 앱을 끈 뒤 앱 밖의 Git Bash에서 실행 파일을 복사하고, Screen Note는 파일 탐색기에서 설치 파일을 실행합니다. macOS 설치본은 [macOS 앱 설치본 관리](#macos-앱-설치본-관리)를 따릅니다.
 - 앱 화면 확인, 실제 휴대폰의 사용 흐름과 검증 기록 작성은 이 명령이 하지 않습니다. 출력의 결과 절(기기 모델과 OS, 설치 전후 버전, 보존 결과)을 검증 기록에 옮깁니다.
 - 종료 코드는 계획만 보면 0, `--apply`에서 실패나 보존 실패가 있으면 1, 알 수 없는 인자나 제품이면 2입니다.
+
+### 문서의 현재 버전
+
+현재 버전의 원본은 빌드 파일(`build.gradle.kts`의 `appVersion`, `tauri.conf.json`의 `version` 등)입니다. 사람이 쓰는 문서에 같은 값을 여러 곳 베끼면 버전을 올릴 때 일부만 고쳐져 어긋납니다. 2026-12-11 Windows 점검에서 루트 README 표의 장면이 0.8.1(소스 0.11.1), 갤러리 README의 Windows 앱이 0.1.1(소스 0.2.2)로 남아 있던 일 뒤에 정했습니다.
+
+- 현재 버전은 앱 README 현재 상태 절의 첫 문장 한 곳에만 `현재 버전은 0.11.1입니다.`처럼 씁니다. 갤러리는 세 플랫폼을 `현재 버전은 Android …, Mac …, Windows …입니다.` 한 문장에 씁니다. 그 버전을 어디서 확인했는지도 같은 곳에 적고, 버전을 올리는 변경에서 함께 고칩니다.
+- 루트 README 표와 앱 README의 다른 문단에는 현재 버전을 쓰지 않습니다. 기능이 들어온 버전(`0.10.0부터`), 지나온 버전 목록, 날짜를 붙인 결정과 검증 기록은 과거 사실이라 그대로 둡니다.
+- 도구와 라이브러리 버전(AGP, Kotlin, Gradle, Room, pnpm, Rust 등)은 숫자 대신 그 값을 정하는 파일을 가리킵니다. 최소, 대상, 컴파일 SDK를 적은 Android 절의 한 문장은 지원 범위 설명이라 문서에 둡니다.
+- `node scripts/build-status.mjs`가 `products`의 `docVersion`으로 그 문장을 찾아 소스 버전과 대조합니다. 다르면 오래됨, 문장을 찾지 못하면 없음입니다. 문서는 Git으로 공유하므로 다른 운영체제 전용 제품도 점검합니다. 거울은 이 점검을 할 일로 만들지 않습니다.
+- README에 현재 버전 문장이 없는 앱(screen-gif, Screen Note, TermKeys, 기록 도구, 폰 원격 설정 가이드)은 대조하지 않습니다. 이 앱 README에 현재 버전을 쓰게 되면 `docVersion`도 함께 더합니다.
 
 ### 할 일
 

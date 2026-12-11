@@ -13,6 +13,9 @@ import { fileURLToPath } from "node:url";
 const todayRefCapturesDir = await import(new URL("../../today-ref/scripts/captures.ts", import.meta.url).href)
   .then((module) => module.capturesDir, () => null);
 
+// 앱 README의 현재 상태 절 첫 문장. 한 플랫폼만 있는 앱이 쓰는 형식이다.
+const currentVersionSentence = /현재 버전은 (\d+\.\d+\.\d+)입니다/;
+
 // 빌드나 설치가 만드는 폴더는 소스의 수정 시각을 셀 때 뺀다.
 const generatedDirs = new Set(["node_modules", "dist", "target", "build", ".gradle", ".kotlin", ".git"]);
 
@@ -26,12 +29,15 @@ const generatedDirs = new Set(["node_modules", "dist", "target", "build", ".grad
 // depsInstall은 pnpm 의존성을 다시 설치하는 명령이다(program의 gradlew는 운영체제에 맞는 래퍼로 바뀐다).
 // android의 apk는 기기에 덮어쓰기 설치할 디버그 APK 폴더, exe의 via는 설치본을 맞추는 방식(copy: 빌드 결과 복사,
 // installer: 설치 파일 실행)이다. 이 필드가 없는 제품은 맞추는 방법을 README에서 찾도록 안내만 한다.
+// docVersion은 사람이 쓰는 문서에서 현재 버전을 적는 한 곳이다(docs/development.md의 "문서의 현재 버전").
+// 소스 버전과 다르면 오래됨, 그 문장을 찾지 못하면 없음이다. 문서는 Git으로 공유하므로 운영체제와 관계없이 점검한다.
 export const products = [
   {
     id: "video",
     name: "장면",
     dir: "apps/video",
     version: { file: "android/build.gradle.kts", pattern: /val appVersion = "([^"]+)"/ },
+    docVersion: { file: "README.md", pattern: currentVersionSentence },
     sources: ["android/src", "android/build.gradle.kts", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle"],
     builds: [
       { label: "디버그 APK", kind: "apk", path: "android/build/outputs/apk/debug" },
@@ -45,6 +51,7 @@ export const products = [
     name: "Trackfold",
     dir: "apps/music",
     version: { file: "android/build.gradle.kts", pattern: /val appVersion = "([^"]+)"/ },
+    docVersion: { file: "README.md", pattern: currentVersionSentence },
     sources: ["android/src", "android/build.gradle.kts", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle"],
     builds: [
       { label: "디버그 APK", kind: "apk", path: "android/build/outputs/apk/debug" },
@@ -58,6 +65,8 @@ export const products = [
     name: "Stillfold",
     dir: "apps/gallery",
     version: { file: "android/build.gradle.kts", pattern: /val appVersion = "([^"]+)"/ },
+    // 세 플랫폼의 현재 버전을 갤러리 README 한 문장에 함께 적는다.
+    docVersion: { file: "README.md", pattern: /현재 버전은 Android (\d+\.\d+\.\d+)/ },
     sources: ["android/src", "android/build.gradle.kts", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle"],
     builds: [
       { label: "디버그 APK", kind: "apk", path: "android/build/outputs/apk/debug" },
@@ -71,6 +80,7 @@ export const products = [
     name: "Stillfold Mac",
     dir: "apps/gallery",
     version: { file: "desktop/src-tauri/tauri.conf.json", jsonKey: "version" },
+    docVersion: { file: "README.md", pattern: /현재 버전은 [^\n]*Mac (\d+\.\d+\.\d+)/ },
     os: "darwin",
     installs: [
       {
@@ -83,10 +93,38 @@ export const products = [
     ],
   },
   {
+    id: "gallery-windows",
+    name: "Stillfold Windows",
+    dir: "apps/gallery/windows",
+    version: { file: "src-tauri/tauri.conf.json", jsonKey: "version" },
+    docVersion: { file: "../README.md", pattern: /현재 버전은 [^\n]*Windows (\d+\.\d+\.\d+)/ },
+    os: "win32",
+    // 정렬은 Android, Mac과 함께 쓰는 ../shared에서 가져와 빌드에 묶는다.
+    sources: ["src", "src-tauri", "../shared", "index.html", "package.json", "pnpm-lock.yaml", "tsconfig.json", "vite.config.ts"],
+    builds: [
+      { label: "릴리스 실행 파일", kind: "exe", path: "src-tauri/target/release/gallery.exe" },
+      { label: "설치 파일", kind: "nsis", path: "src-tauri/target/release/bundle/nsis" },
+    ],
+    rebuild: { program: "pnpm", args: ["tauri", "build"] },
+    depsInstall: { program: "pnpm", args: ["install"] },
+    installs: [
+      {
+        kind: "exe",
+        label: "Windows 설치본",
+        path: "%LOCALAPPDATA%/Gallery/gallery.exe",
+        sameAs: "src-tauri/target/release/gallery.exe",
+        tauriBundleType: "NSS",
+        via: "installer",
+      },
+    ],
+    pnpm: ["."],
+  },
+  {
     id: "english",
     name: "Lineglow",
     dir: "apps/english",
     version: { file: "android/build.gradle.kts", pattern: /val appVersion = "([^"]+)"/ },
+    docVersion: { file: "README.md", pattern: currentVersionSentence },
     sources: ["android/src", "android/build.gradle.kts", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle"],
     builds: [
       { label: "디버그 APK", kind: "apk", path: "android/build/outputs/apk/debug" },
@@ -170,6 +208,15 @@ export const products = [
     dir: "apps/journal",
     version: { file: "package.json", jsonKey: "version" },
     note: "소스를 바로 실행해 빌드 산출물과 설치본이 없습니다",
+  },
+  {
+    id: "remote-guide",
+    name: "폰 원격 설정 가이드",
+    dir: "apps/remote-guide",
+    version: { file: "package.json", jsonKey: "version" },
+    note: "개발 서버(pnpm dev)로 열어 빌드 산출물과 설치본이 없습니다",
+    depsInstall: { program: "pnpm", args: ["install"] },
+    pnpm: ["."],
   },
   {
     id: "termkeys",
@@ -488,6 +535,16 @@ export function checkPnpmInstall(productDir, folder) {
   return { label, state: "ok", detail: `${formatTime(installTime)} 설치, 그 뒤 lockfile 변경 없음` };
 }
 
+// 문서가 적은 현재 버전을 소스 버전과 대조한다. 문장이 없어지면 대조할 곳이 사라진 것이라 없음으로 알린다.
+export function checkDocVersion(productDir, spec, sourceVersion) {
+  const label = `문서 현재 버전(${spec.file.replace(/^(\.\.\/)+/, "")})`;
+  const documented = readSourceVersion(productDir, spec);
+  if (!documented) return { label, state: "missing", detail: `${spec.file}에서 현재 버전 문장을 찾지 못함` };
+  if (!sourceVersion) return { label, state: "unchecked", detail: `문서 ${documented}, 소스 버전을 읽지 못함` };
+  if (documented !== sourceVersion) return { label, state: "old", cause: "version", detail: `문서는 ${documented}, 소스는 ${sourceVersion}` };
+  return { label, state: "ok", detail: `${documented}, 소스와 같음` };
+}
+
 export function checkProduct(root, product, probes, platform = process.platform) {
   const productDir = join(realpathSync(root), product.dir);
   const result = { id: product.id, name: product.name, dir: product.dir, version: null, checks: [], note: product.note ?? null };
@@ -496,12 +553,15 @@ export function checkProduct(root, product, probes, platform = process.platform)
     return result;
   }
   if (product.version) result.version = readSourceVersion(productDir, product.version);
+  if (product.docVersion) {
+    result.checks.push({ kind: "docs", ...checkDocVersion(productDir, product.docVersion, result.version) });
+  }
   if (product.os && product.os !== platform) {
     result.note = `${osName(product.os)} 전용이라 이 머신에서 점검하지 않습니다`;
     return result;
   }
   const builds = typeof product.builds === "function" ? product.builds(productDir) : (product.builds ?? []);
-  // kind는 점검 대상(build 산출물, install 설치본, deps 의존성)이다. --json을 읽는 쪽이 대상별로 고를 수 있게 남긴다.
+  // kind는 점검 대상(build 산출물, install 설치본, deps 의존성, docs 문서의 현재 버전)이다. --json을 읽는 쪽이 대상별로 고를 수 있게 남긴다.
   for (const build of builds) {
     if (build.os && build.os !== platform) continue;
     result.checks.push({ kind: "build", ...checkBuild(productDir, build, result.version, product.sources ?? [], probes) });
