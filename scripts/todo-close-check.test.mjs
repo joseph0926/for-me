@@ -27,10 +27,16 @@ test("편집에서 새로 닫힌 할 일만 고르고, 이미 닫혀 있던 줄�
 
 test("닫은 할 일과 같은 앱, 같은 제목의 끝나지 않은 요청을 진행 중까지 찾는다", () => {
   const titles = new Set(["모션 바닥 값 검증", "접근성 고치기", "끝난 일", "지운 일"]);
-  const found = unfinishedRequests(journal, "../today-ref/docs/scope.md", titles, moved);
+  const docs = [...titles].map((title) => ({ title, done: true, appId: "today-ref" }));
+  const otherDoc = { title: "모션 바닥 값 검증", done: false, file: "apps/video/docs/other.md" };
+  docs.push(otherDoc);
+  const found = unfinishedRequests(journal, "../today-ref/docs/scope.md", titles, docs, moved);
   assert.deepEqual(found.map((r) => r.id), ["a", "b"]);
-  assert.deepEqual(unfinishedRequests(journal, "apps/video/docs/scope.md", titles, moved).map((r) => r.id), ["d"]);
-  assert.deepEqual(unfinishedRequests(journal, "docs/agent-workspace.md", titles, moved), []);
+  docs.push({ title: "모션 바닥 값 검증", done: true, file: "apps/video/docs/scope.md" });
+  assert.deepEqual(unfinishedRequests(journal, "apps/video/docs/scope.md", titles, docs, moved), []);
+  otherDoc.done = true;
+  assert.deepEqual(unfinishedRequests(journal, "apps/video/docs/scope.md", titles, docs, moved).map((r) => r.id), ["d"]);
+  assert.deepEqual(unfinishedRequests(journal, "docs/agent-workspace.md", titles, docs, moved), []);
   assert.match(message(found), /기록 a, 지금 open/);
   assert.match(message(found), /record\.update/);
 });
