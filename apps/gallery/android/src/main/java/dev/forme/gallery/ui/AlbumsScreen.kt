@@ -1,6 +1,14 @@
 package dev.forme.gallery.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,6 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -31,6 +41,8 @@ import dev.forme.gallery.library.UNKNOWN_TIME
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -73,13 +85,54 @@ fun AlbumsTab(
 ) {
     val collection = route?.let(open)
     BackHandler(enabled = collection != null && ui.selection == null) { onRoute(null) }
-    if (collection != null) {
-        AlbumDetail(collection, onBack = { onRoute(null) }, onPickFromLibrary = onPickFromLibrary, ui = ui)
-        return
+    val list = rememberLazyListState()
+    val devices = rememberLazyListState()
+    val page = updateTransition(collection?.route, label = "앨범 화면")
+    // 닫는 동안에도 방금 보던 폴더의 표지만 제자리에서 돌린다.
+    val moving = (page.targetState ?: page.currentState)?.let(open)
+        ?.takeIf { it.kind != CollectionKind.TRASH && it.items.isNotEmpty() }
+    val turn = page.animateFloat(
+        transitionSpec = { tween(if (moving == null) 0 else NatjangMotion.THUMB_MILLIS) },
+        label = "표지 여닫기",
+    ) { if (it == null) 0f else 1f }
+    page.AnimatedContent(
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            if (moving == null) EnterTransition.None togetherWith ExitTransition.None
+            // 두 화면이 동시에 흐려져 흰 바탕이 번쩍이지 않도록 새 화면만 겹쳐 보인다.
+            else fadeIn(tween(NatjangMotion.THUMB_MILLIS)) togetherWith ExitTransition.KeepUntilTransitionsFinished
+        },
+    ) { shown ->
+        if (shown == null) {
+            AlbumList(folders, albums, trash, list, devices, onNewAlbum, ui, onRoute) { album ->
+                if (album.route != moving?.route) Modifier
+                else Modifier.graphicsLayer {
+                    transformOrigin = TransformOrigin(0f, 0.5f)
+                    cameraDistance = 18f * density
+                    rotationY = -52f * turn.value
+                }
+            }
+        } else {
+            open(shown)?.let { AlbumDetail(it, onBack = { onRoute(null) }, onPickFromLibrary = onPickFromLibrary, ui = ui) }
+        }
     }
+}
+
+@Composable
+private fun AlbumList(
+    folders: List<MediaCollection>,
+    albums: List<MediaCollection>,
+    trash: MediaCollection,
+    list: LazyListState,
+    devices: LazyListState,
+    onNewAlbum: () -> Unit,
+    ui: GalleryUi,
+    onOpen: (String) -> Unit,
+    coverModifier: (MediaCollection) -> Modifier,
+) {
     val folderPx = with(LocalDensity.current) { FolderWidth.roundToPx() }
     val cardPx = LocalWindowInfo.current.containerSize.width / 2
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(Natjang.colors.surface), state = list, contentPadding = PaddingValues(bottom = 32.dp)) {
         item(key = "header") {
             ScreenHeader(
                 title = "앨범",
@@ -102,7 +155,8 @@ fun AlbumsTab(
                 Column(Modifier.padding(top = 8.dp)) {
                     Text("기기", Modifier.padding(horizontal = 16.dp), style = NatjangType.sectionTitle, color = Natjang.colors.ink)
                     LazyRow(
-                        Modifier.padding(top = 10.dp),
+                        modifier = Modifier.padding(top = 10.dp),
+                        state = devices,
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -110,9 +164,9 @@ fun AlbumsTab(
                             Column(
                                 Modifier
                                     .width(FolderWidth)
-                                    .clickable(onClickLabel = "${folder.name} 열기") { onRoute(folder.route) },
+                                    .clickable(onClickLabel = "${folder.name} 열기") { onOpen(folder.route) },
                             ) {
-                                Cover(folder.items.firstOrNull(), ui.thumbnails, folderPx)
+                                Cover(folder.items.firstOrNull(), ui.thumbnails, folderPx, coverModifier(folder))
                                 CountLabel(folder.name, folder.items.size)
                             }
                         }
@@ -140,9 +194,9 @@ fun AlbumsTab(
                     Column(
                         Modifier
                             .weight(1f)
-                            .clickable(onClickLabel = "${album.name} 열기") { onRoute(album.route) },
+                            .clickable(onClickLabel = "${album.name} 열기") { onOpen(album.route) },
                     ) {
-                        Cover(album.items.firstOrNull(), ui.thumbnails, cardPx)
+                        Cover(album.items.firstOrNull(), ui.thumbnails, cardPx, coverModifier(album))
                         CountLabel(album.name, album.items.size)
                     }
                 }
@@ -155,7 +209,7 @@ fun AlbumsTab(
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp)
                     .fillMaxWidth()
                     .height(48.dp)
-                    .clickable(onClickLabel = "최근 삭제됨 열기") { onRoute(trash.route) },
+                    .clickable(onClickLabel = "최근 삭제됨 열기") { onOpen(trash.route) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(painterResource(R.drawable.natjang_trash), contentDescription = null, modifier = Modifier.size(20.dp), colorFilter = ColorFilter.tint(Natjang.colors.muted))
@@ -181,7 +235,7 @@ fun AlbumsTab(
 @Composable
 private fun AlbumDetail(collection: MediaCollection, onBack: () -> Unit, onPickFromLibrary: () -> Unit, ui: GalleryUi) {
     val widthPx = LocalWindowInfo.current.containerSize.width.coerceAtLeast(1)
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(Natjang.colors.surface)) {
         ScreenHeader(
             title = collection.name,
             trailing = { if (collection.kind != CollectionKind.TRASH) GallerySortMenu(ui.sort, ui.onSort) },

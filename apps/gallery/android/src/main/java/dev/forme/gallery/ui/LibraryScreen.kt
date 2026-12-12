@@ -1,6 +1,10 @@
 package dev.forme.gallery.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -26,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -45,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -63,6 +69,7 @@ import dev.forme.gallery.library.UNKNOWN_TIME
 import dev.forme.gallery.library.SortKey
 import dev.forme.gallery.library.LibraryUnit
 import dev.forme.gallery.library.drillDown
+import dev.forme.gallery.library.libraryRows
 import dev.forme.gallery.library.rowIndexOf
 
 /** 보관함의 고르기 이름. 사진 보기에서 넘길 목록 이름이기도 하다. */
@@ -110,12 +117,17 @@ private fun LibraryContent(
 ) {
     // 카드를 눌러 단위를 바꿀 때 새 단위에서 처음 보여 줄 묶음
     var anchor by remember { mutableStateOf<String?>(null) }
+    var previous by remember { mutableStateOf(unit) }
+    var originY by remember { mutableStateOf<Float?>(null) }
     val widthPx = LocalWindowInfo.current.containerSize.width.coerceAtLeast(1)
     val selecting = ui.selection?.scope == LIBRARY_SCOPE
     // 월과 연 카드에는 고를 칸이 없으므로 일과 전체 단위에서만 고른다(Library.tsx의 canSelect).
     val canSelect = library.items.isNotEmpty() && (unit == LibraryUnit.DAY || unit == LibraryUnit.ALL)
 
-    fun switchTo(next: LibraryUnit, groupKey: String?) {
+    fun switchTo(next: LibraryUnit, groupKey: String?, center: Float? = null) {
+        if (next == unit) return
+        previous = unit
+        originY = center
         anchor = groupKey
         onUnitChange(next)
     }
@@ -130,47 +142,30 @@ private fun LibraryContent(
                 selecting = ui.selectionHeader(LIBRARY_SCOPE),
                 onSelect = if (canSelect) ({ ui.startSelection(LIBRARY_SCOPE, null) }) else null,
             )
-            // 단위마다 새 스크롤 상태를 만들어, 바꾼 단위의 맨 위나 고른 묶음에서 시작한다.
-            key(unit, library.sort) {
-                val gridState = rememberLazyGridState(
-                    initialFirstVisibleItemIndex = if (anchor == null) 0 else LEADING_ROWS + rowIndexOf(rows, anchor),
-                )
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    state = gridState,
-                    modifier = Modifier.fillMaxSize(),
-                    // 떠 있는 단위 전환에 마지막 줄이 가리지 않게 한다(완성작의 pb-28).
-                    contentPadding = PaddingValues(bottom = 112.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    item(key = "lead", span = { GridItemSpan(maxLineSpan) }) {
-                        if (access == MediaAccess.PARTIAL) PartialAccessBar(onRequestAccess)
+            key(library.sort) {
+                AnimatedContent(
+                    targetState = unit,
+                    transitionSpec = {
+                        val curve = tween<Float>(NatjangMotion.THUMB_MILLIS, easing = NatjangMotion.settle)
+                        val change = fadeIn(curve) togetherWith fadeOut(curve)
+                        // 접을 때도 움직이는 사진이 새 대표 사진 위를 지나간다.
+                        if (targetState < initialState) change.targetContentZIndex = -1f
+                        change
+                    },
+                    label = "날짜 묶음",
+                ) { shown ->
+                    val visibleRows = remember(shown, library) {
+                        if (shown == unit) rows else libraryRows(library, shown)
                     }
-                    if (rows.isEmpty()) {
-                        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                            if (access == MediaAccess.PARTIAL) {
-                                EmptyState(R.drawable.natjang_library, "고른 사진과 동영상이 없습니다.")
-                            } else {
-                                EmptyState(R.drawable.natjang_library, "사진을 찍으면 여기에 날짜별로 모입니다")
-                            }
-                        }
-                    }
-                    itemsIndexed(
-                        rows,
-                        key = { _, row -> row.key },
-                        span = { _, row -> if (row is LibraryRow.Tile) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
-                        contentType = { _, row -> row::class },
-                    ) { index, row ->
-                        when (row) {
-                            is LibraryRow.Tile -> GridTile(row.item, LIBRARY_SCOPE, LIBRARY_SCOPE, ui, widthPx / 3, Modifier.aspectRatio(1f))
-                            is LibraryRow.DayHero -> DayHero(row, ui, widthPx, first = index == 0, selecting = selecting)
-                            is LibraryRow.Card -> GroupCard(row, ui, widthPx, first = index == 0) {
-                                val (next, groupKey) = drillDown(row)
-                                switchTo(next, groupKey)
-                            }
-                        }
-                    }
+                    val spread = transition.animateFloat(
+                        transitionSpec = { tween(NatjangMotion.THUMB_MILLIS, easing = NatjangMotion.settle) },
+                        label = "날짜별 사진 펼치기",
+                    ) { if (it == EnterExitState.Visible) 1f else 0f }
+                    val arrange = shown == maxOf(previous, unit) && shown != LibraryUnit.ALL
+                    DateGrid(
+                        visibleRows, ui, access, onRequestAccess, anchor, widthPx, selecting,
+                        if (arrange) ({ spread.value }) else null, originY, ::switchTo,
+                    )
                 }
             }
         }
@@ -186,6 +181,87 @@ private fun LibraryContent(
             UnitSwitcher(current = unit, onSelect = { switchTo(it, null) })
         }
     }
+}
+
+@Composable
+private fun DateGrid(
+    rows: List<LibraryRow>,
+    ui: GalleryUi,
+    access: MediaAccess,
+    onRequestAccess: () -> Unit,
+    anchor: String?,
+    widthPx: Int,
+    selecting: Boolean,
+    spread: (() -> Float)?,
+    originY: Float?,
+    switchTo: (LibraryUnit, String, Float?) -> Unit,
+) {
+    val gridState = rememberLazyGridState(
+        initialFirstVisibleItemIndex = if (anchor == null) 0 else LEADING_ROWS + rowIndexOf(rows, anchor),
+    )
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        state = gridState,
+        modifier = Modifier.fillMaxSize(),
+        // 떠 있는 단위 전환에 마지막 줄이 가리지 않게 한다(완성작의 pb-28).
+        contentPadding = PaddingValues(bottom = 112.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        item(key = "lead", span = { GridItemSpan(maxLineSpan) }) {
+            if (access == MediaAccess.PARTIAL) PartialAccessBar(onRequestAccess)
+        }
+        if (rows.isEmpty()) {
+            item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                if (access == MediaAccess.PARTIAL) {
+                    EmptyState(R.drawable.natjang_library, "고른 사진과 동영상이 없습니다.")
+                } else {
+                    EmptyState(R.drawable.natjang_library, "사진을 찍으면 여기에 날짜별로 모입니다")
+                }
+            }
+        }
+        itemsIndexed(
+            rows,
+            key = { _, row -> row.key },
+            span = { _, row -> if (row is LibraryRow.Tile) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
+            contentType = { _, row -> row::class },
+        ) { index, row ->
+            Box(if (spread == null) Modifier else Modifier.spreadFromGroup(gridState, index, originY, spread)) {
+                when (row) {
+                    is LibraryRow.Tile -> GridTile(row.item, LIBRARY_SCOPE, LIBRARY_SCOPE, ui, widthPx / 3, Modifier.aspectRatio(1f))
+                    is LibraryRow.DayHero -> DayHero(row, ui, widthPx, first = index == 0, selecting = selecting)
+                    is LibraryRow.Card -> GroupCard(row, ui, widthPx, first = index == 0) {
+                        val (next, groupKey) = drillDown(row)
+                        val card = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == row.key }
+                        switchTo(next, groupKey, card?.let { it.offset.y + it.size.height / 2f })
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.spreadFromGroup(
+    grid: LazyGridState,
+    index: Int,
+    originY: Float?,
+    spread: () -> Float,
+) = graphicsLayer {
+    val amount = spread()
+    if (amount >= 1f) return@graphicsLayer
+    val layout = grid.layoutInfo
+    val item = layout.visibleItemsInfo.firstOrNull { it.index == index + LEADING_ROWS } ?: return@graphicsLayer
+    val order = (item.index - grid.firstVisibleItemIndex).coerceIn(0, 6)
+    val delay = 0.045f * order
+    val fold = 1f - ((amount - delay) / (1f - delay)).coerceIn(0f, 1f)
+    val center = originY ?: (layout.viewportSize.height * 0.28f)
+    translationX = (layout.viewportSize.width / 2f - item.offset.x - size.width / 2) * fold
+    translationY = (center - item.offset.y - size.height / 2) * fold
+    scaleX = 1f - 0.32f * fold
+    scaleY = scaleX
+    cameraDistance = 18f * density
+    rotationX = -33f * fold
+    rotationZ = (order % 3 - 1) * 6f * fold
 }
 
 /** 격자 맨 앞의 줄 수(부분 허용 안내 자리). 카드에서 내려갈 때 줄 번호를 맞추는 데 쓴다. */
@@ -297,11 +373,9 @@ private val UnitMinWidth = 52.dp
 @Composable
 private fun UnitSwitcher(current: LibraryUnit, onSelect: (LibraryUnit) -> Unit, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
-    // 칸마다 놓인 자리. 처음 그려질 때 알게 되므로 그 전에는 표시를 두지 않는다.
+    // 처음에는 선택한 칸이 직접 배경을 그린다. 실측한 위치가 생긴 뒤부터만 이동한다.
     val slots = remember { mutableStateMapOf<LibraryUnit, Pair<Dp, Dp>>() }
     val target = slots[current]
-    val thumbStart by animateDpAsState(target?.first ?: 0.dp, tween(NatjangMotion.THUMB_MILLIS, easing = NatjangMotion.settle), label = "unit-thumb-start")
-    val thumbWidth by animateDpAsState(target?.second ?: 0.dp, tween(NatjangMotion.THUMB_MILLIS, easing = NatjangMotion.settle), label = "unit-thumb-width")
     Box(
         modifier
             .shadow(12.dp, Natjang.shape, ambientColor = Color.Black.copy(alpha = Natjang.colors.shadowAlpha), spotColor = Color.Black.copy(alpha = Natjang.colors.shadowAlpha))
@@ -309,6 +383,9 @@ private fun UnitSwitcher(current: LibraryUnit, onSelect: (LibraryUnit) -> Unit, 
             .padding(4.dp),
     ) {
         if (target != null) {
+            val motion = tween<Dp>(NatjangMotion.THUMB_MILLIS, easing = NatjangMotion.settle)
+            val thumbStart by animateDpAsState(target.first, motion, label = "unit-thumb-start")
+            val thumbWidth by animateDpAsState(target.second, motion, label = "unit-thumb-width")
             Box(
                 Modifier
                     .offset { IntOffset(thumbStart.roundToPx(), 0) }
@@ -335,6 +412,7 @@ private fun UnitSwitcher(current: LibraryUnit, onSelect: (LibraryUnit) -> Unit, 
                             slots[option] = start to width
                         }
                         .clip(Natjang.thumbShape)
+                        .then(if (active && target == null) Modifier.background(Natjang.colors.accent) else Modifier)
                         .selectable(selected = active, role = Role.Tab, onClick = { onSelect(option) })
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center,
