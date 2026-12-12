@@ -81,17 +81,27 @@ export function journalTodos(journal) {
     .map((r) => ({ id: r.id, appId: r.appId, stage: r.stage, title: requestTitle(r) }));
 }
 
+export function groupTodosByApp(docTodos, apps) {
+  const folders = apps.filter((app) => app.folder).sort((a, b) => b.folder.length - a.folder.length);
+  return Map.groupBy(docTodos, (doc) => doc.appId ?? folders.find((app) => doc.file.startsWith(app.folder + "/"))?.id);
+}
+
+export function completedTodo(docs, title) {
+  const matches = docs.filter((todo) => todo.title === title);
+  return matches.length > 0 && matches.every((todo) => todo.done) ? matches[0] : null;
+}
+
 // movedApps는 collectMovedTodos가 문서를 읽은 앱이다. 그 앱의 할 일은 appId로 묶는다.
 export function compare(docTodos, journal, movedApps = new Set()) {
   const problems = [];
-  const folders = journal.apps.filter((app) => app.folder).sort((a, b) => b.folder.length - a.folder.length);
-  const docsByApp = Map.groupBy(docTodos, (doc) => doc.appId ?? folders.find((app) => doc.file.startsWith(app.folder + "/"))?.id);
+  const docsByApp = groupTodosByApp(docTodos, journal.apps);
   // 폴더를 비운 앱 중 이 머신에서 문서를 읽지 못한 앱은 대조할 문서가 없다.
   const elsewhere = new Set(journal.apps.filter((app) => !app.folder && !movedApps.has(app.id)).map((app) => app.id));
   for (const record of journalTodos(journal).filter((r) => !elsewhere.has(r.appId))) {
-    const matches = (docsByApp.get(record.appId) ?? []).filter((todo) => todo.title === record.title);
-    if (matches.length === 0) problems.push({ kind: "doc-missing", record });
-    else if (matches.every((todo) => todo.done)) problems.push({ kind: "journal-behind", record, doc: matches[0] });
+    const docs = docsByApp.get(record.appId) ?? [];
+    const doc = completedTodo(docs, record.title);
+    if (doc) problems.push({ kind: "journal-behind", record, doc });
+    else if (!docs.some((todo) => todo.title === record.title)) problems.push({ kind: "doc-missing", record });
   }
   const done = journal.records.filter((record) => !record.deleted && record.kind === "request" && record.stage === "done");
   for (const [appId, records] of Map.groupBy(done, (record) => record.appId)) {

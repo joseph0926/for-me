@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Claude Code와 Codex의 파일 편집 직후 훅(PostToolUse). 문서의 할 일을 `- [x]`로 닫았는데 이 머신 기록에 같은
-// 제목의 요청이 끝나지 않은 채 남아 있으면, 고친 AI에게 그 요청을 같은 작업에서 닫으라고 알린다.
+// 제목의 요청이 끝나지 않은 채 남아 있으면, 같은 제목이 모두 닫혔을 때만 대조 후보를 알린다.
 // 2026-12-06 today-ref에서 문서만 닫고 기록을 두어 어긋났고, 대조가 끊겨 있어 12-07에야 드러났다.
 // todos.mjs의 대조는 시작 전 요청만 보지만, 여기서는 닫는 순간이라 진행 중이나 대기 중인 요청도 알린다.
 // 알릴 것이 없거나 확인하지 못하면 종료 코드 0으로 아무것도 막지 않는다. 알릴 때만 종료 코드 2와 stderr로 AI에게 보인다
@@ -9,7 +9,10 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { movedAppDocs, parseTodoLine, readJournal, requestTitle } from "./todos.mjs";
+import {
+  collectDocTodos, collectMovedTodos, completedTodo, groupTodosByApp,
+  movedAppDocs, parseTodoLine, readJournal, requestTitle,
+} from "./todos.mjs";
 
 function doneTitles(text) {
   return new Set(text.split(/\r?\n/).map(parseTodoLine).filter((todo) => todo?.done).map((todo) => todo.title));
@@ -58,19 +61,20 @@ export function patchClosedTitles(patch) {
 }
 
 // file은 이 저장소 기준 경로다. 옮긴 앱의 문서는 movedAppDocs로, 나머지는 기록에 등록된 앱 폴더로 앱을 정한다.
-export function unfinishedRequests(journal, file, titles, moved = movedAppDocs) {
+export function unfinishedRequests(journal, file, titles, docs, moved = movedAppDocs) {
   const folders = journal.apps.filter((app) => app.folder).sort((a, b) => b.folder.length - a.folder.length);
   const appId = moved.find((doc) => doc.file === file)?.appId ?? folders.find((app) => file.startsWith(app.folder + "/"))?.id;
   if (!appId) return [];
+  const appDocs = groupTodosByApp(docs, journal.apps).get(appId) ?? [];
   return journal.records.filter((record) =>
     !record.deleted && record.kind === "request" && record.appId === appId && record.stage !== "done" &&
-    titles.has(requestTitle(record)));
+    titles.has(requestTitle(record)) && completedTodo(appDocs, requestTitle(record)));
 }
 
 export function message(records) {
   const lines = records.map((r) => `- ${requestTitle(r)} (기록 ${r.id}, 지금 ${r.stage})`);
   return [
-    "문서에서 닫은 할 일의 이 머신 기록 요청이 아직 끝나지 않았습니다. 같은 작업에서 기록 도구로 stage를 done으로 바꾸세요.",
+    "완료 대조 후보입니다. 같은 앱의 동일 요청인지 확인하고 같은 제목의 열린 항목이 없을 때만 기록 절차에 따라 완료로 바꾸세요.",
     "명령: node ~/dev/p/for-me/apps/journal/src/cli.mjs write, command record.update, data {id, patch: {stage: \"done\"}}",
     ...lines,
   ].join("\n");
@@ -92,7 +96,8 @@ function main() {
   const root = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), ".."));
   const journal = readJournal(root);
   if (!journal) return 0;
-  const records = [];
+  const docs = [...collectDocTodos(root), ...collectMovedTodos(root).todos];
+  const records = new Set();
   for (const edit of edits) {
     let file;
     try {
@@ -100,10 +105,10 @@ function main() {
     } catch {
       continue;
     }
-    records.push(...unfinishedRequests(journal, file, edit.titles));
+    for (const record of unfinishedRequests(journal, file, edit.titles, docs)) records.add(record);
   }
-  if (records.length === 0) return 0;
-  console.error(message(records));
+  if (records.size === 0) return 0;
+  console.error(message([...records]));
   return 2;
 }
 
