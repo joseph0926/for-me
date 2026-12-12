@@ -186,11 +186,11 @@ export function compareSnapshots(before, after) {
   return { changed, added, unverified };
 }
 
-function adbShell(adb, serial, command, timeout = 30000) {
+export function adbShell(adb, serial, command, timeout = 30000) {
   return execFileSync(adb, ["-s", serial, "shell", command], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout });
 }
 
-function snapshot(adb, serial, packageId) {
+export function snapshot(adb, serial, packageId) {
   const dumpsys = adbShell(adb, serial, `dumpsys package ${packageId}`);
   const appops = adbShell(adb, serial, `appops get ${packageId}`);
   let files = null;
@@ -340,7 +340,7 @@ function run(command, cwd, platform) {
   return spawnSync([program, ...command.args].join(" "), { cwd, stdio: "inherit", shell: true }).status === 0;
 }
 
-function findAapt(sdkRoot, platform) {
+export function findAapt(sdkRoot, platform) {
   const dir = sdkRoot && join(sdkRoot, "build-tools");
   if (!dir || !existsSync(dir)) return null;
   const exe = platform === "win32" ? "aapt.exe" : "aapt";
