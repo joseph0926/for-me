@@ -527,12 +527,37 @@ export function checkPnpmInstall(productDir, folder) {
   const installed = join(productDir, folder, "node_modules", ".pnpm", "lock.yaml");
   if (!existsSync(lockfile)) return { label, state: "unchecked", detail: "pnpm-lock.yaml 없음" };
   if (!existsSync(installed)) return { label, state: "missing", detail: "pnpm install을 하지 않음" };
-  const lockTime = statSync(lockfile).mtimeMs;
+  const lockStat = statSync(lockfile);
+  const lockTime = lockStat.mtimeMs;
   const installTime = statSync(installed).mtimeMs;
-  if (lockTime - installTime > sameInstallMs) {
-    return { label, state: "old", cause: "lockfile", detail: `마지막 설치(${formatTime(installTime)}) 뒤 pnpm-lock.yaml이 바뀜(${formatTime(lockTime)})` };
+  if (lockTime - installTime <= sameInstallMs) {
+    return { label, state: "ok", detail: `${formatTime(installTime)} 설치, 그 뒤 lockfile 변경 없음` };
   }
-  return { label, state: "ok", detail: `${formatTime(installTime)} 설치, 그 뒤 lockfile 변경 없음` };
+  if (pnpmProvedLockfile(join(productDir, folder), lockfile, lockStat)) {
+    return { label, state: "ok", detail: `${formatTime(installTime)} 설치, pnpm이 지금 lockfile(${formatTime(lockTime)})로 설치 상태를 확인함` };
+  }
+  return { label, state: "old", cause: "lockfile", detail: `마지막 설치(${formatTime(installTime)}) 뒤 pnpm-lock.yaml이 바뀜(${formatTime(lockTime)})` };
+}
+
+// pnpm은 설치할 것이 없으면 node_modules/.pnpm/lock.yaml을 다시 쓰지 않아서, lockfile에서 pnpm 자체 항목만 바뀐 뒤에는
+// 설치를 다시 해도 위의 시각 비교가 오래됨으로 남는다(2026-12-12 Windows 갤러리, pnpm 12.21.0). pnpm은 설치 상태를
+// 확인할 때마다(설치, 설치할 것이 없는 설치, 스크립트 실행 전 확인) 그때 본 lockfile의 수정 시각과 크기를 상태 파일의
+// validation.files에 남기므로(pnpm/pnpm#17030), 그 기록이 지금 lockfile과 같으면 pnpm이 이 lockfile로 확인한 설치다.
+// 이 기록을 남기지 않는 pnpm이거나 상태 파일을 읽지 못하면 확인한 것으로 보지 않는다.
+function pnpmProvedLockfile(projectDir, lockfile, lockStat) {
+  let state;
+  try {
+    state = JSON.parse(readFileSync(join(projectDir, "node_modules", ".pnpm-workspace-state-v1.json"), "utf8"));
+  } catch {
+    return false;
+  }
+  const files = state?.validation?.files;
+  if (files === null || typeof files !== "object") return false;
+  // 기록의 경로는 pnpm이 실행된 절대 경로다. relative는 Windows의 대소문자 차이를 같은 경로로 본다.
+  const proven = Object.entries(files).find(([path]) => relative(path, lockfile) === "")?.[1];
+  if (typeof proven?.mtimeNs !== "number" || typeof proven?.size !== "number") return false;
+  // mtimeNs는 JSON 숫자라 100ns 단위가 반올림돼 있다. 1ms 안이면 같은 시각으로 본다.
+  return proven.size === lockStat.size && Math.abs(proven.mtimeNs / 1e6 - lockStat.mtimeMs) < 1;
 }
 
 // 문서가 적은 현재 버전을 소스 버전과 대조한다. 문장이 없어지면 대조할 곳이 사라진 것이라 없음으로 알린다.
