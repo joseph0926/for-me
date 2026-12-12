@@ -3,6 +3,14 @@ package dev.forme.video.ui
 import dev.forme.video.VideoRemovalModel
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +39,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,6 +78,7 @@ internal fun LibraryScreen(records: List<PlaybackRecord>, openFile: () -> Unit,
         }
     }
     var detailUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var origin by rememberSaveable { mutableStateOf(ArtworkSlot.Row) }
     // 상세나 폴더 화면을 띄우는 동안 목록이 구성에서 빠져도 돌아왔을 때 보던 위치를 지키도록 여기서 만든다.
     val listState = rememberLazyListState()
     // 탭마다 목록 길이가 달라 한 스크롤 위치를 함께 쓰면 탭을 바꿀 때 엉뚱한 곳이 보인다.
@@ -81,144 +91,198 @@ internal fun LibraryScreen(records: List<PlaybackRecord>, openFile: () -> Unit,
     }
     // 재생을 닫으면 저장된 이 상태로 상세에 돌아온다. 기록이 최근 목록에서 빠지면 목록을 보여 준다.
     val detail = records.firstOrNull { it.uri == detailUri }
-    if (detail != null) {
-        VideoDetail(detail, { play(detail) }, { detailUri = null }, modifier) { removal.request(listOf(removal.forRecord(detail))) }
-        return
+    fun openDetail(record: PlaybackRecord, slot: ArtworkSlot) {
+        origin = slot
+        detailUri = record.uri
     }
-    val visible = records.filter { it.title.contains(query, ignoreCase = true) }
-    val recentChecks = remember(query, library, libraryTab) { VideoChecks() }
     val removeRecord = { record: PlaybackRecord -> removal.request(listOf(removal.forRecord(record))) }
-    val openDetail = { record: PlaybackRecord -> detailUri = record.uri }
-    Column(modifier.fillMaxSize()) {
-        // 버튼이 없는 보관함에서도 홈과 머리 줄 높이를 맞춰 탭을 바꿀 때 목록이 움직이지 않게 한다.
-        Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            // 보관함에서는 따로 큰 제목 줄을 두지 않고 이 줄이 화면 이름을 맡는다.
-            // 영상 열기는 아래 탭이 맡으므로, 폴더 추가와 헷갈리는 + 버튼을 보관함 머리 줄에는 두지 않는다.
-            if (library) {
-                Text(stringResource(R.string.library), style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f))
-            } else {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 3.sp),
-                    modifier = Modifier.weight(1f))
-                VideoIconButton(openFile, Modifier.size(48.dp)) {
-                    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.open_video))
+    DetailTransition(detail, origin, modifier, play, { detailUri = null }, removeRecord) { artwork ->
+        val visible = records.filter { it.title.contains(query, ignoreCase = true) }
+        val recentChecks = remember(query, library, libraryTab) { VideoChecks() }
+        Column(Modifier.fillMaxSize()) {
+            // 버튼이 없는 보관함에서도 홈과 머리 줄 높이를 맞춰 탭을 바꿀 때 목록이 움직이지 않게 한다.
+            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp).heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                // 보관함에서는 따로 큰 제목 줄을 두지 않고 이 줄이 화면 이름을 맡는다.
+                // 영상 열기는 아래 탭이 맡으므로, 폴더 추가와 헷갈리는 + 버튼을 보관함 머리 줄에는 두지 않는다.
+                if (library) {
+                    Text(stringResource(R.string.library), style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f))
+                } else {
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 3.sp),
+                        modifier = Modifier.weight(1f))
+                    VideoIconButton(openFile, Modifier.size(48.dp)) {
+                        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.open_video))
+                    }
                 }
             }
-        }
-        if (library) LibraryTabs(libraryTab, records.size) { libraryTab = it }
-        val listStateForScreen = when {
-            !library -> listState
-            libraryTab == LibraryTab.Folders -> folderTabState
-            else -> recentTabState
-        }
-        // 보관함 행은 간격 없이 붙고 안쪽 여백으로 떨어진다. 홈은 묶음 사이에 같은 간격을 둔다.
-        LazyColumn(Modifier.weight(1f), state = listStateForScreen, contentPadding = PaddingValues(bottom = 28.dp),
-            verticalArrangement = if (library) Arrangement.Top else Arrangement.spacedBy(24.dp)) {
-            if (library) {
-                when (libraryTab) {
-                    LibraryTab.Folders -> item {
-                        LibraryFolders(folders.sortedRoots(), remove = folders::removeRoot, open = { openTree = it }, add = { folderPicker.launch(null) })
-                    }
-                    LibraryTab.Recent -> {
-                        // 검색은 최근 본 영상만 거르므로 이 탭에만 둔다.
-                        item {
-                            SearchField(query, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp)) {
-                                query = it
-                            }
+            if (library) LibraryTabs(libraryTab, records.size) { libraryTab = it }
+            val listStateForScreen = when {
+                !library -> listState
+                libraryTab == LibraryTab.Folders -> folderTabState
+                else -> recentTabState
+            }
+            // 보관함 행은 간격 없이 붙고 안쪽 여백으로 떨어진다. 홈은 묶음 사이에 같은 간격을 둔다.
+            LazyColumn(Modifier.weight(1f), state = listStateForScreen, contentPadding = PaddingValues(bottom = 28.dp),
+                verticalArrangement = if (library) Arrangement.Top else Arrangement.spacedBy(24.dp)) {
+                if (library) {
+                    when (libraryTab) {
+                        LibraryTab.Folders -> item {
+                            LibraryFolders(folders.sortedRoots(), remove = folders::removeRoot, open = { openTree = it }, add = { folderPicker.launch(null) })
                         }
+                        LibraryTab.Recent -> {
+                            // 검색은 최근 본 영상만 거르므로 이 탭에만 둔다.
+                            item {
+                                SearchField(query, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp)) {
+                                    query = it
+                                }
+                            }
 
-                        if (visible.isEmpty()) item {
-                            EmptyCollection(records.isEmpty(), openFile)
-                        }
-                        items(visible, key = { it.uri }) { record ->
-                            if (recentChecks.selecting) {
-                                CheckVideoRow(record.title, record.uri in recentChecks.keys) { recentChecks.toggle(record.uri) }
-                            } else {
-                                VideoRow(record, { play(record) }, verticalPadding = LIBRARY_ROW_PADDING,
-                                    remove = { removeRecord(record) }) { openDetail(record) }
+                            if (visible.isEmpty()) item {
+                                EmptyCollection(records.isEmpty(), openFile)
                             }
-                        }
-                    }
-                }
-                // 문제를 알릴 때 어느 빌드였는지 기록할 수 있게 두 탭 모두 끝에 둔다.
-                item {
-                    Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
-                        Modifier.padding(start = 24.dp, end = 24.dp, top = LIBRARY_GROUP_GAP),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            } else {
-                item {
-                    val latest = records.firstOrNull()
-                    if (latest != null) FeaturedVideo(latest, { play(latest) }) { openDetail(latest) }
-                    else EmptyCollection(true, openFile)
-                }
-                if (records.isNotEmpty()) {
-                    item {
-                        SectionTitle(stringResource(R.string.continue_watching)) { openLibrary(LibraryTab.Recent) }
-                        Spacer(Modifier.height(14.dp))
-                        LazyRow(state = continueWatchingState, contentPadding = PaddingValues(horizontal = 24.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(records, key = { it.uri }) { record ->
-                                Column(Modifier.width(240.dp).clickable { play(record) }) {
-                                    Box(Modifier.fillMaxWidth().height(138.dp).clip(MaterialTheme.shapes.medium)) {
-                                        VideoArtwork(record.uri, Modifier.fillMaxSize())
-                                        DetailsButton(Modifier.align(Alignment.TopEnd), onArtwork = true) { openDetail(record) }
-                                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp)
-                                            .background(Color.White.copy(alpha = 0.2f))) {
-                                            Box(Modifier.fillMaxWidth(progress(record)).fillMaxHeight().background(Color.White))
-                                        }
-                                    }
-                                    Spacer(Modifier.height(10.dp))
-                                    Text(record.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.titleMedium)
-                                    Text(remainingSummary(record), style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            items(visible, key = { it.uri }) { record ->
+                                if (recentChecks.selecting) {
+                                    CheckVideoRow(record.title, record.uri in recentChecks.keys) { recentChecks.toggle(record.uri) }
+                                } else {
+                                    VideoRow(record, artwork(record, ArtworkSlot.Row), { play(record) }, verticalPadding = LIBRARY_ROW_PADDING,
+                                        remove = { removeRecord(record) }) { openDetail(record, ArtworkSlot.Row) }
                                 }
                             }
                         }
                     }
-                }
-                val shortcuts = folders.sortedRoots()
-                if (shortcuts.isNotEmpty()) {
+                    // 문제를 알릴 때 어느 빌드였는지 기록할 수 있게 두 탭 모두 끝에 둔다.
                     item {
-                        SectionTitle(stringResource(R.string.folder_videos)) { openLibrary(LibraryTab.Folders) }
-                        Spacer(Modifier.height(14.dp))
-                        LazyRow(contentPadding = PaddingValues(horizontal = 24.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(shortcuts, key = { "folder:" + it.first }) { (tree, title) ->
-                                FolderShortcut(title, folders.latestVideoIn(tree, records)) { openTree = tree }
+                        Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
+                            Modifier.padding(start = 24.dp, end = 24.dp, top = LIBRARY_GROUP_GAP),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                } else {
+                    item {
+                        val latest = records.firstOrNull()
+                        if (latest != null) FeaturedVideo(latest, artwork(latest, ArtworkSlot.Featured), { play(latest) }) {
+                            openDetail(latest, ArtworkSlot.Featured)
+                        }
+                        else EmptyCollection(true, openFile)
+                    }
+                    if (records.isNotEmpty()) {
+                        item {
+                            SectionTitle(stringResource(R.string.continue_watching)) { openLibrary(LibraryTab.Recent) }
+                            Spacer(Modifier.height(14.dp))
+                            LazyRow(state = continueWatchingState, contentPadding = PaddingValues(horizontal = 24.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                items(records, key = { it.uri }) { record ->
+                                    Column(Modifier.width(240.dp).clickable { play(record) }) {
+                                        Box(Modifier.fillMaxWidth().height(138.dp).clip(MaterialTheme.shapes.medium)) {
+                                            VideoArtwork(record.uri, Modifier.fillMaxSize().then(artwork(record, ArtworkSlot.Continue)))
+                                            DetailsButton(Modifier.align(Alignment.TopEnd), onArtwork = true) {
+                                                openDetail(record, ArtworkSlot.Continue)
+                                            }
+                                            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp)
+                                                .background(Color.White.copy(alpha = 0.2f))) {
+                                                Box(Modifier.fillMaxWidth(progress(record)).fillMaxHeight().background(Color.White))
+                                            }
+                                        }
+                                        Spacer(Modifier.height(10.dp))
+                                        Text(record.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.titleMedium)
+                                        Text(remainingSummary(record), style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val shortcuts = folders.sortedRoots()
+                    if (shortcuts.isNotEmpty()) {
+                        item {
+                            SectionTitle(stringResource(R.string.folder_videos)) { openLibrary(LibraryTab.Folders) }
+                            Spacer(Modifier.height(14.dp))
+                            LazyRow(contentPadding = PaddingValues(horizontal = 24.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                items(shortcuts, key = { "folder:" + it.first }) { (tree, title) ->
+                                    FolderShortcut(title, folders.latestVideoIn(tree, records)) { openTree = tree }
+                                }
+                            }
+                        }
+                    }
+                    if (records.isNotEmpty()) {
+                        item { SectionTitle(stringResource(R.string.recent_videos)) { openLibrary(LibraryTab.Recent) } }
+                        items(records.take(4), key = { "recent:" + it.uri }) { record ->
+                            VideoRow(record, artwork(record, ArtworkSlot.Row), { play(record) }, remove = { removeRecord(record) }) {
+                                openDetail(record, ArtworkSlot.Row)
                             }
                         }
                     }
                 }
-                if (records.isNotEmpty()) {
-                    item { SectionTitle(stringResource(R.string.recent_videos)) { openLibrary(LibraryTab.Recent) } }
-                    items(records.take(4), key = { "recent:" + it.uri }) { record ->
-                        VideoRow(record, { play(record) }, remove = { removeRecord(record) }) { openDetail(record) }
-                    }
-                }
+            }
+            if (library && libraryTab == LibraryTab.Recent) {
+                SelectionBar(recentChecks, visible.map(removal::forRecord), removal)
+            }
+            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                NavigationItem(R.drawable.ic_home, R.string.home, !library) { library = false }
+                NavigationItem(R.drawable.ic_library, R.string.library, library) { library = true }
+                NavigationItem(R.drawable.ic_folder, R.string.open_video, false, openFile)
             }
         }
-        if (library && libraryTab == LibraryTab.Recent) {
-            SelectionBar(recentChecks, visible.map(removal::forRecord), removal)
-        }
-        HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            NavigationItem(R.drawable.ic_home, R.string.home, !library) { library = false }
-            NavigationItem(R.drawable.ic_library, R.string.library, library) { library = true }
-            NavigationItem(R.drawable.ic_folder, R.string.open_video, false, openFile)
+    }
+}
+
+// 같은 영상이 홈의 세 곳에 동시에 보일 수 있어 누른 자리까지 구분한다.
+private enum class ArtworkSlot { Featured, Continue, Row }
+
+private const val DETAIL_MILLIS = 220
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun DetailTransition(
+    detail: PlaybackRecord?,
+    origin: ArtworkSlot,
+    modifier: Modifier,
+    play: (PlaybackRecord) -> Unit,
+    close: () -> Unit,
+    remove: (PlaybackRecord) -> Unit,
+    overview: @Composable (@Composable (PlaybackRecord, ArtworkSlot) -> Modifier) -> Unit,
+) {
+    val focus = animateFloatAsState(if (detail == null) 0f else 1f, tween(DETAIL_MILLIS), label = "상세 확대")
+    SharedTransitionLayout(modifier.fillMaxSize()) {
+        AnimatedContent(
+            targetState = detail,
+            contentKey = { it?.uri },
+            transitionSpec = { fadeIn(tween(160, 60)) togetherWith fadeOut(tween(130)) },
+            label = "영상 정보",
+        ) { shown ->
+            val artwork: @Composable (PlaybackRecord, ArtworkSlot) -> Modifier = { record, slot ->
+                val shared = rememberSharedContentState(slot to record.uri)
+                Modifier.sharedElement(shared, this, boundsTransform = { _, _ -> tween(DETAIL_MILLIS) })
+                    .graphicsLayer {
+                        val t = focus.value
+                        val tilt = if (shared.isMatchFound) 4f * t * (1f - t) else 0f
+                        cameraDistance = 18f * density
+                        rotationY = -16f * tilt
+                        rotationX = 7f * tilt
+                    }
+            }
+            if (shown == null) {
+                overview(artwork)
+            } else {
+                // 이동하는 영상이 제목과 뒤로 가기를 끝에서 다시 덮지 않도록 같은 층에 올린다.
+                val foreground = Modifier.renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f)
+                    .graphicsLayer { alpha = ((focus.value - 0.62f) / 0.38f).coerceIn(0f, 1f) }
+                VideoDetail(shown, { play(shown) }, close, foreground, artwork(shown, origin)) { remove(shown) }
+            }
         }
     }
 }
 
 @Composable
-private fun FeaturedVideo(record: PlaybackRecord, play: () -> Unit, open: () -> Unit) {
+private fun FeaturedVideo(record: PlaybackRecord, modifier: Modifier, play: () -> Unit, open: () -> Unit) {
     val windowSize = LocalWindowInfo.current.containerSize
     val heroHeight = if (windowSize.width > windowSize.height) 220.dp else 380.dp
     Box(Modifier.fillMaxWidth().height(heroHeight)) {
-        VideoArtwork(record.uri, Modifier.fillMaxSize())
+        VideoArtwork(record.uri, Modifier.fillMaxSize().then(modifier))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
             Color.Black.copy(alpha = 0.05f), Color(0xFF0B1016).copy(alpha = 0.35f), Color(0xFF0B1016)))))
         Column(Modifier.align(Alignment.BottomStart).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -381,11 +445,12 @@ private fun SearchField(query: String, modifier: Modifier, changeQuery: (String)
 }
 
 @Composable
-private fun VideoRow(record: PlaybackRecord, play: () -> Unit, verticalPadding: Dp = 0.dp, remove: () -> Unit, open: () -> Unit) {
+private fun VideoRow(record: PlaybackRecord, modifier: Modifier, play: () -> Unit, verticalPadding: Dp = 0.dp,
+    remove: () -> Unit, open: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = play)
         .padding(start = 24.dp, end = 12.dp, top = verticalPadding, bottom = verticalPadding),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        VideoArtwork(record.uri, Modifier.width(104.dp).height(64.dp).clip(MaterialTheme.shapes.medium))
+        VideoArtwork(record.uri, Modifier.width(104.dp).height(64.dp).clip(MaterialTheme.shapes.medium).then(modifier))
         // 행 제목은 묶음 소제목(16sp 650)보다 한 단계 낮게 두고, 긴 파일 이름은 한 줄로 잘라 행 높이를 맞춘다.
         // 잘린 이름은 상세에서 세 줄까지 보여 준다.
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

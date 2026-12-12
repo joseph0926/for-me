@@ -44,7 +44,8 @@ import java.util.Locale
 
 /** 영상 상세: 장면 배경, 제목과 한 줄 정보, 본 만큼 채워지는 이어보기 버튼, 파일 정보 표. */
 @Composable
-internal fun VideoDetail(record: PlaybackRecord, play: () -> Unit, close: () -> Unit, modifier: Modifier, remove: () -> Unit) {
+internal fun VideoDetail(record: PlaybackRecord, play: () -> Unit, close: () -> Unit, modifier: Modifier,
+    artwork: Modifier, remove: () -> Unit) {
     BackHandler(onBack = close)
     val context = LocalContext.current.applicationContext
     val info by produceState<VideoFileInfo?>(null, record.uri) {
@@ -54,12 +55,12 @@ internal fun VideoDetail(record: PlaybackRecord, play: () -> Unit, close: () -> 
         }
     }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth().then(if (landscape) Modifier.height(220.dp) else Modifier.aspectRatio(4f / 3f))) {
-            VideoArtwork(record.uri, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+            VideoArtwork(record.uri, Modifier.fillMaxSize().then(artwork))
+            Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
                 Color.Black.copy(alpha = 0.3f), Color.Transparent, MaterialTheme.colorScheme.surface))))
-            VideoIconButton(close, Modifier.padding(12.dp).size(48.dp)) {
+            VideoIconButton(close, modifier.padding(12.dp).size(48.dp)) {
                 Box(Modifier.size(40.dp).background(Color.Black.copy(alpha = 0.4f), CircleShape),
                     contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back_to_list))
@@ -67,7 +68,7 @@ internal fun VideoDetail(record: PlaybackRecord, play: () -> Unit, close: () -> 
             }
         }
         // 제목 묶음을 장면 아래쪽에 겹쳐 올린다. offset은 자리를 옮기지 않아 그만큼 아래 여백으로 남는다.
-        Column(Modifier.offset(y = (-48).dp).padding(horizontal = 24.dp)) {
+        Column(Modifier.offset(y = (-48).dp).then(modifier).padding(horizontal = 24.dp)) {
             Text(record.title, maxLines = 3, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(8.dp))
