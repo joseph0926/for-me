@@ -2,9 +2,10 @@
 // 달 묶음과 연도 막대는 r2, 격자 모양은 tastepin 사진 갤러리 격자의 세로 벽돌이다(2026-11-26 사용자가 행 맞춤 격자를 고집하지 않기로 함).
 // 파일이 수천 개여도 가볍도록 묶음 높이는 모두 계산해 두고, 화면 근처의 칸만 그린다.
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { attachGentleScroll } from "../imageGestures";
+import type { GridStart } from "../launchRoute";
 import { Thumb } from "./Thumb";
 import { formatDuration } from "../format";
 import { masonry, type Placed } from "../layout";
@@ -28,6 +29,8 @@ interface GridProps {
   onClearSelection: () => void;
   onOpen: (id: string) => void;
   onContextMenu: (id: string, x: number, y: number) => void;
+  // 첫 화면 판단(launchRoute)에 그린 범위를 알린다. "모든 항목" 탭의 격자만 받는다.
+  startRef?: RefObject<GridStart>;
 }
 
 // 칸 사이와 묶음 사이 여백은 tastepin 사진 갤러리 격자(6px)와 화면 전체 묶음 간격(28px) 값이다.
@@ -47,6 +50,17 @@ interface GroupLayout {
   cellsHeight: number;
 }
 
+type Viewport = { top: number; height: number };
+
+// 묶음 안 칸의 y 기준으로, 화면과 위아래 overscan 안에 들어 그리는 범위
+function renderedRange(layout: GroupLayout, viewport: Viewport) {
+  return { from: viewport.top - overscan - layout.cellsTop, to: viewport.top + viewport.height + overscan - layout.cellsTop };
+}
+
+function isRendered(cell: Placed<MediaItem>, range: { from: number; to: number }): boolean {
+  return !(cell.y + cell.height < range.from || cell.y > range.to);
+}
+
 function layoutGroups(groups: Group[], width: number, columnWidth: number): GroupLayout[] {
   let top = paddingTop;
   return groups.map((group) => {
@@ -57,12 +71,12 @@ function layoutGroups(groups: Group[], width: number, columnWidth: number): Grou
   });
 }
 
-export function Grid({ groups, columnWidth, selected, focusId, empty, onSelect, onClearSelection, onOpen, onContextMenu }: GridProps) {
+export function Grid({ groups, columnWidth, selected, focusId, empty, onSelect, onClearSelection, onOpen, onContextMenu, startRef }: GridProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [scrolledYear, setScrolledYear] = useState<string | null>(null);
   const [showTop, setShowTop] = useState(false);
-  const [viewport, setViewport] = useState({ top: 0, height: 0 });
+  const [viewport, setViewport] = useState<Viewport>({ top: 0, height: 0 });
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -135,6 +149,17 @@ export function Grid({ groups, columnWidth, selected, focusId, empty, onSelect, 
       return;
     }
   }, [focusId]);
+
+  useLayoutEffect(() => {
+    if (!startRef) return;
+    const firstLayout = layouts[0];
+    const firstRow = firstLayout?.cells.filter((cell) => cell.y === 0) ?? [];
+    startRef.current = {
+      firstRowRendered: !firstLayout || firstRow.every((cell) => isRendered(cell, renderedRange(firstLayout, viewport))),
+      topButtonShown: showTop,
+      firstYearCurrent: !showRail || currentYear === years[0],
+    };
+  });
 
   return (
     <div className="relative min-h-0 flex-1">
@@ -215,7 +240,7 @@ function GroupHeader({ group }: { group: Group }) {
 
 interface CellsProps {
   layout: GroupLayout;
-  viewport: { top: number; height: number };
+  viewport: Viewport;
   selected: Set<string>;
   focusId: string | null;
   onSelect: GridProps["onSelect"];
@@ -224,12 +249,12 @@ interface CellsProps {
 }
 
 function GroupCells({ layout, viewport, selected, focusId, onSelect, onOpen, onContextMenu }: CellsProps) {
-  const from = viewport.top - overscan - layout.cellsTop;
-  const to = viewport.top + viewport.height + overscan - layout.cellsTop;
+  const range = renderedRange(layout, viewport);
   return (
     <div className="relative" style={{ height: layout.cellsHeight }}>
-      {layout.cells.map(({ item, x, y, width, height }) =>
-        y + height < from || y > to ? null : (
+      {layout.cells.map((cell) => {
+        const { item, x, y, width, height } = cell;
+        return !isRendered(cell, range) ? null : (
           <div key={item.id} className="absolute" style={{ left: x, top: y }}>
             <Tile
               item={item}
@@ -243,8 +268,8 @@ function GroupCells({ layout, viewport, selected, focusId, onSelect, onOpen, onC
               onContextMenu={onContextMenu}
             />
           </div>
-        ),
-      )}
+        );
+      })}
     </div>
   );
 }

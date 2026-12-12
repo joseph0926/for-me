@@ -61,6 +61,7 @@ import {
   type Place,
 } from "./library";
 import { retainPreviews } from "./photoPreviews";
+import { defaultColumnWidth, useLaunchRoute } from "./launchRoute";
 import { isNear } from "./palette";
 import { usePalettes } from "./usePalettes";
 import { useVisibleThumbsReady } from "./useVisibleThumbsReady";
@@ -92,7 +93,7 @@ export function App() {
       showToast("정렬 설정을 저장하지 못했습니다");
     }
   };
-  const [columnWidth, setColumnWidth] = useState(150);
+  const [columnWidth, setColumnWidth] = useState(defaultColumnWidth);
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -109,6 +110,7 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const gridStart = useLaunchRoute({ place, filters, columnWidth, selected, focusId, viewerId, sidebarOpen, infoOpen }, wideLayout);
 
   const filterPalettes = filters.color ? palettes : null;
   const matchesColor = useCallback((item: MediaItem, color: string) => isNear(filterPalettes?.[item.id] ?? [], color), [filterPalettes]);
@@ -591,7 +593,7 @@ export function App() {
           />
           {tabs.map((tab) => (
             <Activity key={tab.kind ?? "all"} mode={kind === tab.kind ? "visible" : "hidden"}>
-              <Grid {...gridProps} groups={tab.groups} />
+              <Grid {...gridProps} groups={tab.groups} startRef={tab.kind === null ? gridStart : undefined} />
             </Activity>
           ))}
           <SelectionBar
