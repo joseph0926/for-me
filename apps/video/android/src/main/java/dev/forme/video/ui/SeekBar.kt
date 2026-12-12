@@ -4,6 +4,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -34,11 +39,12 @@ internal fun SeekBar(
     positionMs: Long,
     durationMs: Long,
     enabled: Boolean,
-    onSeek: (Long) -> Unit,
+    onSeek: (positionMs: Long, tapped: Boolean) -> Unit,
     onSeekFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
+    var tapping by remember { mutableStateOf(false) }
     val maximum = durationMs.toFloat().coerceAtLeast(1f)
     val shownPosition = (dragging ?: positionMs.toFloat()).coerceIn(0f, maximum)
     val fraction = shownPosition / maximum
@@ -66,11 +72,15 @@ internal fun SeekBar(
         BoxWithConstraints(Modifier.weight(1f)) {
             Slider(
                 value = shownPosition,
-                onValueChange = { dragging = it; onSeek(it.toLong()) },
+                onValueChange = {
+                    val tapped = tapping && dragging == null
+                    dragging = it
+                    onSeek(it.toLong(), tapped)
+                },
                 onValueChangeFinished = { onSeekFinished(); dragging = null },
                 valueRange = 0f..maximum,
                 enabled = enabled,
-                modifier = Modifier.fillMaxWidth().semantics {
+                modifier = Modifier.fillMaxWidth().observeTapRelease(enabled) { tapping = it }.semantics {
                     contentDescription = seekLabel
                     stateDescription = timeText
                 },
@@ -107,5 +117,28 @@ internal fun SeekBar(
         }
         Text(totalTime, style = timeStyle, textAlign = TextAlign.End,
             modifier = Modifier.width(timeWidth).clearAndSetSemantics {})
+    }
+}
+
+// Slider가 손을 뗀 위치를 처리하는 동안에만 탭이라고 알린다. 입력을 소비하거나 위치를 직접 계산하지 않는다.
+private fun Modifier.observeTapRelease(enabled: Boolean, onRelease: (Boolean) -> Unit) = pointerInput(enabled) {
+    if (!enabled) return@pointerInput
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (down.type != PointerType.Touch) return@awaitEachGesture
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.singleOrNull() ?: break
+            if (change.id != down.id || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+            if (!change.pressed) {
+                onRelease(true)
+                try {
+                    awaitPointerEvent(PointerEventPass.Final)
+                } finally {
+                    onRelease(false)
+                }
+                break
+            }
+        }
     }
 }

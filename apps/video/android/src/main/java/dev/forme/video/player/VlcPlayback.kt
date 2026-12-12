@@ -9,6 +9,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -31,9 +32,12 @@ import dev.forme.video.data.openVideoDocument
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
@@ -110,6 +114,9 @@ class VlcPlayback(
     private var ended = false
     private var lastSaveAtMs = 0L
     private var seekIssuedFor: Long? = null
+    private val smoothSeeking = useSmoothSeeking(Build.MANUFACTURER, Build.MODEL)
+    private var tapLookup: Job? = null
+    private val frameReader = Mutex()
     private var scrubbing = false
     private var previewScheduled = false
     private val handler = Handler(Looper.getMainLooper())
@@ -255,6 +262,7 @@ class VlcPlayback(
             reattachLostViews()
             playIfRequested()
         } else {
+            tapLookup?.cancel()
             seekClock.pause(SystemClock.elapsedRealtime())
             handler.removeCallbacks(previewSeek)
             previewScheduled = false
@@ -282,6 +290,7 @@ class VlcPlayback(
     }
 
     private fun pauseByUser() {
+        tapLookup?.cancel()
         if (closed) return
         changePlayIntent(false)
         seekClock.pause(SystemClock.elapsedRealtime())
@@ -315,7 +324,34 @@ class VlcPlayback(
         }
     }
 
+    fun seekFromBar(positionMs: Long, tapped: Boolean) {
+        if (!smoothSeeking || !tapped || !state.playing || !wantsToPlay() || scrubbing) {
+            previewSeek(positionMs)
+            return
+        }
+        tapLookup?.cancel()
+        val start = currentPositionMs()
+        tapLookup = replayScope.launch {
+            // 연속으로 눌러도 파일은 한 번에 하나만 열고, 마지막 입력의 결과만 적용한다.
+            val frames = frameReader.withLock {
+                withContext(Dispatchers.IO) {
+                    readSyncFrames(context.contentResolver, accessUri, positionMs)
+                }
+            }
+            if (closed || !visible || !state.playing || !wantsToPlay() || scrubbing ||
+                heldDragTargetMs != null || state.error != null || !state.seekable
+            ) return@launch
+            val now = currentPositionMs()
+            val target = chooseSyncFrame(start, now, positionMs, state.durationMs, frames)
+            // 기준 장면을 이미 골랐으므로 재생기가 더 앞의 장면을 다시 고르지 않게 한다.
+            if (target != now) seekOnce(target, fast = false)
+        }
+    }
+
+    private fun currentPositionMs(): Long = player?.time?.takeIf { it >= 0 } ?: state.positionMs
+
     fun previewSeek(positionMs: Long) {
+        tapLookup?.cancel()
         if (!state.seekable || closed || state.error != null) return
         if (!scrubbing) {
             scrubbing = true
@@ -332,6 +368,7 @@ class VlcPlayback(
 
     /** 영상 위 가로 끌기를 시작한다. 재생 중이면 짧은 끌기로 보고 원래 영상을 계속 재생한다. */
     fun startDragSeek(positionMs: Long) {
+        tapLookup?.cancel()
         if (!wantsToPlay() || scrubbing || !state.seekable || closed || state.error != null) return
         heldDragTargetMs = positionMs
         handler.postDelayed(startDragPreview, SHORT_DRAG_LIMIT_MS)
@@ -346,7 +383,7 @@ class VlcPlayback(
         if (closed) return
         heldDragTargetMs?.let { target ->
             cancelDragHold()
-            seekOnceFast(target)
+            seekOnce(target, fast = true)
             return
         }
         if (!scrubbing) return
@@ -366,10 +403,10 @@ class VlcPlayback(
         state = state.copy(positionMs = progress.positionMs)
     }
 
-    /** 재생 중 짧게 끌면 목표 근처의 기준 화면부터 바로 재생한다. */
-    private fun seekOnceFast(positionMs: Long) {
+    /** 재생을 멈추지 않고 한 번 이동한다. 짧은 끌기에서만 재생기가 기준 장면을 고른다. */
+    private fun seekOnce(positionMs: Long, fast: Boolean) {
         if (!state.seekable || state.error != null) return
-        selectPosition(positionMs, fast = true)
+        selectPosition(positionMs, fast)
         applySeek()
         save()
         playIfRequested()
@@ -389,7 +426,8 @@ class VlcPlayback(
     private fun setMedia(active: MediaPlayer) {
         val media = Media(checkNotNull(lib), checkNotNull(descriptor).fileDescriptor)
         try {
-            media.setHWDecoderEnabled(true, false)
+            // A16에서는 기준 장면부터 원하는 시각까지 읽을 때 소프트웨어로 처리하는 편이 빨랐다.
+            media.setHWDecoderEnabled(!smoothSeeking, false)
             // 시스템 파일 선택기가 연 기본 저장소 영상은 위치 이동 후 미리 읽는 분량을 줄인다.
             if (accessUri.authority == "com.android.externalstorage.documents" &&
                 DocumentsContract.isDocumentUri(context, accessUri) &&
@@ -537,6 +575,7 @@ class VlcPlayback(
                 }
             }
             MediaPlayer.Event.EndReached -> {
+                tapLookup?.cancel()
                 finishWaitingForPicture()
                 seekClock.reset()
                 progress.finish()

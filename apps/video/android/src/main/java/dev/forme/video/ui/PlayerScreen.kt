@@ -462,11 +462,11 @@ internal fun PlayerScreen(
                             positionMs = barPosition,
                             durationMs = state.durationMs,
                             enabled = state.seekable && state.durationMs > 0 && state.error == null,
-                            onSeek = {
+                            onSeek = { positionMs, tapped ->
                                 seeking = true
                                 resumePosition = null
                                 touchControls()
-                                playback.previewSeek(it)
+                                playback.seekFromBar(positionMs, tapped && !touchExploration)
                             },
                             onSeekFinished = {
                                 playback.finishSeek()
