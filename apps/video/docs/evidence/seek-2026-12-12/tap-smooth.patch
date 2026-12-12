@@ -1,0 +1,340 @@
+--- a/android/build.gradle.kts
++++ b/android/build.gradle.kts
+@@ -14,7 +14,7 @@
+     buildToolsVersion = "36.0.0"
+ 
+     defaultConfig {
+-        applicationId = "dev.forme.video"
++        applicationId = "dev.forme.video.tapclock"
+         minSdk = 26
+         targetSdk = 36
+         versionCode = semanticVersionCode(appVersion)
+--- a/android/src/main/res/values/strings.xml
++++ b/android/src/main/res/values/strings.xml
+@@ -1,5 +1,5 @@
+ <resources>
+-    <string name="app_name">장면</string>
++    <string name="app_name">장면 재생바 실험 5</string>
+     <string name="app_version">버전 %1$s</string>
+     <string name="open_video">영상 열기</string>
+     <string name="recent_videos">최근 영상</string>
+--- a/android/src/main/java/dev/forme/video/OpenVideoActivity.kt
++++ b/android/src/main/java/dev/forme/video/OpenVideoActivity.kt
+@@ -13,6 +13,14 @@
+  */
+ class OpenVideoActivity : ComponentActivity() {
+     private val model: VideoViewModel by viewModels()
++
++    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
++        val now = android.os.SystemClock.uptimeMillis()
++        if (event.actionMasked != android.view.MotionEvent.ACTION_MOVE) {
++            android.util.Log.i("DragClock", "touch ${event.actionMasked} ${event.downTime} ${event.eventTime} $now")
++        }
++        return super.dispatchTouchEvent(event)
++    }
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+--- a/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
++++ b/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
+@@ -31,6 +31,7 @@
+ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.Job
+ import kotlinx.coroutines.SupervisorJob
+ import kotlinx.coroutines.cancel
+ import kotlinx.coroutines.launch
+@@ -110,6 +111,7 @@
+     private var ended = false
+     private var lastSaveAtMs = 0L
+     private var seekIssuedFor: Long? = null
++    private var tapLookup: Job? = null
+     private var scrubbing = false
+     private var previewScheduled = false
+     private val handler = Handler(Looper.getMainLooper())
+@@ -121,6 +123,7 @@
+     private var heldDragTargetMs: Long? = null
+     private val startDragPreview = Runnable {
+         heldDragTargetMs?.let { target ->
++            android.util.Log.i("DragClock", "timer ${SystemClock.uptimeMillis()}")
+             heldDragTargetMs = null
+             previewSeek(target)
+         }
+@@ -250,6 +253,7 @@
+     }
+ 
+     fun setVisible(visible: Boolean) {
++        tapLookup?.cancel()
+         this.visible = visible
+         if (visible) {
+             reattachLostViews()
+@@ -282,6 +286,7 @@
+     }
+ 
+     private fun pauseByUser() {
++        tapLookup?.cancel()
+         if (closed) return
+         changePlayIntent(false)
+         seekClock.pause(SystemClock.elapsedRealtime())
+@@ -315,7 +320,36 @@
+         }
+     }
+ 
++    fun seekFromBar(positionMs: Long, tapped: Boolean) {
++        if (!tapped || !state.playing || !wantsToPlay() || scrubbing) {
++            previewSeek(positionMs)
++            return
++        }
++        tapLookup?.cancel()
++        val current = player?.time?.takeIf { it >= 0 } ?: state.positionMs
++        val start = SystemClock.uptimeMillis()
++        tapLookup = replayScope.launch {
++            val frames = withContext(Dispatchers.IO) {
++                readSyncFrames(context.contentResolver, accessUri, positionMs)
++            }
++            if (closed || !visible || !state.playing || !wantsToPlay() || scrubbing ||
++                heldDragTargetMs != null || state.error != null || !state.seekable
++            ) return@launch
++            val now = player?.time?.takeIf { it >= 0 } ?: state.positionMs
++            val target = chooseSyncFrame(current, now, positionMs, state.durationMs, frames)
++            val elapsed = SystemClock.uptimeMillis() - start
++            android.util.Log.i("DragClock", "bar $current $positionMs $now $elapsed " +
++                "${frames.beforeMs} ${frames.afterMs} $target")
++            // 기준 장면을 직접 골랐으므로 재생기에는 고른 시각으로 정확히 이동하라고 요청한다.
++            selectPosition(target)
++            applySeek()
++            save()
++            playIfRequested()
++        }
++    }
++
+     fun previewSeek(positionMs: Long) {
++        tapLookup?.cancel()
+         if (!state.seekable || closed || state.error != null) return
+         if (!scrubbing) {
+             scrubbing = true
+@@ -332,9 +366,12 @@
+ 
+     /** 영상 위 가로 끌기를 시작한다. 재생 중이면 짧은 끌기로 보고 원래 영상을 계속 재생한다. */
+     fun startDragSeek(positionMs: Long) {
++        tapLookup?.cancel()
+         if (!wantsToPlay() || scrubbing || !state.seekable || closed || state.error != null) return
+         heldDragTargetMs = positionMs
++        val armed = SystemClock.uptimeMillis()
+         handler.postDelayed(startDragPreview, SHORT_DRAG_LIMIT_MS)
++        android.util.Log.i("DragClock", "armed $armed $positionMs ${state.playing}")
+     }
+ 
+     /** 짧은 끌기 동안에는 목표만 바꾸고, 그 밖에는 중간 장면을 보여 준다. */
+@@ -343,6 +380,7 @@
+     }
+ 
+     fun finishSeek() {
++        android.util.Log.i("DragClock", "finish ${SystemClock.uptimeMillis()} ${heldDragTargetMs != null} $scrubbing")
+         if (closed) return
+         heldDragTargetMs?.let { target ->
+             cancelDragHold()
+@@ -389,7 +427,8 @@
+     private fun setMedia(active: MediaPlayer) {
+         val media = Media(checkNotNull(lib), checkNotNull(descriptor).fileDescriptor)
+         try {
+-            media.setHWDecoderEnabled(true, false)
++            // A16 시험 영상에서 기준 장면 선택과 소프트웨어 디코딩을 함께 확인한다.
++            media.setHWDecoderEnabled(false, false)
+             // 시스템 파일 선택기가 연 기본 저장소 영상은 위치 이동 후 미리 읽는 분량을 줄인다.
+             if (accessUri.authority == "com.android.externalstorage.documents" &&
+                 DocumentsContract.isDocumentUri(context, accessUri) &&
+@@ -472,7 +511,11 @@
+         val target = progress.pendingSeekMs ?: return
+         val active = player ?: return
+         if (active.isSeekable && seekIssuedFor != target) {
+-            if (active.setTime(target, progress.pendingFastSeek) >= 0) seekIssuedFor = target
++            val request = SystemClock.uptimeMillis()
++            val fast = progress.pendingFastSeek
++            val result = active.setTime(target, fast)
++            if (result >= 0) seekIssuedFor = target
++            android.util.Log.i("DragClock", "request $request ${SystemClock.uptimeMillis()} $fast $target $result")
+         }
+     }
+ 
+--- a/android/src/main/java/dev/forme/video/ui/SeekBar.kt
++++ b/android/src/main/java/dev/forme/video/ui/SeekBar.kt
+@@ -4,6 +4,8 @@
+ import androidx.compose.animation.core.tween
+ import androidx.compose.foundation.Canvas
+ import androidx.compose.foundation.background
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.foundation.gestures.awaitFirstDown
+ import androidx.compose.foundation.layout.*
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+@@ -16,6 +18,9 @@
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.input.pointer.PointerEventPass
++import androidx.compose.ui.input.pointer.PointerType
++import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.text.rememberTextMeasurer
+@@ -34,11 +39,12 @@
+     positionMs: Long,
+     durationMs: Long,
+     enabled: Boolean,
+-    onSeek: (Long) -> Unit,
++    onSeek: (positionMs: Long, tapped: Boolean) -> Unit,
+     onSeekFinished: () -> Unit,
+     modifier: Modifier = Modifier,
+ ) {
+     var dragging by remember { mutableStateOf<Float?>(null) }
++    var tapping by remember { mutableStateOf(false) }
+     val maximum = durationMs.toFloat().coerceAtLeast(1f)
+     val shownPosition = (dragging ?: positionMs.toFloat()).coerceIn(0f, maximum)
+     val fraction = shownPosition / maximum
+@@ -66,11 +72,36 @@
+         BoxWithConstraints(Modifier.weight(1f)) {
+             Slider(
+                 value = shownPosition,
+-                onValueChange = { dragging = it; onSeek(it.toLong()) },
++                onValueChange = {
++                    val tapped = tapping && dragging == null
++                    dragging = it
++                    onSeek(it.toLong(), tapped)
++                },
+                 onValueChangeFinished = { onSeekFinished(); dragging = null },
+                 valueRange = 0f..maximum,
+                 enabled = enabled,
+-                modifier = Modifier.fillMaxWidth().semantics {
++                modifier = Modifier.fillMaxWidth().pointerInput(enabled) {
++                    // 손을 떼는 순간에만 탭을 구분한다. 위치 계산과 입력 처리는 Slider가 맡는다.
++                    awaitEachGesture {
++                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
++                        while (true) {
++                            val event = awaitPointerEvent(PointerEventPass.Initial)
++                            val change = event.changes.singleOrNull() ?: break
++                            if (change.id != down.id ||
++                                (change.position - down.position).getDistance() > viewConfiguration.touchSlop
++                            ) break
++                            if (!change.pressed) {
++                                tapping = down.type == PointerType.Touch
++                                try {
++                                    awaitPointerEvent(PointerEventPass.Final)
++                                } finally {
++                                    tapping = false
++                                }
++                                break
++                            }
++                        }
++                    }
++                }.semantics {
+                     contentDescription = seekLabel
+                     stateDescription = timeText
+                 },
+--- a/android/src/main/java/dev/forme/video/ui/PlayerScreen.kt
++++ b/android/src/main/java/dev/forme/video/ui/PlayerScreen.kt
+@@ -462,11 +462,11 @@
+                             positionMs = barPosition,
+                             durationMs = state.durationMs,
+                             enabled = state.seekable && state.durationMs > 0 && state.error == null,
+-                            onSeek = {
++                            onSeek = { positionMs, tapped ->
+                                 seeking = true
+                                 resumePosition = null
+                                 touchControls()
+-                                playback.previewSeek(it)
++                                playback.seekFromBar(positionMs, tapped && !touchExploration)
+                             },
+                             onSeekFinished = {
+                                 playback.finishSeek()
+--- /dev/null
++++ b/android/src/main/java/dev/forme/video/player/SyncFrames.kt
+@@ -0,0 +1,50 @@
++package dev.forme.video.player
++
++import android.content.ContentResolver
++import android.media.MediaExtractor
++import android.media.MediaFormat
++import android.net.Uri
++import java.io.IOException
++import kotlin.math.abs
++
++internal data class SyncFrames(val beforeMs: Long = -1, val afterMs: Long = -1)
++
++// 조회 중에도 재생이 진행되므로 입력 당시와 요청 직전의 위치를 모두 확인한다.
++internal fun chooseSyncFrame(
++    startMs: Long, nowMs: Long, targetMs: Long, durationMs: Long, frames: SyncFrames,
++): Long {
++    if (targetMs <= 0 || targetMs >= durationMs || targetMs == startMs) return targetMs
++    val forward = targetMs > startMs
++    if (forward && nowMs >= targetMs) return nowMs
++    return listOf(frames.beforeMs, frames.afterMs)
++        .filter { it in 0 until durationMs }
++        .filter { if (forward) it > maxOf(startMs, nowMs) else it < minOf(startMs, nowMs) }
++        .minByOrNull { abs(it - targetMs) } ?: targetMs
++}
++
++internal fun readSyncFrames(resolver: ContentResolver, uri: Uri, targetMs: Long): SyncFrames {
++    val extractor = MediaExtractor()
++    return try {
++        // 재생 중인 파일의 읽기 위치를 건드리지 않도록 같은 파일을 따로 연다.
++        resolver.openFileDescriptor(uri, "r")?.use { fd ->
++            extractor.setDataSource(fd.fileDescriptor)
++        } ?: return SyncFrames()
++        val track = (0 until extractor.trackCount).firstOrNull {
++            extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
++        } ?: return SyncFrames()
++        extractor.selectTrack(track)
++        fun locate(mode: Int): Long {
++            extractor.seekTo(targetMs * 1000, mode)
++            val timeUs = extractor.sampleTime
++            if (timeUs < 0 || extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC == 0) return -1
++            return (timeUs + 999) / 1000
++        }
++        SyncFrames(locate(MediaExtractor.SEEK_TO_PREVIOUS_SYNC), locate(MediaExtractor.SEEK_TO_NEXT_SYNC))
++    } catch (_: IOException) {
++        SyncFrames()
++    } catch (_: RuntimeException) {
++        SyncFrames()
++    } finally {
++        extractor.release()
++    }
++}
+--- /dev/null
++++ b/android/src/test/java/dev/forme/video/player/SyncFramesTest.kt
+@@ -0,0 +1,34 @@
++package dev.forme.video.player
++
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class SyncFramesTest {
++    private val frames = SyncFrames(48_000, 60_000)
++
++    @Test fun forwardDoesNotReturnToEarlierFrame() {
++        assertEquals(60_000L, chooseSyncFrame(52_000, 52_100, 58_110, 456_000, frames))
++        assertEquals(60_000L, chooseSyncFrame(52_000, 52_100, 53_000, 456_000, frames))
++    }
++
++    @Test fun backwardDoesNotJumpAhead() {
++        assertEquals(48_000L, chooseSyncFrame(59_000, 59_100, 58_110, 456_000, frames))
++    }
++
++    @Test fun nearestFrameInChosenDirectionWins() {
++        val candidates = SyncFrames(84_000, 96_000)
++        assertEquals(84_000L, chooseSyncFrame(52_000, 52_100, 88_889, 456_000, candidates))
++        assertEquals(96_000L, chooseSyncFrame(52_000, 52_100, 95_045, 456_000, candidates))
++    }
++
++    @Test fun noCandidateKeepsTarget() {
++        assertEquals(58_110L, chooseSyncFrame(52_000, 52_100, 58_110, 456_000, SyncFrames()))
++        assertEquals(58_110L, chooseSyncFrame(52_000, 52_100, 58_110, 59_000, frames))
++    }
++
++    @Test fun respectsEndsAndPlaybackDuringLookup() {
++        assertEquals(0L, chooseSyncFrame(52_000, 52_100, 0, 456_000, frames))
++        assertEquals(456_000L, chooseSyncFrame(52_000, 52_100, 456_000, 456_000, frames))
++        assertEquals(52_300L, chooseSyncFrame(52_000, 52_300, 52_100, 456_000, frames))
++    }
++}

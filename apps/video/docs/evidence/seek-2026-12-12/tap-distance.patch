@@ -1,0 +1,229 @@
+--- a/android/build.gradle.kts
++++ b/android/build.gradle.kts
+@@ -14,7 +14,7 @@
+     buildToolsVersion = "36.0.0"
+ 
+     defaultConfig {
+-        applicationId = "dev.forme.video"
++        applicationId = "dev.forme.video.tapclock"
+         minSdk = 26
+         targetSdk = 36
+         versionCode = semanticVersionCode(appVersion)
+--- a/android/src/main/res/values/strings.xml
++++ b/android/src/main/res/values/strings.xml
+@@ -1,5 +1,5 @@
+ <resources>
+-    <string name="app_name">장면</string>
++    <string name="app_name">장면 재생바 실험 2</string>
+     <string name="app_version">버전 %1$s</string>
+     <string name="open_video">영상 열기</string>
+     <string name="recent_videos">최근 영상</string>
+--- a/android/src/main/java/dev/forme/video/OpenVideoActivity.kt
++++ b/android/src/main/java/dev/forme/video/OpenVideoActivity.kt
+@@ -13,6 +13,14 @@
+  */
+ class OpenVideoActivity : ComponentActivity() {
+     private val model: VideoViewModel by viewModels()
++
++    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
++        val now = android.os.SystemClock.uptimeMillis()
++        if (event.actionMasked != android.view.MotionEvent.ACTION_MOVE) {
++            android.util.Log.i("DragClock", "touch ${event.actionMasked} ${event.downTime} ${event.eventTime} $now")
++        }
++        return super.dispatchTouchEvent(event)
++    }
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+--- a/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
++++ b/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
+@@ -42,12 +42,19 @@
+ import org.videolan.libvlc.interfaces.IVLCVout
+ import org.videolan.libvlc.util.VLCVideoLayout
+ import java.io.IOException
++import kotlin.math.abs
+ 
+ /**
+  * 재생 중 가로로 끈 손을 이 시간 안에 떼면 재생을 멈추지 않고 손을 뗄 때 한 번만 이동한다.
+  * 넘기면 일시정지하고 중간 장면을 보여 준다. 실제 휴대폰에서 재기 전의 임시값이며 근거는 docs/seek-player-strategies.md에 있다.
+  */
+ private const val SHORT_DRAG_LIMIT_MS = 400L
++
++// 이번 시험 영상의 기준 장면 간격을 경계로 삼는다. 다른 영상의 간격은 다를 수 있다.
++private const val NEAR_TAP_MS = 12_000L
++
++internal fun isDistantTap(currentMs: Long, targetMs: Long): Boolean =
++    abs(targetMs - currentMs) > NEAR_TAP_MS
+ 
+ /** 영상을 고른 뒤 첫 장면이 보일 때까지의 단계. */
+ enum class PlaybackStartup {
+@@ -121,6 +128,7 @@
+     private var heldDragTargetMs: Long? = null
+     private val startDragPreview = Runnable {
+         heldDragTargetMs?.let { target ->
++            android.util.Log.i("DragClock", "timer ${SystemClock.uptimeMillis()}")
+             heldDragTargetMs = null
+             previewSeek(target)
+         }
+@@ -315,6 +323,18 @@
+         }
+     }
+ 
++    fun seekFromBar(positionMs: Long, tapped: Boolean) {
++        if (tapped && state.playing && wantsToPlay() && !scrubbing) {
++            val currentMs = player?.time?.takeIf { it >= 0 } ?: state.positionMs
++            android.util.Log.i("DragClock", "bar $currentMs $positionMs")
++            if (isDistantTap(currentMs, positionMs)) {
++                seekOnceFast(positionMs)
++                return
++            }
++        }
++        previewSeek(positionMs)
++    }
++
+     fun previewSeek(positionMs: Long) {
+         if (!state.seekable || closed || state.error != null) return
+         if (!scrubbing) {
+@@ -334,7 +354,9 @@
+     fun startDragSeek(positionMs: Long) {
+         if (!wantsToPlay() || scrubbing || !state.seekable || closed || state.error != null) return
+         heldDragTargetMs = positionMs
++        val armed = SystemClock.uptimeMillis()
+         handler.postDelayed(startDragPreview, SHORT_DRAG_LIMIT_MS)
++        android.util.Log.i("DragClock", "armed $armed $positionMs ${state.playing}")
+     }
+ 
+     /** 짧은 끌기 동안에는 목표만 바꾸고, 그 밖에는 중간 장면을 보여 준다. */
+@@ -343,6 +365,7 @@
+     }
+ 
+     fun finishSeek() {
++        android.util.Log.i("DragClock", "finish ${SystemClock.uptimeMillis()} ${heldDragTargetMs != null} $scrubbing")
+         if (closed) return
+         heldDragTargetMs?.let { target ->
+             cancelDragHold()
+@@ -472,7 +495,11 @@
+         val target = progress.pendingSeekMs ?: return
+         val active = player ?: return
+         if (active.isSeekable && seekIssuedFor != target) {
+-            if (active.setTime(target, progress.pendingFastSeek) >= 0) seekIssuedFor = target
++            val request = SystemClock.uptimeMillis()
++            val fast = progress.pendingFastSeek
++            val result = active.setTime(target, fast)
++            if (result >= 0) seekIssuedFor = target
++            android.util.Log.i("DragClock", "request $request ${SystemClock.uptimeMillis()} $fast $target $result")
+         }
+     }
+ 
+--- a/android/src/main/java/dev/forme/video/ui/SeekBar.kt
++++ b/android/src/main/java/dev/forme/video/ui/SeekBar.kt
+@@ -4,6 +4,8 @@
+ import androidx.compose.animation.core.tween
+ import androidx.compose.foundation.Canvas
+ import androidx.compose.foundation.background
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.foundation.gestures.awaitFirstDown
+ import androidx.compose.foundation.layout.*
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+@@ -16,6 +18,9 @@
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.input.pointer.PointerEventPass
++import androidx.compose.ui.input.pointer.PointerType
++import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.text.rememberTextMeasurer
+@@ -34,11 +39,12 @@
+     positionMs: Long,
+     durationMs: Long,
+     enabled: Boolean,
+-    onSeek: (Long) -> Unit,
++    onSeek: (positionMs: Long, tapped: Boolean) -> Unit,
+     onSeekFinished: () -> Unit,
+     modifier: Modifier = Modifier,
+ ) {
+     var dragging by remember { mutableStateOf<Float?>(null) }
++    var tapping by remember { mutableStateOf(false) }
+     val maximum = durationMs.toFloat().coerceAtLeast(1f)
+     val shownPosition = (dragging ?: positionMs.toFloat()).coerceIn(0f, maximum)
+     val fraction = shownPosition / maximum
+@@ -66,11 +72,36 @@
+         BoxWithConstraints(Modifier.weight(1f)) {
+             Slider(
+                 value = shownPosition,
+-                onValueChange = { dragging = it; onSeek(it.toLong()) },
++                onValueChange = {
++                    val tapped = tapping && dragging == null
++                    dragging = it
++                    onSeek(it.toLong(), tapped)
++                },
+                 onValueChangeFinished = { onSeekFinished(); dragging = null },
+                 valueRange = 0f..maximum,
+                 enabled = enabled,
+-                modifier = Modifier.fillMaxWidth().semantics {
++                modifier = Modifier.fillMaxWidth().pointerInput(enabled) {
++                    // 손을 떼는 순간에만 탭을 구분한다. 위치 계산과 입력 처리는 Slider가 맡는다.
++                    awaitEachGesture {
++                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
++                        while (true) {
++                            val event = awaitPointerEvent(PointerEventPass.Initial)
++                            val change = event.changes.singleOrNull() ?: break
++                            if (change.id != down.id ||
++                                (change.position - down.position).getDistance() > viewConfiguration.touchSlop
++                            ) break
++                            if (!change.pressed) {
++                                tapping = down.type == PointerType.Touch
++                                try {
++                                    awaitPointerEvent(PointerEventPass.Final)
++                                } finally {
++                                    tapping = false
++                                }
++                                break
++                            }
++                        }
++                    }
++                }.semantics {
+                     contentDescription = seekLabel
+                     stateDescription = timeText
+                 },
+--- a/android/src/main/java/dev/forme/video/ui/PlayerScreen.kt
++++ b/android/src/main/java/dev/forme/video/ui/PlayerScreen.kt
+@@ -462,11 +462,11 @@
+                             positionMs = barPosition,
+                             durationMs = state.durationMs,
+                             enabled = state.seekable && state.durationMs > 0 && state.error == null,
+-                            onSeek = {
++                            onSeek = { positionMs, tapped ->
+                                 seeking = true
+                                 resumePosition = null
+                                 touchControls()
+-                                playback.previewSeek(it)
++                                playback.seekFromBar(positionMs, tapped && !touchExploration)
+                             },
+                             onSeekFinished = {
+                                 playback.finishSeek()
+--- /dev/null
++++ b/android/src/test/java/dev/forme/video/player/SeekBarDistanceTest.kt
+@@ -0,0 +1,19 @@
++package dev.forme.video.player
++
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class SeekBarDistanceTest {
++    @Test fun nearbyTargetsIncludeBothBoundaries() {
++        assertFalse(isDistantTap(52_000, 58_110))
++        assertFalse(isDistantTap(52_000, 64_000))
++        assertFalse(isDistantTap(52_000, 40_000))
++    }
++
++    @Test fun distantTargetsInBothDirections() {
++        assertTrue(isDistantTap(52_000, 64_001))
++        assertTrue(isDistantTap(52_000, 39_999))
++        assertTrue(isDistantTap(52_000, 88_889))
++    }
++}
