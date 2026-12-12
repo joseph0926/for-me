@@ -1,5 +1,7 @@
 package dev.forme.music.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -26,9 +29,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +55,7 @@ import dev.forme.music.data.Track
 import dev.forme.music.data.TrackGroup
 import dev.forme.music.data.groupOf
 import dev.forme.music.data.groupsOf
+import kotlinx.coroutines.launch
 
 @Composable
 fun LibraryPages(
@@ -240,7 +246,8 @@ private fun GroupDetail(
     val members = group?.tracks.orEmpty()
     val memberUris = remember(members) { members.map { it.uri } }
     val title = groupTitle(page.kind, page.key)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+    val listState = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
         item(key = "top") {
             if (selection.active) SelectionHeader(selection, memberUris) else DetailTopBar(onBack)
         }
@@ -248,7 +255,8 @@ private fun GroupDetail(
             CollectionHeader(
                 title = title,
                 info = listOfNotNull("${members.size}곡", totalLength(members)).joinToString(", "),
-                covers = members.take(8).map { it.uri to it.name },
+                covers = members.take(8).map { CoverTile(it.uri, it.name, it.uri) },
+                scroll = if (selection.active) null else listState,
                 playable = members.isNotEmpty(),
                 onPlay = { viewModel.player.play(members, 0) },
                 onShuffle = { viewModel.player.play(members, 0, shuffle = true) },
@@ -280,15 +288,17 @@ private fun GroupDetail(
 private fun CollectionHeader(
     title: String,
     info: String,
-    covers: List<Pair<String, String>>,
+    covers: List<CoverTile>,
     playable: Boolean,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onAddAll: (() -> Unit)?,
+    scroll: LazyListState?,
+    fold: () -> Float = { 0f },
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxWidth().zIndex(1f).padding(horizontal = 20.dp)) {
         Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp), contentAlignment = Alignment.Center) {
-            MosaicCover(covers, 216.dp)
+            CollectionCover(covers, scroll, fold)
         }
         Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -321,6 +331,15 @@ private fun PlaylistDetail(
     val lines = remember(records, tracks) { viewModel.linesOf(records, tracks) }
     val keys = remember(lines) { occurrenceKeys(lines.map { it.record.uri }) }
     val lineByKey = remember(lines, keys) { keys.zip(lines).toMap() }
+    val covers = remember(records, keys) {
+        records.take(8).mapIndexed { index, record -> CoverTile(record.uri, record.name, keys[index]) }
+    }
+    // 머리 부분이 스크롤로 사라졌다 돌아와도 목록을 열 때의 동작은 반복하지 않는다.
+    val fold = remember(playlist.id) { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(playlist.id, records.isNotEmpty()) {
+        if (records.isNotEmpty()) fold.animateTo(0f, tween(420))
+    }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -347,10 +366,18 @@ private fun PlaylistDetail(
             CollectionHeader(
                 title = playlist.name,
                 info = info,
-                covers = lines.take(8).map { it.record.uri to it.record.name },
+                covers = covers,
+                scroll = listState,
+                fold = { fold.value },
                 playable = playableTracks.isNotEmpty(),
                 onPlay = { viewModel.playPlaylist(lines, 0) },
-                onShuffle = { viewModel.playPlaylist(lines, 0, shuffle = true) },
+                onShuffle = {
+                    viewModel.playPlaylist(lines, 0, shuffle = true)
+                    scope.launch {
+                        fold.animateTo(1f, tween(200))
+                        fold.animateTo(0f, tween(320))
+                    }
+                },
                 onAddAll = null,
             )
         }

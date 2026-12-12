@@ -1,10 +1,13 @@
 package dev.forme.music.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -66,6 +69,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.media3.common.Player
@@ -182,20 +186,40 @@ fun PlayerSheet(
                 Icon(painterResource(R.drawable.ic_expand_more), contentDescription = "재생 화면 닫기", tint = Sokji.OnPlayer)
             }
         }
-        AnimatedContent(
-            targetState = view,
-            transitionSpec = { fadeIn(SokjiMotion.quick()) togetherWith fadeOut(SokjiMotion.quick()) },
-            modifier = Modifier.weight(1f),
-            label = "재생 화면과 대기열",
-        ) { shown ->
-            if (shown == PlayerView.QUEUE) {
-                // 대기열이 길어도 셔플과 반복이 밀려나지 않게 목록 밖 재생바 위에 고정한다.
-                Column {
-                    Box(Modifier.weight(1f)) { QueueBody(state, connection) }
-                    PlaybackModes(state, connection)
+        val focus = animateFloatAsState(
+            if (view == PlayerView.QUEUE) 1f else 0f,
+            SokjiMotion.sheet(),
+            label = "커버 기울기",
+        )
+        SharedTransitionLayout(Modifier.weight(1f).fillMaxWidth()) {
+            AnimatedContent(
+                targetState = view,
+                transitionSpec = {
+                    val direction = if (targetState == PlayerView.QUEUE) 1 else -1
+                    (slideInVertically(SokjiMotion.sheet()) { direction * it / 9 } + fadeIn(SokjiMotion.quick()))
+                        .togetherWith(slideOutVertically(SokjiMotion.push()) { -direction * it / 12 } + fadeOut(SokjiMotion.quick()))
+                },
+                label = "재생 화면과 대기열",
+            ) { shown ->
+                val cover = Modifier.sharedElement(
+                    sharedContentState = rememberSharedContentState(current.uri),
+                    animatedVisibilityScope = this,
+                    boundsTransform = { _, _ -> SokjiMotion.sheet() },
+                ).graphicsLayer {
+                    val t = focus.value
+                    val tilt = 4f * t * (1f - t)
+                    cameraDistance = 16f * density
+                    rotationY = -28f * tilt
+                    rotationX = 12f * tilt
                 }
-            } else {
-                PlayerBody(state)
+                if (shown == PlayerView.QUEUE) {
+                    Column {
+                        Box(Modifier.weight(1f)) { QueueBody(state, connection, cover) }
+                        PlaybackModes(state, connection)
+                    }
+                } else {
+                    PlayerBody(state, cover)
+                }
             }
         }
         Transport(state, connection, view, onToggleQueue)
@@ -204,27 +228,21 @@ fun PlayerSheet(
 
 /** 커버와 곡 이름. 일시정지하면 커버가 조금 작아진다. */
 @Composable
-private fun PlayerBody(state: PlayerUiState) {
+private fun PlayerBody(state: PlayerUiState, modifier: Modifier = Modifier) {
     val current = state.current ?: return
     val scale by animateFloatAsState(if (state.isPlaying) 1f else 0.92f, SokjiMotion.sheet(), label = "커버 크기")
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val side = minOf(maxWidth, maxHeight, 420.dp)
             Box(
-                Modifier
-                    .size(side)
+                modifier.size(side)
                     .graphicsLayer {
                         scaleX = scale
                         scaleY = scale
                     }
                     .shadow(18.dp, Sokji.Corner),
             ) {
-                val artwork = state.artwork
-                if (artwork != null) {
-                    Image(artwork.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(Sokji.Corner))
-                } else {
-                    TrackCover(current.uri, current.name, side)
-                }
+                PlayingCover(state, side)
             }
         }
         Text(
@@ -248,12 +266,23 @@ private fun PlayerBody(state: PlayerUiState) {
     }
 }
 
+@Composable
+private fun PlayingCover(state: PlayerUiState, side: Dp) {
+    val current = state.current ?: return
+    val artwork = state.artwork
+    if (artwork != null) {
+        Image(artwork.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(Sokji.Corner))
+    } else {
+        TrackCover(current.uri, current.name, side)
+    }
+}
+
 /**
  * 대기열: 맨 위 지금 곡 머리, '지금 재생 중', 실제로 나올 순서의 '다음 곡'과 지우기, 이미 지난 곡.
  * 다음 곡 줄은 오른쪽 손잡이를 잡고 끌어 순서를 바꾼다. 셔플 중에는 끌기를 숨기고 메뉴만 둔다.
  */
 @Composable
-private fun QueueBody(state: PlayerUiState, connection: PlayerConnection) {
+private fun QueueBody(state: PlayerUiState, connection: PlayerConnection, modifier: Modifier = Modifier) {
     val current = state.current ?: return
     val listState = rememberLazyListState()
     val upNextKeys = remember(state.queue, state.upNext) { state.upNext.map { "${state.queue[it].uri}@$it" } }
@@ -267,7 +296,7 @@ private fun QueueBody(state: PlayerUiState, connection: PlayerConnection) {
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 8.dp)) {
         item(key = "head") {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TrackCover(current.uri, current.name, 48.dp)
+                Box(modifier.size(48.dp)) { PlayingCover(state, 48.dp) }
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
                     Text(current.name, style = MaterialTheme.typography.titleMedium, color = Sokji.OnPlayer, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     state.tagTitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Sokji.OnPlayerMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
