@@ -1,0 +1,239 @@
+--- a/android/build.gradle.kts
++++ b/android/build.gradle.kts
+@@ -14,7 +14,7 @@
+     buildToolsVersion = "36.0.0"
+ 
+     defaultConfig {
+-        applicationId = "dev.forme.video"
++        applicationId = "dev.forme.video.faststage"
+         minSdk = 26
+         targetSdk = 36
+         versionCode = semanticVersionCode(appVersion)
+--- a/android/src/main/res/values/strings.xml
++++ b/android/src/main/res/values/strings.xml
+@@ -1,5 +1,5 @@
+ <resources>
+-    <string name="app_name">장면</string>
++    <string name="app_name">장면 빠른 이동 측정</string>
+     <string name="app_version">버전 %1$s</string>
+     <string name="open_video">영상 열기</string>
+     <string name="recent_videos">최근 영상</string>
+--- a/android/src/main/AndroidManifest.xml
++++ b/android/src/main/AndroidManifest.xml
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android">
++    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+     <application
+         android:name=".VideoApplication"
+         android:allowBackup="false"
+--- a/android/src/main/java/dev/forme/video/OpenVideoActivity.kt
++++ b/android/src/main/java/dev/forme/video/OpenVideoActivity.kt
+@@ -13,6 +13,14 @@
+  */
+ class OpenVideoActivity : ComponentActivity() {
+     private val model: VideoViewModel by viewModels()
++
++    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
++        val now = android.os.SystemClock.uptimeMillis()
++        if (event.actionMasked != android.view.MotionEvent.ACTION_MOVE) {
++            android.util.Log.i("DragClock", "touch ${event.actionMasked} ${event.downTime} ${event.eventTime} $now")
++        }
++        return super.dispatchTouchEvent(event)
++    }
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+--- a/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
++++ b/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
+@@ -108,6 +108,8 @@
+     private var needsInitialStart = true
+     private val seekClock = SeekPlaybackClock(rate)
+     private var ended = false
++    private var startedProbe = false
++    private var probeSession = 0
+     private var lastSaveAtMs = 0L
+     private var seekIssuedFor: Long? = null
+     private var scrubbing = false
+@@ -121,6 +123,7 @@
+     private var heldDragTargetMs: Long? = null
+     private val startDragPreview = Runnable {
+         heldDragTargetMs?.let { target ->
++            android.util.Log.i("DragClock", "timer ${SystemClock.uptimeMillis()}")
+             heldDragTargetMs = null
+             previewSeek(target)
+         }
+@@ -169,7 +172,10 @@
+                 FontCacheWarmup.awaitFinished()
+                 if (closed) return
+             }
+-            val engine = LibVLC(context, arrayListOf("--no-video-title-show"))
++            probeSession = audio.generateAudioSessionId()
++            val options = arrayListOf("--no-video-title-show")
++            if (probeSession > 0) options.add("--audiotrack-session-id=$probeSession")
++            val engine = LibVLC(context, options)
+             lib = engine
+             val mediaPlayer = MediaPlayer(engine)
+             player = mediaPlayer
+@@ -334,7 +340,9 @@
+     fun startDragSeek(positionMs: Long) {
+         if (!wantsToPlay() || scrubbing || !state.seekable || closed || state.error != null) return
+         heldDragTargetMs = positionMs
++        val armed = SystemClock.uptimeMillis()
+         handler.postDelayed(startDragPreview, SHORT_DRAG_LIMIT_MS)
++        android.util.Log.i("DragClock", "armed $armed $positionMs ${state.playing}")
+     }
+ 
+     /** 짧은 끌기 동안에는 목표만 바꾸고, 그 밖에는 중간 장면을 보여 준다. */
+@@ -343,6 +351,7 @@
+     }
+ 
+     fun finishSeek() {
++        android.util.Log.i("DragClock", "finish ${SystemClock.uptimeMillis()} ${heldDragTargetMs != null} $scrubbing")
+         if (closed) return
+         heldDragTargetMs?.let { target ->
+             cancelDragHold()
+@@ -472,7 +481,11 @@
+         val target = progress.pendingSeekMs ?: return
+         val active = player ?: return
+         if (active.isSeekable && seekIssuedFor != target) {
+-            if (active.setTime(target, progress.pendingFastSeek) >= 0) seekIssuedFor = target
++            val request = SystemClock.uptimeMillis()
++            val fast = progress.pendingFastSeek
++            val result = active.setTime(target, fast)
++            if (result >= 0) seekIssuedFor = target
++            android.util.Log.i("DragClock", "request $request ${SystemClock.uptimeMillis()} $fast $target $result")
+         }
+     }
+ 
+@@ -521,6 +534,18 @@
+                 // 영상 트랙이 없는 파일은 출력 화면이 생기지 않으므로 시간이 흐르면 시작한 것으로 본다.
+                 if (active.videoTracksCount == 0) finishWaitingForPicture()
+                 if (ended || scrubbing || !visible || !wantsToPlay()) return
++                if (!startedProbe && state.seekable && state.durationMs in 95900..96200) {
++                    startedProbe = true
++                    replayScope.launch {
++                        kotlinx.coroutines.delay(1450)
++                        try {
++                            val out = checkNotNull(layout).findViewById<android.view.SurfaceView>(org.videolan.R.id.surface_video)
++                            FastTrial(this@VlcPlayback, out, probeSession, checkNotNull(descriptor).fileDescriptor).run()
++                        } catch (e: Exception) {
++                            android.util.Log.e("DragClock","failed ${e.javaClass.simpleName} ${e.message}")
++                        }
++                    }
++                }
+                 val now = SystemClock.elapsedRealtime()
+                 val elapsedMediaMs = seekClock.elapsedMediaMs(now)
+                 val position = if (progress.pendingFastSeek) {
+--- /dev/null
++++ b/android/src/main/java/dev/forme/video/player/FastTrial.kt
+@@ -0,0 +1,109 @@
++package dev.forme.video.player
++
++import android.graphics.Bitmap
++import android.media.audiofx.Visualizer
++import android.os.Handler
++import android.os.Looper
++import android.os.SystemClock
++import android.system.Os
++import android.system.OsConstants
++import android.util.Log
++import android.view.PixelCopy
++import android.view.SurfaceView
++import java.io.FileDescriptor
++import kotlin.coroutines.resume
++import kotlin.math.abs
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.suspendCancellableCoroutine
++
++internal class FastTrial(
++    private val app: VlcPlayback,
++    private val surface: SurfaceView,
++    private val session: Int,
++    private val fd: FileDescriptor,
++) {
++    private val main = Handler(Looper.getMainLooper())
++    private val image = Bitmap.createBitmap(192, 108, Bitmap.Config.ARGB_8888)
++    private var visualizer: Visualizer? = null
++    private lateinit var waveform: ByteArray
++    private fun now() = SystemClock.uptimeMillis()
++    private fun log(s: String) = Log.i("DragClock", s)
++    private fun offset() = Os.lseek(fd, 0L, OsConstants.SEEK_CUR)
++
++    private fun peak(): Int {
++        val effect = visualizer ?: return -1
++        if (effect.getWaveForm(waveform) != Visualizer.SUCCESS) return -1
++        return waveform.maxOf { abs((it.toInt() and 255)-128) }
++    }
++
++    private suspend fun frame(): Int = suspendCancellableCoroutine { cont ->
++        PixelCopy.request(surface, image, { status ->
++            var n = 0
++            for (bit in 0..14) {
++                if ((image.getPixel(13 + 8*bit, 23) and 255) > 128) n += 1 shl bit
++            }
++            cont.resume(if (status == PixelCopy.SUCCESS) n else -status)
++        }, main)
++    }
++
++    private suspend fun sample(tag: String, lo: Int, hi: Int): Int {
++        val start = now()
++        var prev = -1
++        var count = 0
++        while (now()-start < 8500) {
++            val t = now()
++            val read = offset()
++            val f = frame()
++            val picture = now()
++            val audio = peak()
++            log("sample $tag $t $picture $f $read $audio ${now()}")
++            if (f in lo..hi && f > prev) {
++                prev = f
++                if (++count >= 7) return f
++            }
++            delay(maxOf(1, t+36-now()))
++        }
++        error("timeout $tag $prev")
++    }
++
++    private fun move(tag: String, target: Long) {
++        app.startDragSeek(app.state.positionMs)
++        app.dragSeek(target)
++        log("release $tag ${now()} $target ${offset()}")
++        app.finishSeek()
++    }
++
++    suspend fun run() {
++        log("begin ${surface.width} ${surface.height} ${app.state.durationMs}")
++        try {
++            if (session > 0) {
++                try {
++                    val v = Visualizer(session)
++                    waveform = ByteArray(Visualizer.getCaptureSizeRange().first().coerceAtLeast(128))
++                    check(v.setCaptureSize(waveform.size) == Visualizer.SUCCESS)
++                    check(v.setEnabled(true) == Visualizer.SUCCESS)
++                    visualizer = v
++                } catch (e: RuntimeException) {
++                    log("audioUnavailable ${e.javaClass.simpleName}")
++                }
++            }
++            sample("warm", 0, 900)
++            for (i in 0..2) {
++                move("f$i", 72_500)
++                sample("f$i", 2155, 2480)
++                delay(140)
++                move("b$i", 23_500)
++                sample("b$i", 355, 935)
++                delay(140)
++                move("lead$i", 83_500)
++                delay(120)
++                move("pair$i", 47_500)
++                sample("pair$i", 1075, 1665)
++                delay(160)
++            }
++            log("done")
++        } finally {
++            visualizer?.release()
++        }
++    }
++}

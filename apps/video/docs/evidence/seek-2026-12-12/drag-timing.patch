@@ -1,0 +1,78 @@
+--- a/android/build.gradle.kts
++++ b/android/build.gradle.kts
+@@ -14,7 +14,7 @@
+     buildToolsVersion = "36.0.0"
+ 
+     defaultConfig {
+-        applicationId = "dev.forme.video"
++        applicationId = "dev.forme.video.dragclock"
+         minSdk = 26
+         targetSdk = 36
+         versionCode = semanticVersionCode(appVersion)
+--- a/android/src/main/res/values/strings.xml
++++ b/android/src/main/res/values/strings.xml
+@@ -1,5 +1,5 @@
+ <resources>
+-    <string name="app_name">장면</string>
++    <string name="app_name">장면 끌기 측정</string>
+     <string name="app_version">버전 %1$s</string>
+     <string name="open_video">영상 열기</string>
+     <string name="recent_videos">최근 영상</string>
+--- a/android/src/main/java/dev/forme/video/OpenVideoActivity.kt
++++ b/android/src/main/java/dev/forme/video/OpenVideoActivity.kt
+@@ -13,6 +13,14 @@
+  */
+ class OpenVideoActivity : ComponentActivity() {
+     private val model: VideoViewModel by viewModels()
++
++    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
++        val now = android.os.SystemClock.uptimeMillis()
++        if (event.actionMasked != android.view.MotionEvent.ACTION_MOVE) {
++            android.util.Log.i("DragClock", "touch ${event.actionMasked} ${event.downTime} ${event.eventTime} $now")
++        }
++        return super.dispatchTouchEvent(event)
++    }
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+--- a/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
++++ b/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
+@@ -121,6 +121,7 @@
+     private var heldDragTargetMs: Long? = null
+     private val startDragPreview = Runnable {
+         heldDragTargetMs?.let { target ->
++            android.util.Log.i("DragClock", "timer ${SystemClock.uptimeMillis()}")
+             heldDragTargetMs = null
+             previewSeek(target)
+         }
+@@ -334,7 +335,9 @@
+     fun startDragSeek(positionMs: Long) {
+         if (!wantsToPlay() || scrubbing || !state.seekable || closed || state.error != null) return
+         heldDragTargetMs = positionMs
++        val armed = SystemClock.uptimeMillis()
+         handler.postDelayed(startDragPreview, SHORT_DRAG_LIMIT_MS)
++        android.util.Log.i("DragClock", "armed $armed $positionMs ${state.playing}")
+     }
+ 
+     /** 짧은 끌기 동안에는 목표만 바꾸고, 그 밖에는 중간 장면을 보여 준다. */
+@@ -343,6 +346,7 @@
+     }
+ 
+     fun finishSeek() {
++        android.util.Log.i("DragClock", "finish ${SystemClock.uptimeMillis()} ${heldDragTargetMs != null} $scrubbing")
+         if (closed) return
+         heldDragTargetMs?.let { target ->
+             cancelDragHold()
+@@ -472,7 +476,11 @@
+         val target = progress.pendingSeekMs ?: return
+         val active = player ?: return
+         if (active.isSeekable && seekIssuedFor != target) {
+-            if (active.setTime(target, progress.pendingFastSeek) >= 0) seekIssuedFor = target
++            val request = SystemClock.uptimeMillis()
++            val fast = progress.pendingFastSeek
++            val result = active.setTime(target, fast)
++            if (result >= 0) seekIssuedFor = target
++            android.util.Log.i("DragClock", "request $request ${SystemClock.uptimeMillis()} $fast $target $result")
+         }
+     }
+ 

@@ -1,0 +1,149 @@
+--- a/android/build.gradle.kts
++++ b/android/build.gradle.kts
+@@ -14,7 +14,7 @@
+     buildToolsVersion = "36.0.0"
+ 
+     defaultConfig {
+-        applicationId = "dev.forme.video"
++        applicationId = "dev.forme.video.seek1212"
+         minSdk = 26
+         targetSdk = 36
+         versionCode = semanticVersionCode(appVersion)
+--- a/android/src/main/res/values/strings.xml
++++ b/android/src/main/res/values/strings.xml
+@@ -1,5 +1,5 @@
+ <resources>
+-    <string name="app_name">장면</string>
++    <string name="app_name">장면 이동 비교</string>
+     <string name="app_version">버전 %1$s</string>
+     <string name="open_video">영상 열기</string>
+     <string name="recent_videos">최근 영상</string>
+--- a/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
++++ b/android/src/main/java/dev/forme/video/player/VlcPlayback.kt
+@@ -472,10 +472,14 @@
+         val target = progress.pendingSeekMs ?: return
+         val active = player ?: return
+         if (active.isSeekable && seekIssuedFor != target) {
+-            if (active.setTime(target, progress.pendingFastSeek) >= 0) seekIssuedFor = target
+-        }
+-    }
+-
++            val t0 = SystemClock.uptimeMillis()
++            val result = active.setTime(target, progress.pendingFastSeek)
++            if (result >= 0) seekIssuedFor = target
++            android.util.Log.i("Seek1212", "request $t0 ${SystemClock.uptimeMillis()} $target ${progress.pendingFastSeek} $result")
++        }
++    }
++
++    private var testStarted = false
+     private fun handleEvent(event: MediaPlayer.Event) {
+         val active = player ?: return
+         when (event.type) {
+@@ -521,6 +525,18 @@
+                 // 영상 트랙이 없는 파일은 출력 화면이 생기지 않으므로 시간이 흐르면 시작한 것으로 본다.
+                 if (active.videoTracksCount == 0) finishWaitingForPicture()
+                 if (ended || scrubbing || !visible || !wantsToPlay()) return
++                if (!testStarted && state.seekable && state.durationMs > 450000) {
++                    testStarted = true
++                    replayScope.launch {
++                        kotlinx.coroutines.delay(2600)
++                        try {
++                            val surface = checkNotNull(layout).findViewById<android.view.SurfaceView>(org.videolan.R.id.surface_video)
++                            SeekTrial(this@VlcPlayback, surface).run()
++                        } catch (e: Exception) {
++                            android.util.Log.e("Seek1212", "failed " + e.message)
++                        }
++                    }
++                }
+                 val now = SystemClock.elapsedRealtime()
+                 val elapsedMediaMs = seekClock.elapsedMediaMs(now)
+                 val position = if (progress.pendingFastSeek) {
+--- /dev/null
++++ b/android/src/main/java/dev/forme/video/player/SeekTrial.kt
+@@ -0,0 +1,86 @@
++package dev.forme.video.player
++
++import android.graphics.Bitmap
++import android.os.Handler
++import android.os.Looper
++import android.os.SystemClock
++import android.util.Log
++import android.view.PixelCopy
++import android.view.SurfaceView
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.suspendCancellableCoroutine
++import kotlin.coroutines.resume
++
++internal class SeekTrial(private val app: VlcPlayback, private val surface: SurfaceView) {
++    private val image = Bitmap.createBitmap(192, 108, Bitmap.Config.ARGB_8888)
++    private val main = Handler(Looper.getMainLooper())
++    private fun now() = SystemClock.uptimeMillis()
++    private fun log(s: String) = Log.i("Seek1212", s)
++
++    private suspend fun frame(): Int = suspendCancellableCoroutine { cont ->
++        PixelCopy.request(surface, image, { status ->
++            var number = 0
++            for (bit in 0..14) {
++                if ((image.getPixel(13 + 8*bit, 23) and 255) > 128) number += 1 shl bit
++            }
++            cont.resume(if (status == PixelCopy.SUCCESS) number else -status)
++        }, main)
++    }
++
++    private suspend fun sample(id: String, start: Long, lo: Int, hi: Int, frames: Int) {
++        var first = -1
++        var prev = -1
++        var count = 0
++        while (now() - start < 6500) {
++            val t = now()
++            val n = frame()
++            val end = now()
++            log("sample $id $t $end $n")
++            if (n in lo..hi && n > prev) {
++                if (first == -1) first = n
++                prev = n
++                count++
++                if (count >= frames && n-first >= frames-1) return
++            }
++            delay(maxOf(1L, t+30-now()))
++        }
++        error("timeout $id $lo $hi first=$first prev=$prev")
++    }
++
++    suspend fun run() {
++        log("begin ${surface.width} ${surface.height} ${app.state.durationMs}")
++        sample("warm", now(), 1, 1200, 6)
++        for (round in 0..1) for (j in 0..29) {
++            val i = if (round == 0) j else 29-j
++            val key = (4+i)*12000L
++            val offset = listOf(500,3000,6000,9000,11500)[(i*3)%5]
++            val target = key+offset
++            val reset = if (i%2 == 0) key-24000 else key+24000
++            for (order in 0..1) {
++                val fast = (round + i + order)%2 == 0
++                val id = "$round-$i-$order"
++                log("reset $id $reset")
++                app.previewSeek(reset)
++                app.finishSeek()
++                val base = (reset*30/1000).toInt()
++                sample("r$id", now(), base-3, base+120, 9)
++                if (fast) {
++                    app.startDragSeek(app.state.positionMs)
++                    app.dragSeek(target)
++                }
++                delay(180)
++                val before = frame()
++                check(before in base..base+120) { "invalid start $before $base" }
++                val start = now()
++                log("test $id $start $target $fast $before")
++                if (!fast) app.previewSeek(target)
++                app.finishSeek()
++                val expected = ((if (fast) key else target)*30/1000).toInt()
++                sample(id, start, expected-4, (target*30/1000).toInt()+150, 6)
++                log("ok $id")
++                delay(140)
++            }
++        }
++        log("done")
++    }
++}

@@ -10,6 +10,88 @@
 - 증거 폴더는 `apps/video/android/build/reports/qa/<시각>/`에 만듭니다. 예: `apps/video/android/build/reports/qa/20261114-173000/`.
 - 영상과 자막 원본을 변경하지 않습니다. 기존 재생 기록과 파일 접근 권한을 보존해야 하는 검사는 앱 삭제나 데이터 초기화 없이 진행합니다.
 
+## A16에서 재생 위치를 바꿀 때 멈추는 구간 조사
+
+**첫 작업은 A16에 이미 설치된 장면에서 끊기는 구간 한 곳을 찾는 것이다.** [사용자가 확인한 증상과 결정](scope.md#다음-작업)을 기준으로 삼는다. 기기를 연결하지 못한 경우 [가상 기기 결과](verification.md#2026-12-12-빠른-이동과-mx-플레이어의-화면-변화-비교)와 실기 결과를 구분해 둔다.
+
+1. `adb devices -l`에서 A16을 골라 식별자를 `QA_SERIAL`에, 위에서 만든 증거 폴더 경로를 `QA_DIR`에 넣는다. 이후 모든 명령에 `-s "$QA_SERIAL"`을 붙인다. 설정에서 모델과 Android 버전을 확인하고 `adb -s "$QA_SERIAL" shell dumpsys package dev.forme.video`에서 `versionName`과 `versionCode`만 뽑는다. 가능하면 `pm path`가 가리키는 설치 파일의 SHA-256도 기록한다. 재설치로 시작하지 않는다. 업데이트가 필요하면 서명이 같은 빌드를 덮어 설치하고 거절되면 서명 불일치인지 확인한다. 서명이 다르면 기존 설치본을 만든 머신에서 다시 빌드한다. 앱과 데이터는 지우지 않는다.
+2. 사용자가 보던 영상이 있으면 1배속으로 평소 재생, 화면 한 번 눌러 재생바만 표시, 영상 위에서 짧게 가로로 끌기, 재생바의 특정 위치 누르기를 구분한다. 정확한 시각을 기억하지 못해도 된다. 앞뒤 여러 지점에서 정상 구간과 멈추는 구간을 하나씩 찾고 각각 같은 출발 위치와 방향으로 세 번씩 반복한다. 원본 파일과 접근 권한을 보존하고 시험 전 위치를 적어 둔다.
+3. 설치본에서 멈춘 구간을 **끌기 측정 앱**(`dragclock`)으로 다시 연다. 다른 앱의 연결 프로그램으로 열어야 손을 뗀 입력도 기록된다. `adb -s "$QA_SERIAL" logcat -v raw -s DragClock:I '*:S'`를 입력 전에 시작하고 측정 앱의 현재 실행 기록만 대조한다. `touch 1`은 손을 뗀 입력, `armed`는 끌기 인식, `timer`는 미리보기 시작, `finish`는 종료 처리다. `request`에는 요청과 반환 시각, 빠른 이동 여부, 목표 시각, 반환값이 차례로 찍힌다. 마지막 요청의 `true`는 빠른 이동, `false`는 정확한 이동이다. 반환값이 음수이거나 기록이 없으면 성공으로 세지 않는다. [시각 해석 예시](verification.md#2026-12-12-가로-끌기-입력과-이동-방식-확인)
+4. 손을 뗀 때, 실제 요청, 도착 장면이 처음 보인 때, 다음 장면으로 진행한 때와 소리 복귀를 나눠 기록한다. 끌기 측정 앱만으로 화면 시각은 알 수 없다. 시험 영상의 녹화에서 장면 번호를 대조하고 원본은 필요한 범위에서 현장에서만 확인한다. 녹화 없이도 반복해 부하 영향을 구분한다. MX가 설치돼 있으면 같은 영상, 같은 목표 시각과 방향으로 비교하고 MX 버전, HW/HW+/SW 표시와 빠른 탐색 설정을 남긴다. 두 앱의 같은 끌기 거리가 같은 위치를 뜻하지 않는다.
+5. 빠른 이동 요청이 확인된 회차에서 멈추면, 기기가 지원하는 경우 `adb -s "$QA_SERIAL" shell atrace --list_categories`로 `video`와 `gfx` 지원을 확인한다. `adb -s "$QA_SERIAL" shell atrace --async_start -b 32768 video gfx`로 시작하고 재현 직후 `adb -s "$QA_SERIAL" exec-out atrace --async_stop > "$QA_DIR/seek.trace"`로 끝낸다. 재생기 요청부터 첫 기준 장면이 영상 처리기로 들어가기까지, 처리 완료까지, 영상이 화면으로 전달되기까지를 구분한다. 12월 12일 가상 기기에서는 각각 `CCodecBufferChannel::queue`, `onWorkDone`, 해당 SurfaceView의 `onFrameAvailable`을 대조했다. A16에서 보이지 않는 단계는 미확인으로 둔다. 파일 읽기 위치 변화만으로 읽기 완료를 단정하지 않는다.
+6. 정확한 이동이면 앞선 기준 장면에서 목표까지의 간격과 지연이 함께 늘어나는지 대조한다. 가상 기기에서는 1분 35.5초로 이동할 때 빠른 방식이 1분 24초부터 시작했다. 속도와 실제 도착 위치를 같이 적는다. [검증 기록](verification.md)과 [QA-041](qa-issues.md#qa-041-갤럭시-a16에서-끌기-비교-때-장면만-끊김)에 기기, 앱, 파일 형식, 시작과 목표 및 실제 도착 시각, 반복 결과, 확인된 단계와 남은 가설을 남긴다. 재현되지 않으면 시도한 조건만 기록한다.
+
+같은 기기를 쓸 때 이전 출력 확인에서 빠진 뒤로 가기 전환(QA-042), 홈이나 다른 앱에 다녀온 뒤 검은 화면의 지속 시간, 끝까지 재생하고 복귀했을 때 마지막 장면이 남는지도 따로 기록한다. 끊김 문제와 구분한다.
+
+### 측정 앱 다시 만들기
+
+12월 12일의 앱과 영상은 `apps/video/android/build/reports/qa/20261212-*` 아래에 있다. 빌드 폴더를 정리하면 사라질 수 있다. 아래 세 변경 파일은 각각 **수정 전 0.11.1 사본 하나에만** 적용한다. 제품 소스나 같은 사본에 차례로 적용하지 않는다.
+
+| 용도 | 변경 파일과 앱 식별자 | 실행 조건 |
+| --- | --- | --- |
+| A16에서 실제 입력과 요청 대조 | [drag-timing.patch](evidence/seek-2026-12-12/drag-timing.patch), `dev.forme.video.dragclock` | 사용자 조작으로만 이동한다. |
+| 빠른 이동의 화면과 소리 측정 | [fast-stage.patch](evidence/seek-2026-12-12/fast-stage.patch), `dev.forme.video.faststage` | 아래 96초 시험 영상 전용이다. 95.9~96.2초 파일이면 자동으로 이동한다. |
+| 30개 위치에서 두 방식 비교 | [measurement.patch](evidence/seek-2026-12-12/measurement.patch), `dev.forme.video.seek1212` | 아래 456초 시험 영상 전용이다. 450초를 넘는 파일이면 자동으로 이동한다. |
+
+저장소 루트에서 다음과 같이 원본 소스를 새 임시 폴더에 풀고 측정 앱을 만든다. Mac에서 JDK 17과 Android SDK 36, Build-Tools 36.0.0이 설치돼 있는지 확인한다. `JAVA_HOME`과 `ANDROID_HOME`은 각각 해당 JDK와 SDK 경로로 설정한다. `patch`가 실패하면 설치하지 않는다.
+
+```sh
+evidence="$PWD/apps/video/docs/evidence/seek-2026-12-12"
+work=$(mktemp -d) &&
+git archive 1952a783:apps/video android gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts | tar -x -C "$work" &&
+patch -d "$work" -p1 < "$evidence/drag-timing.patch" &&
+(cd "$work" && ./gradlew --offline :android:assembleRelease) &&
+apk="$work/android/build/outputs/apk/release/android-release.apk" &&
+shasum -a 256 "$apk"
+```
+
+로컬에 의존성이 없으면 오프라인 빌드는 실패한다. 설치 전 `aapt dump badging`으로 위 식별자와 버전 0.11.1(1101)을 대조한다. 기기와 설치 대상을 확인한 뒤 `adb -s "$QA_SERIAL" install -r "$apk"`로 해당 측정 앱만 설치한다. 자동 측정은 파일마다 측정 앱을 새로 실행해 처음부터 연다. `faststage`는 `DragClock`, `seek1212`는 `Seek1212` 기록에서 요청 방식과 `done`을 확인한다. 소리 크기는 시험용 기기에서 해당 앱의 녹음 권한이 허용된 경우만 측정한다. 권한이 없거나 표본이 -1이면 무음 판정을 하지 않는다. [원본 측정과 한계](verification.md#빠른-이동을-요청한-뒤의-화면과-소리)
+
+### 96초와 456초 시험 영상 복구
+
+Python 3과 FFmpeg 9.0.2에서 사용한 조건이다. 빈 폴더에서 아래 Python 코드를 실행한다. 기존 파일이 있으면 덮어쓰지 않는다. [96초 파일 6개의 해시와 기준 장면 수](evidence/seek-2026-12-12/fast-files.txt), [456초 파일의 해시](verification.md#두-제품-앱에서-같은-구간-끌기)를 비교한다. 생성 환경이 달라 파일이 다르면 두 앱에 같은 파일을 쓰고 새 해시를 남긴다.
+
+```python
+import subprocess
+
+def make_video(name, seconds, height, interval):
+    filters = ["drawbox=x=80:y=180:w=1250:h=100:color=black:t=fill"]
+    for bit in range(15):
+        filters.append(
+            f"drawbox=x={100 + 80 * bit}:y=195:w=60:h=70:color=white:t=fill:"
+            f"enable='bitand(n,{1 << bit})'"
+        )
+    short = seconds == 96
+    if short:
+        filters.append(f"scale={height * 16 // 9}:{height}")
+    gap = str(30 * interval)
+    subprocess.run([
+        "ffmpeg", "-loglevel", "error", "-n",
+        "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30",
+        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+        *(["-filter_threads", "2"] if short else []),
+        "-t", str(seconds), "-vf", ",".join(filters),
+        "-c:v", "libx264", "-preset", "veryfast", "-threads", "4" if short else "5",
+        "-b:v", "4M", "-g", gap, "-keyint_min", gap, "-sc_threshold", "0",
+        "-c:a", "aac", "-b:a", "96k", name,
+    ], check=True)
+
+for height in (720, 1080):
+    for interval in (1, 4, 12):
+        make_video(f"p{height}g{interval}.mkv", 96, height, interval)
+make_video("seek1212.mkv", 456, 1080, 12)
+```
+
+초당 30장이다. 1920×1080 기준으로 높이 230, 가로 130부터 80픽셀 간격인 15개 지점의 흰 칸을 왼쪽부터 1, 2, 4 순으로 더하면 장면 번호다. 해상도가 다르면 영상 영역에 맞춰 좌표를 비례 조정한다. 아래 2시간짜리 영상은 번호가 반복되므로 이 자동 측정에 쓰지 않는다.
+
+### MX 플레이어 확보와 검증
+
+실기에서는 기존 설치본의 버전과 설정부터 기록한다. [공식 배포 페이지](https://mx.j2inter.com/download)에서 연결하는 [Google Play](https://play.google.com/store/apps/details?id=com.mxtech.videoplayer.ad)를 우선한다. 12월 12일에는 가상 기기에서 스토어를 열 수 없어 제삼자 배포처인 APKPure에서 무료판을 받았다. 이 Mac의 검사본은 `20261212-fast.*/MX-Player-3.7.1.apk`다. 다시 받은 파일은 설치 전에 다음을 확인한다.
+
+- 당시 사용한 APKPure 다운로드 경로는 `https://d.apkpure.net/b/APK/com.mxtech.videoplayer.ad?version=latest`다. 최신판을 가리키므로 같은 파일을 보장하지 않는다.
+- Android SDK의 `apksigner verify --verbose --print-certs`로 서명 검증 성공과 인증서 SHA-256 `0d9b4c778672e753d45aba4f10df31e1d10bf75b1245469131ef01b82f0f91b6`을 확인한다. [이전 버전의 공개 지문](https://www.apkmirror.com/apk/amazon-mobile-llc/mx-player/mx-player-1-97-8-release/mx-player-1-97-8-2-android-apk-download/)과 대조한 값이다. 검증 실패나 지문 불일치 시 설치를 보류한다.
+- `aapt dump badging`에서 식별자 `com.mxtech.videoplayer.ad`, 버전과 기기 호환성을 확인한다. `shasum -a 256`으로 [3.7.1 검사본](verification.md#두-제품-앱에서-같은-구간-끌기)과 같은 파일인지 확인한다. 당시 모든 파일 접근은 시험 영상만 둔 오프라인 임시 기기에 한해 허용했다.
+
 ## 2시간짜리 탐색 시험 영상 만들기
 
 별도 영상 없이 [생성 스크립트](../scripts/make-seek-sample.py)로 만든다. Python 3과 `ffmpeg`, `ffprobe`가 명령 경로에 있어야 한다. FFmpeg에는 `libx264`와 AAC 인코더가 필요하다. 출력용으로 3GB 이상의 빈 공간을 준비한다. 저장소 루트에서 아직 없는 출력 폴더 이름을 지정한다. 아래 예는 현재 위치의 `seek-qa` 폴더에 쓴다. 저장소 밖 경로도 지정할 수 있다.
