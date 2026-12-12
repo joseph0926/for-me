@@ -4,7 +4,7 @@
 
 ## 작업 흐름
 
-1. `cli.mjs init` 후 `read`로 앱 ID, 최신 revision과 기존 요청을 확인합니다. 웹과 같은 데이터 경로를 사용합니다.
+1. `cli.mjs read`로 앱 ID, 최신 revision과 기존 요청을 확인합니다. 조회만 할 때는 여기서 마칩니다. 기록이 허용되고 파일이 없는 경우에만 `init` 후 다시 읽습니다. 앱이 미등록이면 임의로 만들지 않고 기록하지 못한 이유를 알립니다.
 2. 실제 개발 요청을 `request`로 기록합니다. 사용자 원문은 `originalQuote`, AI의 요약은 `body`에 둡니다. 인용한 문장을 임의로 완성하지 않습니다. 이미 등록된 같은 요청이면 기존 ID를 이어 씁니다.
 3. 변경과 중요한 결정은 `change`, 실제 검사와 한계는 `verification`으로 남기고 `parentId`로 요청 또는 변경을 연결합니다.
 4. 버전이나 빌드 식별값이 확인되면 `release`로 남깁니다. `releaseState`는 development, built, installed, used 중 실제 확인한 단계입니다. 설치와 만족을 추정하지 않습니다.
@@ -15,10 +15,9 @@
 
 ## 명령
 
-저장소 루트 기준입니다. `read`, `backup`, `export`, `connections`는 읽기 전용입니다. `init`은 파일이 없는 경우에만 세 앱을 초기 등록합니다. 기존 파일이 손상되거나 저장 형식이 다르면 중단합니다.
+저장소 루트 기준입니다. `read`, `backup`, `export`, `connections`는 읽기 전용입니다. `init`은 잠금을 쓰며 파일이 없는 경우에만 세 앱을 초기 등록합니다. 기존 파일이 손상되거나 저장 형식이 다르면 중단합니다.
 
 ```sh
-node apps/journal/src/cli.mjs init
 node apps/journal/src/cli.mjs read
 node apps/journal/src/cli.mjs write
 ```
@@ -70,7 +69,12 @@ node apps/journal/src/cli.mjs write
 - `minutes`, `count`: 실제 숫자가 있을 때만 입력합니다. `measurement`를 measured 또는 estimate로 지정합니다. 없으면 null과 unknown을 사용합니다.
 - `effortMinutes`: 직접 유지보수한 시간. 추정이면 본문에 그 사실을 적습니다.
 
-응답은 저장 revision과 생성되거나 수정된 ID입니다. 응답 유실 시 같은 operationId와 같은 payload를 재전송하면 이전 결과를 돌려줍니다. 다른 내용을 같은 operationId로 보내면 거부합니다. 충돌(409)은 최신 상태와 해당 기록의 변경 이력을 확인하고 합친 뒤 새 operationId와 최신 expectedRevision으로 보냅니다. 무조건 revision만 올려 덮어쓰지 않습니다.
+응답은 저장 revision과 생성되거나 수정된 ID입니다. 응답 유실 시 같은 operationId와 같은 payload를 재전송하면 이전 결과를 돌려줍니다. 다른 내용을 같은 operationId로 보내면 거부합니다.
+충돌(409)은 오류 문구에 따라 처리합니다.
+
+- 다른 기록 작업이 진행 중이면 종료를 기다립니다. 잠금이 계속되면 README의 복구 절차를 따릅니다.
+- 같은 operationId로 다른 내용을 보냈다면 이전 처리 결과와 의도한 작업을 먼저 대조합니다. 별개 작업으로 확인했을 때만 새 번호를 씁니다.
+- 다른 창이나 AI가 변경한 경우 최신 상태와 변경 이력을 대조합니다. 충돌을 해결한 뒤 새 operationId와 최신 expectedRevision으로 보냅니다. 버전만 올려 덮어쓰지 않습니다.
 
 ## 기록 읽기와 회고
 
