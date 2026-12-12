@@ -1,6 +1,6 @@
 # for-me
 
-![Lineglow의 오늘 할 일, Trackfold의 여러 곡 고르기, Stillfold의 사진 비교 화면](docs/images/for-me.webp)
+![Trackfold의 음악 묶음, Stillfold의 월별 보관함, 장면의 영상 정보, Screen Note의 사진 편집 화면](docs/images/for-me.webp)
 
 ## 목적
 
