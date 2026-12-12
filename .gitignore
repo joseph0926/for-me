@@ -7,5 +7,6 @@ local.properties
 .DS_Store
 *.jks
 *.keystore
+*.formekeys
 Thumbs.db
 desktop.ini
