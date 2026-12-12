@@ -138,6 +138,38 @@ test("같은 설치에서 lockfile이 사본보다 조금 늦게 쓰여도 최�
   assert.equal(stale.cause, "lockfile");
 });
 
+// pnpm이 설치 상태를 확인하고 남기는 기록. lockfile의 수정 시각(ns)과 크기를 적는다.
+function recordProvenLockfile(lockfilePath, minute, size) {
+  const mtimeNs = Date.UTC(2026, 10, 26, 0, minute) * 1e6;
+  const state = { validation: { files: { [join(root, lockfilePath)]: { mtimeNs, ctimeNs: mtimeNs, size, digest: "d" } } } };
+  file("web/node_modules/.pnpm-workspace-state-v1.json", JSON.stringify(state), minute + 1);
+}
+
+test("설치할 것이 없어 사본을 다시 쓰지 않은 설치도 pnpm이 지금 lockfile로 확인한 기록이 있으면 최신이다", () => {
+  file("web/node_modules/.pnpm/lock.yaml", "lock", 10);
+  file("web/pnpm-lock.yaml", "lock 2", 20);
+  assert.equal(checkPnpmInstall(join(root, "web"), ".").state, "old");
+
+  recordProvenLockfile("web/pnpm-lock.yaml", 20, "lock 2".length);
+  assert.equal(checkPnpmInstall(join(root, "web"), ".").state, "ok");
+});
+
+test("pnpm이 확인한 뒤 lockfile이 다시 바뀌었거나 기록을 읽지 못하면 오래됨이다", () => {
+  file("web/node_modules/.pnpm/lock.yaml", "lock", 10);
+  file("web/pnpm-lock.yaml", "lock 2", 20);
+  recordProvenLockfile("web/pnpm-lock.yaml", 20, "lock 2".length);
+
+  file("web/pnpm-lock.yaml", "lock 3", 30);
+  assert.equal(checkPnpmInstall(join(root, "web"), ".").state, "old");
+  // 수정 시각이 같아도 크기가 다르면 확인한 그 파일이 아니다.
+  file("web/pnpm-lock.yaml", "lock 22", 20);
+  assert.equal(checkPnpmInstall(join(root, "web"), ".").state, "old");
+
+  file("web/pnpm-lock.yaml", "lock 2", 20);
+  file("web/node_modules/.pnpm-workspace-state-v1.json", "{", 21);
+  assert.equal(checkPnpmInstall(join(root, "web"), ".").state, "old");
+});
+
 test("adb 기기 목록에서 연결된 기기만 고른다", () => {
   const output = "List of devices attached\nemulator-5554\tdevice\nR3CX\tunauthorized\n\n";
   assert.deepEqual(parseAdbDevices(output), ["emulator-5554"]);
