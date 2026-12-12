@@ -277,7 +277,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
       </StudioHeader>
       {editing && <>
         <ToolRail active={tool} disabled={toolBusy || !!drag} onSelect={selectTool} />
-        <div className="option-bar" aria-label="도구 설정">
+        <div key={tool} className="option-bar" aria-label="도구 설정">
           {tool === "pen" ? (
             <PenSettings style={penStyle} disabled={toolBusy || !!drag} onChange={setPenStyle} />
           ) : <><strong>{toolNames[tool]}</strong><span className="tool-hint">{toolHints[tool]}</span></>}

@@ -54,6 +54,9 @@ export function PenSettings({ style, disabled, onChange }: {
       </label>
       <PixelSize label="선 굵기" max={256} key={style.strokeWidth} value={style.strokeWidth}
         onApply={strokeWidth => onChange({ ...style, strokeWidth })} />
+      <span className="pen-sample" aria-hidden="true">
+        <span style={{ backgroundColor: style.color, height: Math.min(style.strokeWidth, 22) }} />
+      </span>
     </fieldset>
   );
 }

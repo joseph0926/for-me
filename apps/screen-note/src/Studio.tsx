@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import logo from "./assets/screen-note-logo.png";
 import { toolNames } from "./document";
@@ -59,11 +59,30 @@ export function useEditorShortcuts(disabled: boolean, onSelect: (tool: Tool) => 
 }
 
 export function ToolRail({ active, disabled, onSelect }: {
-  active?: Tool;
+  active: Tool;
   disabled?: boolean;
   onSelect?: (tool: Tool) => void;
 }) {
   const [hint, setHint] = useState<Tool | null>(null);
+  const current = useRef<HTMLButtonElement>(null);
+  const highlight = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const button = current.current;
+    const marker = highlight.current;
+    const rail = marker?.parentElement;
+    if (!button || !marker || !rail) return;
+    // 좁은 창에서는 도구가 아래 한 줄로 바뀌므로 실제 버튼을 기준으로 삼는다.
+    const align = () => {
+      marker.style.width = button.offsetWidth + "px";
+      marker.style.height = button.offsetHeight + "px";
+      marker.style.transform = `translate(${button.offsetLeft}px, ${button.offsetTop}px)`;
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(button);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [active]);
   const timer = useRef<number | undefined>(undefined);
   const warm = useRef(false);
   function dismiss() {
@@ -74,8 +93,9 @@ export function ToolRail({ active, disabled, onSelect }: {
   useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
     <div className="tool-rail" role="group" aria-label="편집 도구" onPointerLeave={dismiss}>
+      <span ref={highlight} className="tool-highlight" aria-hidden="true" />
       {toolOrder.map(tool => (
-        <button key={tool} type="button" disabled={disabled} aria-pressed={active === tool}
+        <button key={tool} ref={active === tool ? current : null} type="button" disabled={disabled} aria-pressed={active === tool}
           aria-label={toolNames[tool]} aria-keyshortcuts={shortcuts[tool]}
           onPointerEnter={event => {
             if (disabled || event.pointerType !== "mouse") return;
