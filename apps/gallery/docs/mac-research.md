@@ -10,7 +10,6 @@
 |---|---|---|
 | 첫 버전의 사진 출처 | "폴더 먼저 (Recommended)" | 첫 버전은 사용자가 고른 폴더. 사진 앱 보관함은 다음 단계 |
 | 서명 | "Xcode와 Apple 계정 (Recommended)" | Xcode 26.2 실행 확인부터. Apple 계정 로그인은 사용자가 직접 |
-| 쓰는 Mac | "이 mac (m2 air), 회사 mac (m4 pro)" | 회사 Mac의 버전은 사용자 답 "macOS 27". 두 Mac 모두 macOS 27이라 최소 macOS는 27. 회사 Mac에 직접 빌드한 앱을 설치할 수 있는지(관리 정책)는 **미확인** |
 | 개발 스택(다시 정함) | 첫 SwiftUI 빌드를 본 뒤 "윈도우 앱이랑 uiux가 너무 다른데 (today-ref랑도)", Windows 앱은 "담음과 같음", "개발 스텍부터 다시 정해야하지않을까", "Tauri로 다시 정함" | Tauri 2와 완성작 담음의 React 코드. 아래 "스택" 표의 SwiftUI 권장은 이 결정으로 바뀜 |
 | 사진 앱 보관함에 쓰기 | "보기만 (Recommended)" | 사진 앱 보관함을 붙일 때도 보관함을 바꾸지 않음. 즐겨찾기는 앱 안에만 저장하고 삭제는 두지 않음 |
 
@@ -19,7 +18,7 @@
 - macOS 27.2.1(26B131), Apple 실리콘, Swift 6.4.2.
 - `/Applications/Xcode.app`은 26.2이고 `actool`(아이콘 묶음), `xcodebuild`, `xctrace`(성능 측정)가 들어 있습니다. 개발 도구 경로(`xcode-select -p`)는 Command Line Tools를 가리킵니다. Xcode 26.2가 macOS 27.2에서 실행되는지는 실행해 보지 않아 **미확인**입니다. [Apple 지원 표](https://developer.apple.com/support/xcode/)에서 Xcode 27.2는 macOS 26.6 이상에서 돌아갑니다.
 - Xcode 26.2 실행 확인(2026-11-29, `DEVELOPER_DIR`만 바꿔 실행하고 개발 도구 경로는 바꾸지 않음): `xcodebuild -version`은 "Xcode 26.2, Build version 17C52"로 실행됐습니다. `-showsdks`는 Xcode 라이선스에 동의하지 않았다며 멈췄고, `-checkFirstLaunchStatus`는 종료 코드 69로 첫 실행 준비가 남았습니다. 라이선스 동의(`sudo xcodebuild -license`)와 첫 실행 준비(`sudo xcodebuild -runFirstLaunch`)는 관리자 암호와 약관 동의가 필요해 사용자가 합니다. Xcode 26.2에 든 macOS SDK는 26.2라 최소 macOS 27로 빌드할 수 있는지는 **미확인**입니다. 막히면 Command Line Tools의 macOS 27.2 SDK로 빌드하고 Xcode는 Apple 계정과 서명 인증서를 만드는 데만 쓰거나, Xcode 27.2를 설치합니다(설치는 사용자 승인).
-- 같은 날 사용자가 App Store에서 Xcode를 27.2(27B52)로 업데이트했습니다. 개발 도구 경로는 그대로 Command Line Tools입니다(처음에는 `DEVELOPER_DIR`을 지정한 명령 안에서 읽어 Xcode로 바뀌었다고 잘못 적었고, `sudo xcodebuild -license`가 Command Line Tools 경로 때문에 실패해 바로잡았습니다). 그 뒤 사용자가 `DEVELOPER_DIR`을 지정한 `sudo xcodebuild -license`와 `-runFirstLaunch`를 실행해, 라이선스 동의 기록이 27.2로 바뀌고 첫 실행 준비 점검이 종료 코드 0이 됐습니다. `xcodebuild -showsdks`에 macOS 27.2 SDK가 보입니다. 같은 날 사용자가 Xcode에 Apple 계정으로 로그인했습니다(Xcode 설정에 계정 목록 키가 생김). 계정에는 무료 개인 팀(Personal Team)과 회사 팀이 함께 있습니다. 사용자가 개인 팀으로 Apple Development 인증서를 만들었고(만료 2027-11-29), 발급자는 Apple 개발자 중간 인증서 G3입니다. 그런데 키체인에는 2023-02-07에 만료된 옛 중간 인증서만 있고 G3가 없어, `security find-identity -v -p codesigning`이 유효한 서명 인증서를 0개로 보입니다(`security verify-cert`는 네트워크로 중간 인증서를 받아 통과). 사용자 승인으로 [Apple 인증 기관 페이지](https://www.apple.com/certificateauthority/)의 `AppleWWDRCAG3.cer`(1,109바이트, SHA-256 `DC:F2:18:78:C7:7F:41:98:E4:B4:61:4F:03:D6:96:D8:9C:66:C6:60:08:D4:24:4E:1B:99:16:1A:AC:91:60:1F`, 만료 2030-02-20)를 내려받았습니다. 넣기 전에 OpenSSL로 이 파일이 시스템 루트의 Apple Root CA로 서명됐고, 개발 인증서가 이 파일로 서명됐음을 확인했습니다(개발 인증서의 Apple 전용 확장 항목은 `-ignore_critical`로 넘김, G3를 빼면 실패). 로그인 키체인에 넣은 뒤 `security find-identity -v -p codesigning`이 유효한 Apple Development 인증서 1개를 보입니다. 시스템 키체인의 만료된 옛 중간 인증서는 그대로 두었습니다. 최소 macOS 27 대상 SwiftUI 앱 컴파일(최소 실험 11)은 아직 하지 않았습니다.
+- 같은 날 사용자가 App Store에서 Xcode를 27.2(27B52)로 업데이트했습니다. 개발 도구 경로는 그대로 Command Line Tools입니다(처음에는 `DEVELOPER_DIR`을 지정한 명령 안에서 읽어 Xcode로 바뀌었다고 잘못 적었고, `sudo xcodebuild -license`가 Command Line Tools 경로 때문에 실패해 바로잡았습니다). 그 뒤 사용자가 `DEVELOPER_DIR`을 지정한 `sudo xcodebuild -license`와 `-runFirstLaunch`를 실행해, 라이선스 동의 기록이 27.2로 바뀌고 첫 실행 준비 점검이 종료 코드 0이 됐습니다. `xcodebuild -showsdks`에 macOS 27.2 SDK가 보입니다. 같은 날 사용자가 Xcode에 Apple 계정으로 로그인했습니다(Xcode 설정에 계정 목록 키가 생김). 사용자가 무료 개인 팀(Personal Team)으로 Apple Development 인증서를 만들었고(만료 2027-11-29), 발급자는 Apple 개발자 중간 인증서 G3입니다. 그런데 키체인에는 2023-02-07에 만료된 옛 중간 인증서만 있고 G3가 없어, `security find-identity -v -p codesigning`이 유효한 서명 인증서를 0개로 보입니다(`security verify-cert`는 네트워크로 중간 인증서를 받아 통과). 사용자 승인으로 [Apple 인증 기관 페이지](https://www.apple.com/certificateauthority/)의 `AppleWWDRCAG3.cer`(1,109바이트, SHA-256 `DC:F2:18:78:C7:7F:41:98:E4:B4:61:4F:03:D6:96:D8:9C:66:C6:60:08:D4:24:4E:1B:99:16:1A:AC:91:60:1F`, 만료 2030-02-20)를 내려받았습니다. 넣기 전에 OpenSSL로 이 파일이 시스템 루트의 Apple Root CA로 서명됐고, 개발 인증서가 이 파일로 서명됐음을 확인했습니다(개발 인증서의 Apple 전용 확장 항목은 `-ignore_critical`로 넘김, G3를 빼면 실패). 로그인 키체인에 넣은 뒤 `security find-identity -v -p codesigning`이 유효한 Apple Development 인증서 1개를 보입니다. 시스템 키체인의 만료된 옛 중간 인증서는 그대로 두었습니다. 최소 macOS 27 대상 SwiftUI 앱 컴파일(최소 실험 11)은 아직 하지 않았습니다.
 - Command Line Tools의 SDK(macOS 27.2)에 Photos, PhotosUI, ImageCaptureCore, AVKit, QuickLookThumbnailing, SwiftUI가 있습니다.
 - 코드 서명 인증서는 없습니다(`security find-identity -v -p codesigning` 0개).
 - 사진 앱 보관함(`~/Pictures/Photos Library.photoslibrary`)이 있습니다. 사진 수와 iCloud 사진 사용 여부는 사진 권한 없이 알 수 없어 확인하지 않았습니다.
@@ -65,7 +64,7 @@ Android처럼 장소 이름, 주제 검색, 추억은 뺍니다. Mac에서는 �
 
 ## 최소 macOS
 
-macOS 27로 정했습니다(2026-11-29). 쓰는 Mac 두 대(M2 Air, 회사 M4 Pro)가 모두 macOS 27이고, 모든 분기를 이 Mac에서 확인할 수 있습니다. 더 낮은 버전을 지원하려면 macOS 13이 하한이었습니다(앱이 꺼져 있던 동안의 보관함 변경 읽기가 macOS 13부터).
+macOS 27로 정했습니다(2026-11-29). 이 Mac에서 모든 분기를 확인할 수 있습니다. 더 낮은 버전을 지원하려면 macOS 13이 하한이었습니다(앱이 꺼져 있던 동안의 보관함 변경 읽기가 macOS 13부터).
 
 ## 서명과 권한 보존
 
