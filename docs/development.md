@@ -20,6 +20,7 @@ for-me/
 │   ├── screen-gif/         화면 녹화 GIF 생성기(Tauri 2, Rust, React)
 │   ├── termkeys/           터미널 줄 이동 단축키 도구(Swift, macOS)
 │   ├── screen-note/        개인용 이미지 편집기(Tauri 2, Rust, React, Konva)
+│   ├── agent-workspace/    에이전트가 남긴 읽을거리를 보여 주는 작은 창(Tauri 2, Rust, React, macOS)
 │   └── journal/            사용과 개발 기록 로컬 웹과 CLI(Node, 외부 패키지 없음)
 ├── scripts/                여러 앱을 함께 점검하는 스크립트(Node, 외부 패키지 없음)
 ├── docs/                   모든 앱에 공통인 개발 절차와 QA 절차

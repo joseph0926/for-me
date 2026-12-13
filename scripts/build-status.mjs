@@ -196,6 +196,23 @@ export const products = [
     pnpm: ["."],
   },
   {
+    id: "agent-workspace",
+    name: "Agent Workspace",
+    dir: "apps/agent-workspace",
+    version: { file: "src-tauri/tauri.conf.json", jsonKey: "version" },
+    os: "darwin",
+    installs: [
+      {
+        kind: "app",
+        label: "Mac 설치본",
+        path: "/Applications/Agent Workspace.app",
+        bundleId: "dev.forme.agentworkspace",
+        sameAs: "src-tauri/target/release/bundle/macos/Agent Workspace.app",
+      },
+    ],
+    pnpm: ["."],
+  },
+  {
     id: "today-ref",
     name: "오늘의레퍼런스",
     dir: "../today-ref",

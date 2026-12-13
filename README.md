@@ -23,6 +23,7 @@
 | [screen-gif](apps/screen-gif/README.md) | `apps/screen-gif` | Windows, macOS | 선택한 영역이나 창을 GIF로 저장합니다. |
 | [TermKeys](apps/termkeys/README.md) | `apps/termkeys` | macOS | 기본 터미널에서 줄의 처음과 끝으로 이동하고 링크를 엽니다. |
 | [Screen Note](apps/screen-note/README.md) | `apps/screen-note` | macOS, Windows | 이미지를 보기 모드로 열고 GIF를 재생합니다. Stillfold에서 편집을 선택하면 정지 이미지에 바로 메모하거나 자른 뒤 복사본을 저장할 수 있습니다. |
+| [Agent Workspace](apps/agent-workspace/README.md) | `apps/agent-workspace` | macOS | 에이전트가 작업 끝에 남긴 읽을거리(코드 10~20줄과 이유 한 줄)를 보여 주는 창입니다. |
 | [사용과 개발 기록](apps/journal/README.md) | `apps/journal` | 로컬 웹과 개발 AI | 요청, 사용 경험, 변경, 검증과 버전을 연결합니다. 개인 기록은 로컬 파일에 보관합니다. |
 | [폰 원격 설정 가이드](apps/remote-guide/README.md) | `apps/remote-guide` | 로컬 웹 | 갤럭시 S25에서 컴퓨터의 Claude Code와 Codex에 일을 맡기는 공식 기능을 처음부터 따라 하는 가이드입니다. |
 
