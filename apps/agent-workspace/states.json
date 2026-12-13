@@ -1,0 +1,133 @@
+{
+  "viewports": [
+    { "name": "window", "width": 1180, "height": 760 },
+    { "name": "column", "width": 540, "height": 720 },
+    { "name": "narrow", "width": 380, "height": 560 }
+  ],
+  "states": [
+    {
+      "id": "latest",
+      "label": "가장 새 읽을거리: 종류, 이유, 위치, 코드",
+      "path": "/?fixture=many",
+      "guard": true,
+      "steps": [
+        { "expect": { "role": "heading", "name": "창이 다른 창에 가려지는 순간 읽은 시간이 멈추는지는 확인하지 못했다" } },
+        { "expect": { "text": "가장 자신 없는 곳" } },
+        { "expect": { "text": "apps/agent-workspace/src/useReadingLog.ts:22-33" } },
+        { "expect": { "role": "button", "name": "이 부분 묻기" } },
+        { "expect": { "role": "group", "name": "코드" } },
+        { "expect": { "text": "view = advance(view, performance.now());" } }
+      ]
+    },
+    {
+      "id": "code-marks",
+      "label": "바뀐 줄 표시, 조각 밖 선언 줄과 이름 강조, 건너뛴 줄 표시",
+      "path": "/?fixture=many",
+      "guard": true,
+      "steps": [
+        { "expect": { "selector": ".code li.changed" } },
+        { "expect": { "selector": ".code li.outside mark" } },
+        { "expect": { "text": "const save = () => {" } },
+        { "expect": { "selector": ".code li.gap" } }
+      ]
+    },
+    {
+      "id": "ask",
+      "label": "이 부분 묻기를 누르면 위치를 복사하고 버튼이 결과를 알린다",
+      "path": "/?fixture=many",
+      "guard": true,
+      "steps": [
+        { "click": { "role": "button", "name": "이 부분 묻기" } },
+        { "expect": { "role": "button", "name": "위치 복사됨" } }
+      ]
+    },
+    {
+      "id": "history",
+      "label": "지난 읽을거리 목록: 건수, 파일과 줄, 이유",
+      "path": "/?fixture=many",
+      "guard": true,
+      "steps": [
+        { "expect": { "role": "heading", "name": "전체 3건" } },
+        { "expect": { "role": "button", "name": "reading-notes.mjs:135-142" } },
+        { "expect": { "role": "button", "name": "notes.rs:58-65" } },
+        { "scroll": 600 }
+      ]
+    },
+    {
+      "id": "pick-past",
+      "label": "지난 읽을거리를 고르면 그것을 보여 준다",
+      "path": "/?fixture=many",
+      "guard": true,
+      "steps": [
+        { "click": { "role": "button", "name": "notes.rs:58-65" } },
+        { "expect": { "role": "heading", "name": "파일 크기와 고친 시각이 같으면 내용이 바뀌어도 변화를 놓친다" } },
+        { "expect": { "text": "결과가 틀렸다고 한 곳" } },
+        { "expect": { "text": "마지막 커밋과 비교하지 못해 바뀐 줄 표시가 없습니다." } },
+        { "expect": { "selector": ".code li.changed" }, "absent": true }
+      ]
+    },
+    {
+      "id": "hover-past",
+      "label": "지난 읽을거리 줄에 포인터를 올린 모습",
+      "path": "/?fixture=many",
+      "steps": [
+        { "hover": { "role": "button", "name": "reading-notes.mjs:135-142" } }
+      ]
+    },
+    {
+      "id": "arrive-following",
+      "label": "고르지 않았을 때 새 읽을거리가 오면 창 내용이 새것으로 바뀐다",
+      "path": "/?fixture=arrive",
+      "guard": true,
+      "steps": [
+        { "expect": { "role": "heading", "name": "전체 3건" } },
+        { "wait": 3200 },
+        { "expect": { "role": "heading", "name": "가장 새 읽을거리를 고르면 고른 것을 지우고 다시 새것을 따라간다" } },
+        { "expect": { "role": "heading", "name": "전체 4건" } }
+      ]
+    },
+    {
+      "id": "arrive-picked",
+      "label": "지난 읽을거리를 고른 중에는 새것이 와도 그대로 두고, 맨 위를 고르면 새것으로 돌아간다",
+      "path": "/?fixture=arrive",
+      "guard": true,
+      "steps": [
+        { "click": { "role": "button", "name": "notes.rs:58-65" } },
+        { "wait": 3200 },
+        { "expect": { "role": "heading", "name": "파일 크기와 고친 시각이 같으면 내용이 바뀌어도 변화를 놓친다" } },
+        { "expect": { "role": "heading", "name": "전체 4건" } },
+        { "click": { "role": "button", "name": "App.tsx:14-17" } },
+        { "expect": { "role": "heading", "name": "가장 새 읽을거리를 고르면 고른 것을 지우고 다시 새것을 따라간다" } }
+      ]
+    },
+    {
+      "id": "one",
+      "label": "읽을거리가 한 건이면 목록이 없다",
+      "path": "/?fixture=one",
+      "guard": true,
+      "steps": [
+        { "expect": { "role": "button", "name": "이 부분 묻기" } },
+        { "expect": { "text": "전체", "exact": false }, "absent": true }
+      ]
+    },
+    {
+      "id": "empty",
+      "label": "읽을거리가 없을 때",
+      "path": "/?fixture=empty",
+      "guard": true,
+      "steps": [
+        { "expect": { "text": "아직 읽을거리가 없습니다." } },
+        { "expect": { "role": "button", "name": "이 부분 묻기" }, "absent": true }
+      ]
+    },
+    {
+      "id": "error",
+      "label": "읽을거리를 읽지 못했을 때",
+      "path": "/?fixture=error",
+      "guard": true,
+      "steps": [
+        { "expect": { "text": "읽을거리 파일을 읽지 못했습니다.", "exact": false } }
+      ]
+    }
+  ]
+}

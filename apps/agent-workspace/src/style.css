@@ -1,0 +1,459 @@
+/* 편집기 결: 바탕과 틀은 무채색이고, 색은 코드의 문법 색과 바뀐 줄의 초록, 오류의 빨강에만 쓴다.
+   초록은 바뀐 줄만 뜻하게 문법 색에서 뺐다. 어두운 화면을 기준으로 정하고 밝은 화면 값을 따로 둔다. */
+:root {
+  color-scheme: dark light;
+  --ground: #171717;
+  --code-ground: #1e1e1e;
+  --gap-ground: #262626;
+  --row-hover: #202020;
+  --row-current: #2c2c2c;
+  --divider: #2a2a2a;
+  --text: #e8e8e8;
+  --muted: #a6a6a6;
+  --faint: #949494;
+  --changed: #46b876;
+  --changed-row: rgb(70 184 118 / 0.1);
+  --changed-gutter: rgb(70 184 118 / 0.3);
+  --changed-number: #c8efd8;
+  --button-ground: #e8e8e8;
+  --button-ground-hover: #cccccc;
+  --button-text: #171717;
+  --error: #ff8f85;
+  --syntax-keyword: #c792ea;
+  --syntax-string: #e6a76e;
+  --syntax-number: #e5c07b;
+  --syntax-call: #61afef;
+  --syntax-type: #56c2cc;
+  --ui-font: "IBM Plex Sans KR", -apple-system, "Apple SD Gothic Neo", sans-serif;
+  /* 코드 속 한글은 고정폭 서체에 글자가 없어 같은 가족의 본문 서체로 넘긴다. */
+  --code-font: "IBM Plex Mono", "IBM Plex Sans KR", ui-monospace, Menlo, monospace;
+  --radius: 4px;
+  --side: 16px;
+  --line-number-width: 52px;
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --ground: #f6f6f6;
+    --code-ground: #ffffff;
+    --gap-ground: #f1f1f1;
+    --row-hover: #eeeeee;
+    --row-current: #e2e2e2;
+    --divider: #e2e2e2;
+    --text: #1c1c1c;
+    --muted: #5a5a5a;
+    --faint: #686868;
+    --changed: #1a7f43;
+    --changed-row: rgb(26 127 67 / 0.08);
+    --changed-gutter: rgb(26 127 67 / 0.2);
+    --changed-number: #0f5c30;
+    --button-ground: #1c1c1c;
+    /* 검정에 가까운 버튼은 더 어둡게 해도 달라 보이지 않아, 밝은 화면에서는 한 단계 밝힌다. */
+    --button-ground-hover: #333333;
+    --button-text: #f6f6f6;
+    --error: #b42318;
+    --syntax-keyword: #8431c5;
+    --syntax-string: #a04a0a;
+    --syntax-number: #7a5600;
+    --syntax-call: #0b5fc4;
+    --syntax-type: #0b7285;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font: 14px/1.55 var(--ui-font);
+  -webkit-font-smoothing: antialiased;
+  cursor: default;
+  user-select: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+main {
+  padding-top: var(--side);
+}
+
+.error {
+  margin: 0 var(--side) 12px;
+  color: var(--error);
+}
+
+.empty {
+  margin: 0;
+  padding: 36vh var(--side) 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* 머리글 */
+
+.note-head {
+  padding: 0 var(--side) 14px;
+}
+
+.note-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.kind {
+  font-weight: 600;
+  color: var(--text);
+}
+
+h1 {
+  margin: 6px 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  user-select: text;
+}
+
+.note-place {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.place {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.path {
+  font-family: var(--code-font);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.path-directory {
+  color: var(--faint);
+}
+
+/* 좁은 창에서 파일 이름과 줄 범위가 숫자 가운데에서 끊기지 않게 한 덩어리로 다음 줄에 내린다. 칸보다 긴 이름은 덩어리 안에서 접힌다. */
+.path-file {
+  display: inline-block;
+}
+
+.change-summary {
+  color: var(--muted);
+}
+
+.change-summary[data-changed="true"] {
+  color: var(--changed);
+}
+
+/* 이 부분 묻기 */
+
+.ask {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--button-ground);
+  color: var(--button-text);
+  font: 600 13px/1 var(--ui-font);
+  cursor: pointer;
+  transition:
+    background-color 120ms var(--ease-out),
+    scale 120ms var(--ease-out);
+}
+
+.ask:hover {
+  background: var(--button-ground-hover);
+}
+
+.ask:active {
+  scale: 0.96;
+}
+
+.ask-label {
+  grid-area: 1 / 1;
+  opacity: 0;
+}
+
+.ask-label[data-phase="shown"],
+.ask-label[data-phase="in"] {
+  opacity: 1;
+}
+
+.ask-label[data-phase="in"] {
+  animation: label-in 160ms var(--ease-out) 40ms backwards;
+}
+
+.ask-label[data-phase="out"] {
+  animation: label-out 100ms var(--ease-out);
+}
+
+@keyframes label-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@keyframes label-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+/* 코드 */
+
+.code {
+  padding: 10px 0;
+  background: var(--code-ground);
+  user-select: text;
+}
+
+.code ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 12.5px/1.65 var(--code-font);
+}
+
+.code li {
+  display: grid;
+  grid-template-columns: var(--line-number-width) minmax(0, 1fr);
+}
+
+.line-number {
+  padding-right: 12px;
+  text-align: right;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.code code {
+  padding-right: var(--side);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.token-keyword {
+  color: var(--syntax-keyword);
+}
+
+.token-string {
+  color: var(--syntax-string);
+}
+
+.token-number {
+  color: var(--syntax-number);
+}
+
+.token-call {
+  color: var(--syntax-call);
+}
+
+.token-type {
+  color: var(--syntax-type);
+}
+
+.token-comment {
+  color: var(--muted);
+}
+
+.code li.changed {
+  background: var(--changed-row);
+}
+
+.code li.changed .line-number {
+  background: var(--changed-gutter);
+  color: var(--changed-number);
+}
+
+.code li.outside code {
+  color: var(--faint);
+}
+
+.code li.outside mark {
+  /* 누를 수 없는 이름이라 밑줄 없이, 흐린 선언 줄 안에서 본문색으로만 드러낸다. */
+  background: none;
+  color: var(--text);
+}
+
+.code li.gap {
+  margin: 3px 0;
+  background: var(--gap-ground);
+}
+
+/* 줄 번호가 건너뛰는 자리라 글자를 코드 칸이 아니라 줄 번호 칸의 왼쪽 끝에서 시작한다. */
+.gap-label {
+  grid-column: 1 / -1;
+  padding: 3px var(--side);
+  font: 12px/1.5 var(--ui-font);
+  color: var(--faint);
+  user-select: none;
+}
+
+/* 새 읽을거리가 와서 보던 것이 바뀔 때 */
+
+.note[data-arrived="true"] {
+  animation: note-in 180ms var(--ease-out) backwards;
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+/* 지난 읽을거리 */
+
+.history {
+  padding: 20px 8px 24px;
+}
+
+.history h2 {
+  margin: 0 8px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.history ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-out);
+}
+
+.history button:hover {
+  background: var(--row-hover);
+}
+
+.history button[aria-current="true"] {
+  background: var(--row-current);
+}
+
+.history button:focus-visible {
+  outline-offset: -2px;
+}
+
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.history-file {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--code-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history time {
+  flex: none;
+}
+
+/* 넓은 창이 기준이다. 목록을 왼쪽 칸에 세우고 본문과 코드를 넓게 쓴다. 창을 좁히면 위의 한 칸 배치로 돌아간다. */
+@media (min-width: 860px) {
+  :root {
+    --side: 24px;
+    --line-number-width: 64px;
+  }
+
+  main {
+    padding-top: 22px;
+  }
+
+  h1 {
+    max-width: 80ch;
+    margin-bottom: 14px;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+
+  .code ol {
+    font-size: 13px;
+  }
+
+  .app[data-has-history="true"] {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .app[data-has-history="true"] main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .app[data-has-history="true"] .history {
+    position: sticky;
+    top: 0;
+    grid-column: 1;
+    grid-row: 1;
+    height: 100vh;
+    padding: 22px 12px 24px;
+    border-right: 1px solid var(--divider);
+    overflow-y: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note[data-arrived="true"],
+  .ask-label {
+    animation: none !important;
+  }
+
+  /* 색이 바뀌는 hover는 목록 줄과 같이 남기고, 크기가 바뀌는 누름만 뺀다. */
+  .ask:active {
+    scale: none;
+  }
+}
