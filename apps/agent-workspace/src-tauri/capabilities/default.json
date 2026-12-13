@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "읽을거리 창이 새 읽을거리와 창 표시 상태를 이벤트로 받는 데 쓰는 기본 권한",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

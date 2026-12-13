@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Dock 아이콘 없이 메뉴 막대에만 있는 앱. 이 값이 없으면 실행 중에 Spotlight나 Finder에서
+       앱을 다시 열 때 macOS가 Dock 아이콘과 앱 메뉴를 되살린다(2026-12-13 확인). -->
+  <key>LSUIElement</key>
+  <true/>
+</dict>
+</plist>
