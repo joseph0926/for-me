@@ -345,6 +345,7 @@ const todayRefCaptures = new URL("../../today-ref/scripts/captures.ts", import.m
 test("옆 저장소의 갤러리 캡처와 완성작 사진 변경 및 빈 템플릿 빌드를 구분한다", { skip: !existsSync(todayRefCaptures) }, (t) => {
   // root 옆에 today-ref 저장소를 두도록 한 단계 안쪽을 for-me로 쓴다.
   file("today-ref/gallery/dist/index.html", "gallery", 10);
+  file("today-ref/works/demo/package.json", "{}", 5);
   file("today-ref/works/demo/dist/index.html", "demo", 10);
   file("today-ref/works/demo/public/photo.jpg", "photo", 20);
   file("captures/topic/image.png", "capture", 20);
@@ -362,6 +363,16 @@ test("옆 저장소의 갤러리 캡처와 완성작 사진 변경 및 빈 템�
   assert.equal(template.state, "missing");
   assert.equal(work.state, "old");
   assert.match(work.detail, /public\/photo\.jpg/);
+});
+
+test("보관 뒤 남은 설치 폴더와 빌드 결과를 빼고 현재 완성작의 누락만 보고한다", { skip: !existsSync(todayRefCaptures) }, () => {
+  mkdirSync(join(root, "for-me"));
+  mkdirSync(join(root, "today-ref/works/past/node_modules"), { recursive: true });
+  file("today-ref/works/built/dist/index.html", "old", 10);
+  file("today-ref/works/current/package.json", "{}", 20);
+  const { checks } = checkProduct(join(root, "for-me"), todayRef, noDevices);
+  const works = checks.filter((check) => check.label.startsWith("완성작 "));
+  assert.deepEqual(works.map(({ label, state }) => [label, state]), [["완성작 current", "missing"]]);
 });
 
 test("옆 저장소가 없는 머신에서는 점검하지 않고 이유를 남긴다", () => {
