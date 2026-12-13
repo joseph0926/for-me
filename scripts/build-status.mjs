@@ -274,6 +274,8 @@ function todayRefBuilds(productDir) {
   const works = existsSync(worksDir) ? readdirSync(worksDir, { withFileTypes: true }).filter((e) => e.isDirectory()) : [];
   for (const work of works) {
     const base = `works/${work.name}`;
+    // 보관한 작품의 예전 폴더에는 node_modules나 dist만 남을 수 있다.
+    if (!lstatSync(join(productDir, base, "package.json"), { throwIfNoEntry: false })?.isFile()) continue;
     builds.push({ label: `완성작 ${work.name}`, kind: "dist", path: `${base}/dist`, sources: [...packageSources, "public"].map((s) => `${base}/${s}`) });
   }
   return builds;
