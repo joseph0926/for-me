@@ -1,3 +1,4 @@
+mod definition;
 mod notes;
 
 use std::{
@@ -22,6 +23,18 @@ struct Unseen(AtomicBool);
 #[tauri::command]
 fn load_notes() -> Result<Vec<Value>, String> {
     notes::load(&notes::data_dir()?)
+}
+
+#[tauri::command]
+async fn load_definition(
+    note_id: String,
+    trail: Vec<definition::Selection>,
+) -> Option<definition::Definition> {
+    let dir = notes::data_dir().ok()?;
+    tauri::async_runtime::spawn_blocking(move || definition::load(&dir, &note_id, &trail))
+        .await
+        .ok()
+        .flatten()
 }
 
 #[tauri::command]
@@ -80,7 +93,11 @@ fn watch_notes(app: AppHandle) {
 fn main() {
     tauri::Builder::default()
         .manage(Unseen(AtomicBool::new(false)))
-        .invoke_handler(tauri::generate_handler![load_notes, record_view])
+        .invoke_handler(tauri::generate_handler![
+            load_notes,
+            load_definition,
+            record_view
+        ])
         .setup(|app| {
             // 옆에 띄워 두는 창과 메뉴 막대 아이콘만 쓰므로 Dock 아이콘을 두지 않는다. Info.plist의
             // LSUIElement만으로는 시작할 때 창 라이브러리가 일반 앱으로 되돌리므로 여기서도 정한다.
