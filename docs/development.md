@@ -260,4 +260,5 @@ Node와 pnpm을 실행하는 도구는 머신마다 다릅니다. 그 머신이 
 ## 할 일
 
 - [ ] **다른 Mac에서 Git 훅 켜기.** 이 저장소를 쓰는 다른 Mac의 저장소 루트에서 `git config core.hooksPath .githooks`를 실행하고, `git config --get core.hooksPath`가 `.githooks`인지 확인합니다. 커밋 전 검사([문서의 현재 버전](#문서의-현재-버전))와 push 전 검사([버전 올리기](#버전-올리기))가 함께 켜집니다. 개인 Mac은 2026-12-14에 켜고 `git hook run`으로 두 훅이 실행되는 것을 확인했습니다.
-- [ ] **Windows에서 Git 훅 켜기.** Windows의 저장소 루트에서 같은 명령을 실행하고 설정값을 확인합니다. Git은 훅을 Git Bash로 실행하므로, 그 환경에서 `node`를 찾는지 `git hook run pre-commit`으로 확인합니다. 찾지 못하면 훅이 커밋을 멈추고 그 이유를 알립니다.
+- [x] **Windows에서 Git 훅 켜기.** Windows의 저장소 루트에서 같은 명령을 실행하고 설정값을 확인합니다. Git은 훅을 Git Bash로 실행하므로, 그 환경에서 `node`를 찾는지 `git hook run pre-commit`으로 확인합니다. 찾지 못하면 훅이 커밋을 멈추고 그 이유를 알립니다.
+  - 2026-12-14 완료(Windows 11 Home 26300). 저장소 설정의 `core.hooksPath`가 `.githooks`이고, Git Bash에서 `git hook run pre-commit`이 `node`를 찾아 종료 코드 0으로 끝났습니다. Git Bash 밖의 Git 클라이언트로 커밋할 때는 확인하지 않았습니다.
