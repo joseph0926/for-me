@@ -12,7 +12,7 @@ Stillfold는 Android와 Mac에서 사진과 동영상을 보는 개인 갤러리
 
 ## 현재 상태
 
-현재 소스 버전은 Android 0.7.1, Mac 0.6.1, Windows 0.3.0입니다. Android는 가상 기기에서 확인했고 휴대폰에서는 아직 확인하지 않았습니다.
+현재 버전은 Android 0.7.1, Mac 0.6.1, Windows 0.3.0입니다. Android는 가상 기기에서 확인했고 휴대폰에서는 아직 확인하지 않았습니다.
 
 사진이나 동영상을 크게 보고 있을 때 Mac은 `⌘+Enter`, Windows는 `Ctrl+Enter`로 전체 화면을 켜고 끕니다. 두 앱 모두 `F11`도 쓸 수 있습니다. 사진은 아래쪽 확대 버튼 오른쪽, 동영상은 재생 막대 오른쪽의 화살표 버튼을 눌러도 됩니다. 전체 화면에서 좌우 방향키로 항목을 넘길 수 있습니다. `Esc`를 한 번 누르면 크게 보기로, 다시 누르면 목록으로 돌아갑니다. [Mac 검증](docs/mac-verification.md#2026-12-14-사진과-동영상-전체-화면)과 [Windows 확인 범위](docs/verification.md#2026-12-14-windows-전체-화면-조작)를 참고하세요.
 
@@ -104,6 +104,7 @@ cd desktop && bash scripts/build-mac.sh
 ```
 
 - 빌드 스크립트는 키체인의 Apple Development 인증서로 서명합니다. 임시 서명은 업데이트마다 폴더 접근 권한을 다시 묻습니다. 결과물은 Spotlight 검색 밖인 `desktop/src-tauri/target.noindex`에 둡니다.
+- 이 Mac의 `/Applications/Stillfold.app`은 저장소 루트에서 `node scripts/build-sync.mjs gallery-mac --apply`로 맞춥니다. 위 의존성 설치, Rust 테스트와 빌드를 실행하고 기존 앱을 백업한 뒤 바꿉니다([빌드와 설치본 맞추기](../../docs/development.md#빌드와-설치본-맞추기)).
 - 앱이 저장하는 보관함 정보는 고른 폴더의 북마크와 숨김 여부, 항목마다의 즐겨찾기, 태그, 별점, 메모, 색과 앱 안 휴지통 목록이며 `~/Library/Application Support/dev.forme.gallery/library.json` 한 파일에 둡니다. 원본 파일에는 이름 바꾸기, 옮기기, 휴지통으로 보내기를 고를 때만 손대고, 같은 이름이 있으면 덮어쓰지 않습니다.
 - Mac 0.5.1은 사진 크기와 촬영 정보를 보관함과 같은 폴더의 `image-info-v1.json`에 저장합니다. 앱의 웹 화면 저장소에는 사진과 동영상의 작은 사본을 합쳐 최대 1,024장, 사진의 대표 색과 동영상 크기 및 길이를 저장합니다. 폴더를 다시 읽을 때 파일이 바뀌거나 목록에서 사라지면 이전 정보를 쓰지 않습니다. 이 정보는 원본에서 다시 만들 수 있습니다. [성능 비교](docs/mac-verification.md#2026-12-14-사진과-동영상-탭의-성능)
 - 파일을 끌어 놓으면 원래 폴더를 등록합니다. 원본을 복사하는 가져오기와 Android의 연, 월, 일 단위 전환은 아직 넣지 않았습니다.
