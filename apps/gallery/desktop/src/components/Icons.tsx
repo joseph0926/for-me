@@ -141,6 +141,11 @@ export const LoopIcon = (p: IconProps) => (
     <path d="M4.5 17H16a4 4 0 0 0 4-4v-.5" />
   </Icon>
 );
+export const ContractIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M13.5 5.5v5h5M10.5 18.5v-5h-5M19.5 4.5l-6 6M4.5 19.5l6-6" />
+  </Icon>
+);
 export const ExpandIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M14.5 4.5h5v5M9.5 19.5h-5v-5M19.5 4.5l-6 6M4.5 19.5l6-6" />
