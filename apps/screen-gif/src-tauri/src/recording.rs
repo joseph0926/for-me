@@ -1,12 +1,7 @@
-//! 고른 영역이나 창을 녹화해 GIF 파일로 저장한다.
-//!
-//! 캡처 스레드는 프레임을 복사해 큐에 넣기만 하고, 변환 스레드가 꺼내 GIF로 변환한다. GIF는 같은 폴더의
-//! `.part` 파일에 바로 써 나가고, 정지하면 겹치지 않는 이름으로 바꾼다. 취소하면 `.part` 파일을 지운다.
-//! 화면 캡처는 운영체제마다 다르다. Windows는 Windows.Graphics.Capture(`win32`), macOS는
-//! ScreenCaptureKit(`macos`)을 쓴다.
-
+//! 캡처 스레드가 복사한 화면을 별도 스레드에서 GIF 또는 MP4로 저장한다.
 #[cfg(target_os = "macos")]
 mod macos;
+mod movie;
 #[cfg(windows)]
 mod win32;
 
@@ -35,12 +30,93 @@ use crate::{
     targets::{ScreenRect, WindowId},
 };
 
-/// 시제품의 녹화 간격. 초당 10프레임이며, 품질 모드별 값은 실제 녹화를 재 본 뒤 정한다.
-const FRAME_INTERVAL: Duration = Duration::from_millis(100);
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum Format {
+    Gif,
+    Mp4,
+}
 
-/// 변환이 밀릴 때 기다리게 할 프레임 수. 초당 10프레임 기준 0.8초 분량이고,
-/// 2077x1008 영역이면 약 67MB를 쓴다.
+impl Format {
+    fn fps(self) -> u32 {
+        match self {
+            Self::Gif => 10,
+            Self::Mp4 => 30,
+        }
+    }
+
+    fn extension(self) -> &'static str {
+        match self {
+            Self::Gif => "gif",
+            Self::Mp4 => "mp4",
+        }
+    }
+}
+
+enum Output {
+    Gif(File),
+    Mp4(PathBuf),
+}
+
+// MP4는 운영체제가 파일을 직접 만들므로 전용 임시 폴더만 먼저 만든다.
+struct Temporary {
+    format: Format,
+    path: PathBuf,
+}
+
+impl Temporary {
+    fn create(dir: &Path, format: Format) -> Result<(Self, Output), String> {
+        let stem = format!(".screen-gif-{}-{}", std::process::id(), unix_millis());
+        let (path, output) = match format {
+            Format::Gif => {
+                let path = dir.join(format!("{stem}.gif.part"));
+                let file = OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(&path)
+                    .map_err(|e| format!("임시 파일을 만들 수 없습니다: {e}"))?;
+                (path, Output::Gif(file))
+            }
+            Format::Mp4 => {
+                let folder = dir.join(format!("{stem}.part"));
+                fs::create_dir(&folder)
+                    .map_err(|e| format!("임시 폴더를 만들 수 없습니다: {e}"))?;
+                let path = folder.join("recording.mp4");
+                (path.clone(), Output::Mp4(path))
+            }
+        };
+        Ok((Self { format, path }, output))
+    }
+
+    fn clean(&self) {
+        if let Err(error) = fs::remove_file(&self.path)
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            eprintln!("임시 파일을 지울 수 없습니다: {error}");
+        }
+        if self.format == Format::Mp4
+            && let Some(dir) = self.path.parent()
+            && let Err(error) = fs::remove_dir(dir)
+        {
+            eprintln!("임시 폴더를 지울 수 없습니다: {error}");
+        }
+    }
+
+    fn publish(self, dir: &Path, stamp: &str) -> Result<PathBuf, String> {
+        match move_to_free_name(&self.path, dir, stamp, self.format.extension()) {
+            Err(error) if self.format == Format::Mp4 => {
+                Err(format!("{error}. 완성된 MP4 위치: {}", self.path.display()))
+            }
+            result => {
+                self.clean();
+                result
+            }
+        }
+    }
+}
+
 const QUEUE_CAPACITY: usize = 8;
+const MOVIE_QUEUE_BYTES: usize = 96 * 1024 * 1024;
 
 type GifFile = GifEncoder<BufWriter<File>>;
 
@@ -59,9 +135,9 @@ pub enum Target {
 pub struct Recording {
     capture: Capture,
     queue: Arc<FrameQueue<CapturedFrame>>,
-    converter: JoinHandle<Result<Option<GifFile>, String>>,
+    converter: JoinHandle<Result<(), String>>,
     started: Instant,
-    part_path: PathBuf,
+    temporary: Temporary,
     save_dir: PathBuf,
 }
 
@@ -104,33 +180,35 @@ impl Recording {
     /// 녹화를 시작한다. 캡처나 변환이 도중에 멈추면 `interruption`으로 이유를 알린다.
     pub fn start(
         target: Target,
+        format: Format,
         save_dir: &Path,
         interruption: Interruption,
     ) -> Result<Self, String> {
         fs::create_dir_all(save_dir).map_err(|e| format!("저장 폴더를 만들 수 없습니다: {e}"))?;
-        let part_path = save_dir.join(format!(".screen-gif-{}.gif.part", unix_millis()));
-        let part_file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&part_path)
-            .map_err(|e| format!("임시 파일을 만들 수 없습니다: {e}"))?;
-
-        let queue = Arc::new(FrameQueue::new(QUEUE_CAPACITY));
-        let converter = spawn_converter(Arc::clone(&queue), part_file, interruption.clone());
+        let (temporary, output) = Temporary::create(save_dir, format)?;
+        let queue = Arc::new(match format {
+            Format::Gif => FrameQueue::new(QUEUE_CAPACITY),
+            Format::Mp4 => FrameQueue::with_budget(
+                QUEUE_CAPACITY,
+                MOVIE_QUEUE_BYTES,
+                |frame: &CapturedFrame| frame.pixels.capacity(),
+            ),
+        });
+        let converter = spawn_converter(Arc::clone(&queue), output, interruption.clone());
         let started = Instant::now();
-        match Capture::start(target, started, Arc::clone(&queue), interruption) {
+        match Capture::start(target, format, started, Arc::clone(&queue), interruption) {
             Ok(capture) => Ok(Self {
                 capture,
                 queue,
                 converter,
                 started,
-                part_path,
+                temporary,
                 save_dir: save_dir.to_path_buf(),
             }),
             Err(error) => {
                 queue.abort();
                 let _ = converter.join();
-                let _ = fs::remove_file(&part_path);
+                temporary.clean();
                 Err(format!("녹화를 시작할 수 없습니다: {error}"))
             }
         }
@@ -141,63 +219,58 @@ impl Recording {
         self.started.elapsed()
     }
 
-    /// 녹화를 멈추고 GIF를 저장한 경로를 돌려준다.
+    pub fn format(&self) -> Format {
+        self.temporary.format
+    }
+
     pub fn stop(self) -> Result<PathBuf, String> {
-        let ended_at = self.started.elapsed();
-        // 캡처 오류는 그 뒤의 화면을 받지 못했다는 뜻일 뿐이고, 그때까지 변환한 GIF는 온전하므로 저장한다.
-        // 도중에 멈춘 사실은 `Interruption`이 알린다.
+        // 정지 요청 뒤에 도착하는 화면이 영상의 끝을 늘리지 않도록 먼저 닫는다.
+        self.queue.close(self.started.elapsed());
         if let Err(error) = self.capture.stop() {
             eprintln!("화면 캡처를 멈추는 중 오류가 났습니다: {error}");
         }
-        // 캡처가 멈춘 뒤 큐를 닫아, 변환 스레드가 남은 프레임까지 변환하고 끝나게 한다.
-        self.queue.close();
         let converted = self
             .converter
             .join()
-            .unwrap_or_else(|_| Err("GIF 변환 스레드가 비정상 종료했습니다".to_string()));
+            .unwrap_or_else(|_| Err("변환 스레드가 비정상 종료했습니다".into()));
         let dropped = self.queue.dropped();
         if dropped > 0 {
             eprintln!("변환이 밀려 버린 프레임: {dropped}");
         }
-        let result = match converted {
-            Err(error) => Err(error),
-            Ok(None) => Err("녹화된 화면이 없습니다".to_string()),
-            Ok(Some(encoder)) => finish(encoder, ended_at, &self.part_path, &self.save_dir),
-        };
-        if result.is_err() {
-            let _ = fs::remove_file(&self.part_path);
+        if let Err(error) = converted {
+            self.temporary.clean();
+            return Err(error);
         }
-        result
+        self.temporary.publish(&self.save_dir, &local_timestamp())
     }
 
     pub fn cancel(self) {
-        let _ = self.capture.stop();
         self.queue.abort();
-        // 변환 스레드가 끝나며 파일 핸들을 닫아야 지울 수 있다.
+        let _ = self.capture.stop();
         let _ = self.converter.join();
-        let _ = fs::remove_file(&self.part_path);
+        self.temporary.clean();
     }
 }
 
-/// 변환 스레드를 띄운다. 변환에 실패하면 큐를 중단하고 녹화가 멈췄다고 알린다.
 fn spawn_converter(
     queue: Arc<FrameQueue<CapturedFrame>>,
-    file: File,
+    output: Output,
     interruption: Interruption,
-) -> JoinHandle<Result<Option<GifFile>, String>> {
+) -> JoinHandle<Result<(), String>> {
     std::thread::spawn(move || {
-        let converted = convert(&queue, file);
-        if converted.is_err() {
-            // 변환을 이어 갈 수 없으므로 캡처한 프레임을 더 쌓지 않는다.
+        let converted = match output {
+            Output::Gif(file) => convert_gif(&queue, file),
+            Output::Mp4(path) => movie::convert(&queue, &path),
+        };
+        if converted.is_err() && queue.is_open() {
             queue.abort();
-            interruption.report("GIF 변환에 실패해 녹화를 멈췄습니다".to_string());
+            interruption.report("변환에 실패해 녹화를 멈췄습니다".to_string());
         }
         converted
     })
 }
 
-/// 큐가 닫힐 때까지 프레임을 꺼내 GIF로 쓴다. 취소되면 `None`.
-fn convert(queue: &FrameQueue<CapturedFrame>, file: File) -> Result<Option<GifFile>, String> {
+fn convert_gif(queue: &FrameQueue<CapturedFrame>, file: File) -> Result<(), String> {
     let mut file = Some(file);
     let mut encoder: Option<GifFile> = None;
     while let Some(frame) = queue.pop() {
@@ -219,21 +292,14 @@ fn convert(queue: &FrameQueue<CapturedFrame>, file: File) -> Result<Option<GifFi
             .add_frame(frame.pixels, frame.presented_at)
             .map_err(|e| e.to_string())?;
     }
-    Ok(encoder)
-}
-
-fn finish(
-    encoder: GifFile,
-    ended_at: Duration,
-    part_path: &Path,
-    save_dir: &Path,
-) -> Result<PathBuf, String> {
+    let Some(ended_at) = queue.ended_at() else {
+        return Ok(());
+    };
+    let encoder = encoder.ok_or("녹화된 화면이 없습니다")?;
     let mut writer = encoder.finish(ended_at).map_err(|e| e.to_string())?;
     writer
         .flush()
-        .map_err(|e| format!("GIF를 쓸 수 없습니다: {e}"))?;
-    drop(writer);
-    move_to_free_name(part_path, save_dir, &local_timestamp())
+        .map_err(|e| format!("GIF를 쓸 수 없습니다: {e}"))
 }
 
 /// 완성한 `.part`를 날짜와 시각 이름으로 옮긴다. 같은 이름의 파일은 덮어쓰지 않고 뒤에 번호를 붙인다.
@@ -241,25 +307,23 @@ fn finish(
 /// 빈 파일로 이름을 먼저 차지한 뒤 그 위로 덮어 옮기면, 직후에 연 Windows 탐색기가 새 파일을 고르지
 /// 못한다(QA-017). 하드 링크는 이름이 이미 있으면 실패하므로, 덮어쓰지 않으면서 완성된 파일이 한 번에
 /// 새 이름으로 나타난다.
-fn move_to_free_name(part_path: &Path, save_dir: &Path, stamp: &str) -> Result<PathBuf, String> {
+fn move_to_free_name(
+    part_path: &Path,
+    save_dir: &Path,
+    stamp: &str,
+    extension: &str,
+) -> Result<PathBuf, String> {
     for attempt in 1..1000 {
         let name = if attempt == 1 {
-            format!("screen-gif-{stamp}.gif")
+            format!("screen-gif-{stamp}.{extension}")
         } else {
-            format!("screen-gif-{stamp}-{attempt}.gif")
+            format!("screen-gif-{stamp}-{attempt}.{extension}")
         };
         let path = save_dir.join(name);
         match fs::hard_link(part_path, &path) {
-            Ok(()) => {
-                // 저장은 끝났으므로 `.part`를 지우지 못해도 실패로 돌리지 않는다. 같은 내용을 가리키는
-                // 링크라 디스크를 더 쓰지 않는다.
-                if let Err(error) = fs::remove_file(part_path) {
-                    eprintln!("임시 파일을 지울 수 없습니다: {error}");
-                }
-                return Ok(path);
-            }
+            Ok(()) => return Ok(path),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(error) => return Err(format!("GIF 파일을 저장할 수 없습니다: {error}")),
+            Err(error) => return Err(format!("파일을 저장할 수 없습니다: {error}")),
         }
     }
     Err("저장할 파일 이름을 정할 수 없습니다".to_string())
@@ -297,7 +361,9 @@ mod tests {
         time::Duration,
     };
 
-    use super::{CapturedFrame, Interruption, fit_into, move_to_free_name, spawn_converter};
+    use super::{
+        CapturedFrame, Format, Interruption, Output, Temporary, fit_into, spawn_converter,
+    };
     use crate::frame_queue::FrameQueue;
 
     fn image(width: usize, height: usize, value: u8) -> Vec<u8> {
@@ -323,7 +389,7 @@ mod tests {
         let file = File::create(&part_path).unwrap();
         let queue = Arc::new(FrameQueue::new(4));
         let (interruption, reasons) = recorded_reasons();
-        let converter = spawn_converter(Arc::clone(&queue), file, interruption);
+        let converter = spawn_converter(Arc::clone(&queue), Output::Gif(file), interruption);
 
         // 1x1 프레임이라면서 픽셀은 3바이트뿐이라 인코더가 거절한다.
         queue.push(CapturedFrame {
@@ -361,7 +427,11 @@ mod tests {
         let part = dir.join(".screen-gif-1.gif.part");
         fs::write(&part, b"recorded").unwrap();
 
-        let saved = move_to_free_name(&part, &dir, "20261120-120000");
+        let saved = Temporary {
+            format: Format::Gif,
+            path: part.clone(),
+        }
+        .publish(&dir, "20261120-120000");
         let existing_after = fs::read(&existing).unwrap();
         let part_left = part.exists();
         let saved_content = saved.as_ref().ok().map(|path| fs::read(path).unwrap());
@@ -394,5 +464,101 @@ mod tests {
         let mut out = Vec::new();
         fit_into(&image(1, 1, 9), (1, 1), (2, 1), &mut out);
         assert_eq!(out, vec![9, 9, 9, 9, 0, 0, 0, 255]);
+    }
+    #[test]
+    fn mp4_publish_failure_preserves_the_completed_movie() {
+        let dir = std::env::temp_dir().join(format!(
+            "mp4-publish-{}-{}",
+            std::process::id(),
+            super::unix_millis()
+        ));
+        fs::create_dir(&dir).unwrap();
+        let (temp, _) = Temporary::create(&dir, Format::Mp4).unwrap();
+        assert!(!temp.path.exists());
+        fs::write(&temp.path, b"finished").unwrap();
+        let recovery = temp.path.clone();
+        let error = temp.publish(&dir.join("missing"), "stamp").unwrap_err();
+        assert!(error.contains(&recovery.display().to_string()));
+        assert_eq!(fs::read(&recovery).unwrap(), b"finished");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn cancelling_before_first_screen_leaves_no_movie_or_error() {
+        let dir = std::env::temp_dir().join(format!(
+            "mp4-cancel-{}-{}",
+            std::process::id(),
+            super::unix_millis()
+        ));
+        fs::create_dir(&dir).unwrap();
+        let (temp, output) = Temporary::create(&dir, Format::Mp4).unwrap();
+        let queue = Arc::new(FrameQueue::new(2));
+        let (interruption, reasons) = recorded_reasons();
+        let converter = spawn_converter(queue.clone(), output, interruption);
+        queue.abort();
+        converter.join().unwrap().unwrap();
+        temp.clean();
+        assert!(reasons.lock().unwrap().is_empty());
+        fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    #[ignore = "운영체제의 영상 변환 기능과 ffprobe가 필요함"]
+    fn mp4_preserves_size_timing_and_silence() {
+        use std::process::Command;
+        let dir = std::env::temp_dir().join(format!(
+            "mp4 시간 검사-{}-{}",
+            std::process::id(),
+            super::unix_millis()
+        ));
+        fs::create_dir(&dir).unwrap();
+        let (temp, output) = Temporary::create(&dir, Format::Mp4).unwrap();
+        let queue = Arc::new(FrameQueue::new(2));
+        let (interruption, _) = recorded_reasons();
+        let converter = spawn_converter(queue.clone(), output, interruption);
+        for (time, color) in [(140, [255u8, 0, 0, 255]), (1000, [0, 0, 255, 255])] {
+            queue.push(CapturedFrame {
+                pixels: color.repeat(639 * 359),
+                width: 639,
+                height: 359,
+                presented_at: Duration::from_millis(time),
+            });
+        }
+        queue.close(Duration::from_secs(5));
+        converter.join().unwrap().unwrap();
+        let existing = dir.join("screen-gif-stamp.mp4");
+        fs::write(&existing, b"existing").unwrap();
+        let saved = temp.publish(&dir, "stamp").unwrap();
+        assert_eq!(saved, dir.join("screen-gif-stamp-2.mp4"));
+        assert_eq!(fs::read(existing).unwrap(), b"existing");
+        let probe = Command::new("ffprobe")
+            .args([
+                "-v",
+                "error",
+                "-show_entries",
+                "stream=codec_name,width,height,duration:frame=best_effort_timestamp_time",
+                "-of",
+                "json",
+            ])
+            .arg(saved)
+            .output()
+            .unwrap();
+        assert!(probe.status.success());
+        let report: serde_json::Value = serde_json::from_slice(&probe.stdout).unwrap();
+        let streams = report["streams"].as_array().unwrap();
+        assert_eq!(streams.len(), 1);
+        assert_eq!(streams[0]["codec_name"], "h264");
+        assert_eq!(streams[0]["width"], 640);
+        assert_eq!(streams[0]["height"], 360);
+        assert_eq!(streams[0]["duration"], "5.000000");
+        assert_eq!(
+            report["frames"][0]["best_effort_timestamp_time"],
+            "0.000000"
+        );
+        assert_eq!(
+            report["frames"][1]["best_effort_timestamp_time"],
+            "1.000000"
+        );
+        fs::remove_dir_all(dir).unwrap();
     }
 }

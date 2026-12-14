@@ -14,7 +14,7 @@ use windows_capture::{
     window::Window,
 };
 
-use super::{CapturedFrame, FRAME_INTERVAL, Interruption, Target, fit_into};
+use super::{CapturedFrame, Format, Interruption, Target, fit_into};
 use crate::{
     frame_queue::FrameQueue,
     targets::{self, ScreenRect},
@@ -29,6 +29,7 @@ pub struct Capture {
 impl Capture {
     pub fn start(
         target: Target,
+        format: Format,
         started: Instant,
         queue: Arc<FrameQueue<CapturedFrame>>,
         interruption: Interruption,
@@ -47,6 +48,7 @@ impl Capture {
                     ..area
                 };
                 let flags = RecorderFlags {
+                    format,
                     started,
                     crop: Some(crop),
                     queue,
@@ -59,6 +61,7 @@ impl Capture {
             }
             Target::Window { id } => {
                 let flags = RecorderFlags {
+                    format,
                     started,
                     crop: None,
                     queue,
@@ -94,7 +97,9 @@ where
         DrawBorderSettings::Default
     };
     let interval = if GraphicsCaptureApi::is_minimum_update_interval_supported().unwrap_or(false) {
-        MinimumUpdateIntervalSettings::Custom(FRAME_INTERVAL)
+        MinimumUpdateIntervalSettings::Custom(std::time::Duration::from_secs_f64(
+            1.0 / f64::from(flags.format.fps()),
+        ))
     } else {
         MinimumUpdateIntervalSettings::Default
     };
@@ -120,6 +125,7 @@ pub fn local_timestamp() -> String {
 }
 
 struct RecorderFlags {
+    format: Format,
     started: Instant,
     /// 모니터 프레임에서 잘라 낼 영역. 창 녹화면 `None`.
     crop: Option<ScreenRect>,

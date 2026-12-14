@@ -1,4 +1,4 @@
-//! 캡처 스레드와 GIF 변환 스레드 사이에서 프레임을 넘기는 큐.
+//! 캡처 스레드와 변환 스레드 사이에서 프레임을 넘기는 큐.
 //!
 //! 캡처 쪽은 기다리지 않아야 한다. windows-capture는 프레임 버퍼가 하나라서 콜백이 늦으면
 //! 그동안 바뀐 화면을 받지 못한다(QA-002). 그래서 큐가 가득 차면 넣는 쪽을 막지 않고 가장 오래된
@@ -7,40 +7,51 @@
 use std::{
     collections::VecDeque,
     sync::{Condvar, Mutex},
+    time::Duration,
 };
 
 pub struct FrameQueue<T> {
     state: Mutex<State<T>>,
     ready: Condvar,
     capacity: usize,
+    weight: fn(&T) -> usize,
+    budget: usize,
 }
 
 struct State<T> {
     items: VecDeque<T>,
     phase: Phase,
     dropped: usize,
+    used: usize,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Phase {
     Open,
     /// 더 받지 않고, 남은 항목은 꺼내 준다.
-    Closed,
+    Closed(Duration),
     /// 더 받지 않고, 남은 항목도 버린다.
     Aborted,
 }
 
 impl<T> FrameQueue<T> {
     pub fn new(capacity: usize) -> Self {
+        Self::with_budget(capacity, usize::MAX, |_| 0)
+    }
+
+    pub fn with_budget(capacity: usize, budget: usize, weight: fn(&T) -> usize) -> Self {
         assert!(capacity > 0, "큐 크기는 1 이상이어야 합니다");
         Self {
             state: Mutex::new(State {
                 items: VecDeque::with_capacity(capacity),
                 phase: Phase::Open,
                 dropped: 0,
+                used: 0,
             }),
             ready: Condvar::new(),
             capacity,
+            weight,
+            budget,
         }
     }
 
@@ -50,10 +61,16 @@ impl<T> FrameQueue<T> {
         if state.phase != Phase::Open {
             return;
         }
-        if state.items.len() == self.capacity {
-            state.items.pop_front();
+        let size = (self.weight)(&item);
+        // 큰 화면도 최소 한 장은 전달한다.
+        while state.items.len() == self.capacity || size > self.budget.saturating_sub(state.used) {
+            let Some(old) = state.items.pop_front() else {
+                break;
+            };
+            state.used -= (self.weight)(&old);
             state.dropped += 1;
         }
+        state.used += size;
         state.items.push_back(item);
         self.ready.notify_one();
     }
@@ -64,10 +81,13 @@ impl<T> FrameQueue<T> {
         loop {
             match state.phase {
                 Phase::Aborted => return None,
-                Phase::Closed => return state.items.pop_front(),
-                Phase::Open => {
+                Phase::Open | Phase::Closed(_) => {
                     if let Some(item) = state.items.pop_front() {
+                        state.used -= (self.weight)(&item);
                         return Some(item);
+                    }
+                    if matches!(state.phase, Phase::Closed(_)) {
+                        return None;
                     }
                     state = self.ready.wait(state).unwrap();
                 }
@@ -76,11 +96,21 @@ impl<T> FrameQueue<T> {
     }
 
     /// 더 받지 않는다. 남은 항목은 `pop`으로 마저 꺼낼 수 있다.
-    pub fn close(&self) {
-        self.set_phase(Phase::Closed);
+    pub fn close(&self, ended_at: Duration) {
+        self.set_phase(Phase::Closed(ended_at));
     }
 
-    /// 더 받지 않고 남은 항목도 버린다.
+    pub fn ended_at(&self) -> Option<Duration> {
+        match self.state.lock().unwrap().phase {
+            Phase::Closed(time) => Some(time),
+            _ => None,
+        }
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.state.lock().unwrap().phase == Phase::Open
+    }
+
     pub fn abort(&self) {
         self.set_phase(Phase::Aborted);
     }
@@ -95,6 +125,7 @@ impl<T> FrameQueue<T> {
         state.phase = phase;
         if phase == Phase::Aborted {
             state.items.clear();
+            state.used = 0;
         }
         self.ready.notify_all();
     }
@@ -113,7 +144,7 @@ mod tests {
         queue.push(2);
         queue.push(3);
 
-        queue.close();
+        queue.close(Duration::ZERO);
         assert_eq!(queue.pop(), Some(2));
         assert_eq!(queue.pop(), Some(3));
         assert_eq!(queue.pop(), None);
@@ -124,7 +155,7 @@ mod tests {
     fn close_still_hands_out_the_remaining_items() {
         let queue = FrameQueue::new(4);
         queue.push("a");
-        queue.close();
+        queue.close(Duration::ZERO);
         queue.push("after close");
 
         assert_eq!(queue.pop(), Some("a"));
@@ -151,5 +182,22 @@ mod tests {
         queue.push(7);
 
         assert_eq!(consumer.join().unwrap(), Some(7));
+    }
+
+    #[test]
+    fn memory_budget_discards_oldest_and_releases_space_after_pop() {
+        let queue = FrameQueue::with_budget(8, 5, |s: &&str| s.len());
+        queue.push("aa");
+        queue.push("bbb");
+        queue.push("cccc");
+        assert_eq!(queue.dropped(), 2);
+        assert_eq!(queue.pop(), Some("cccc"));
+        queue.push("dd");
+        queue.push("eee");
+        queue.close(Duration::from_secs(7));
+        assert_eq!(queue.pop(), Some("dd"));
+        assert_eq!(queue.pop(), Some("eee"));
+        assert_eq!(queue.pop(), None);
+        assert_eq!(queue.ended_at(), Some(Duration::from_secs(7)));
     }
 }

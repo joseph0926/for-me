@@ -19,14 +19,14 @@ use tauri::{LogicalPosition as ScreenPosition, LogicalSize as ScreenSize};
 #[cfg(windows)]
 use tauri::{PhysicalPosition as ScreenPosition, PhysicalSize as ScreenSize};
 
-use recording::{Interruption, Recording, Target};
+use recording::{Format, Interruption, Recording, Target};
 use targets::{MonitorArea, ScreenRect, WindowId, WindowTarget};
 
 const OVERLAY: &str = "overlay";
 const TOOLBAR: &str = "toolbar";
 const FRAME: &str = "frame";
 /// 조작 막대의 논리 픽셀 크기. 버튼 두 개와 경과 시간이 들어간다.
-const TOOLBAR_SIZE: (f64, f64) = (264.0, 68.0);
+const TOOLBAR_SIZE: (f64, f64) = (304.0, 68.0);
 /// 녹화 대상과 조작 막대 사이의 논리 픽셀 간격
 const TOOLBAR_GAP: f64 = 12.0;
 /// 녹화 범위 테두리의 논리 픽셀 두께. 화면 쪽 `Frame`의 테두리 두께와 같아야 한다.
@@ -52,8 +52,9 @@ struct Session {
 enum Phase {
     #[default]
     Idle,
-    Selecting,
+    Selecting(Format),
     Recording(Recording),
+    Saving(Format),
     /// 녹화는 끝났고 조작 막대에 저장 실패나 도중에 멈춘 이유를 보여 주는 중
     Ended(String),
 }
@@ -62,6 +63,8 @@ enum Phase {
 #[serde(rename_all = "camelCase")]
 struct ViewSession {
     id: u64,
+    format: Option<Format>,
+    saving: bool,
     error: Option<String>,
     /// 조작 막대가 경과 시간을 이어서 세도록 알려 주는 녹화 경과 시간
     elapsed_ms: Option<u64>,
@@ -69,14 +72,19 @@ struct ViewSession {
 
 impl Session {
     fn view(&self, label: &str) -> Option<ViewSession> {
-        let (error, elapsed) = match (&self.phase, label) {
-            (Phase::Selecting, OVERLAY) => (None, None),
-            (Phase::Recording(recording), TOOLBAR) => (None, Some(recording.elapsed())),
-            (Phase::Ended(message), TOOLBAR) => (Some(message.clone()), None),
+        let (format, error, elapsed) = match (&self.phase, label) {
+            (Phase::Selecting(format), OVERLAY) => (Some(*format), None, None),
+            (Phase::Saving(format), TOOLBAR) => (Some(*format), None, None),
+            (Phase::Recording(recording), TOOLBAR) => {
+                (Some(recording.format()), None, Some(recording.elapsed()))
+            }
+            (Phase::Ended(message), TOOLBAR) => (None, Some(message.clone()), None),
             _ => return None,
         };
         Some(ViewSession {
             id: self.id,
+            format,
+            saving: matches!(self.phase, Phase::Saving(_)),
             error,
             elapsed_ms: elapsed.map(|elapsed| elapsed.as_millis() as u64),
         })
@@ -90,14 +98,19 @@ fn notify_session_changed(app: &AppHandle) {
 }
 
 struct TrayItems {
-    record: MenuItem<Wry>,
+    gif: MenuItem<Wry>,
+    mp4: MenuItem<Wry>,
+    quit: MenuItem<Wry>,
     stop: MenuItem<Wry>,
 }
 
 impl TrayItems {
-    fn set_recording(&self, recording: bool) {
-        let _ = self.record.set_enabled(!recording);
-        let _ = self.stop.set_enabled(recording);
+    fn update(&self, phase: &Phase) {
+        let ready = matches!(phase, Phase::Idle | Phase::Ended(_));
+        let _ = self.gif.set_enabled(ready);
+        let _ = self.mp4.set_enabled(ready);
+        let _ = self.stop.set_enabled(matches!(phase, Phase::Recording(_)));
+        let _ = self.quit.set_enabled(!matches!(phase, Phase::Saving(_)));
     }
 }
 
@@ -108,10 +121,11 @@ fn main() {
             // 오버레이를 띄우는 데도 필요하다고 알려져 있다(docs/research.md의 Tauri 창 동작 차이).
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-            let record = MenuItem::with_id(app, "record", "녹화", true, None::<&str>)?;
+            let gif = MenuItem::with_id(app, "gif", "GIF 녹화", true, None::<&str>)?;
+            let mp4 = MenuItem::with_id(app, "mp4", "MP4 녹화", true, None::<&str>)?;
             let stop_item = MenuItem::with_id(app, "stop", "정지", false, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&record, &stop_item, &quit])?;
+            let menu = Menu::with_items(app, &[&gif, &mp4, &stop_item, &quit])?;
             let mut tray = TrayIconBuilder::with_id("main")
                 .menu(&menu)
                 .show_menu_on_left_click(true)
@@ -122,15 +136,22 @@ fn main() {
                     let app = app.clone();
                     let id = event.id().as_ref().to_string();
                     #[cfg(target_os = "macos")]
-                    let menu_monitor = (id == "record").then(targets::menu_monitor).flatten();
+                    let menu_monitor = matches!(id.as_str(), "gif" | "mp4")
+                        .then(targets::menu_monitor)
+                        .flatten();
                     std::thread::spawn(move || match id.as_str() {
-                        "record" => {
+                        "gif" | "mp4" => {
+                            let format = if id == "gif" {
+                                Format::Gif
+                            } else {
+                                Format::Mp4
+                            };
                             #[cfg(windows)]
                             let menu_monitor = app
                                 .cursor_position()
                                 .ok()
                                 .and_then(|p| targets::monitor_at(p.x as i32, p.y as i32));
-                            if let Err(error) = open_overlay(&app, menu_monitor) {
+                            if let Err(error) = open_overlay(&app, menu_monitor, format) {
                                 eprintln!("선택 오버레이를 열 수 없습니다: {error}");
                             }
                         }
@@ -139,10 +160,7 @@ fn main() {
                                 eprintln!("녹화를 저장할 수 없습니다: {error}");
                             }
                         }
-                        "quit" => {
-                            cancel(&app, None);
-                            app.exit(0);
-                        }
+                        "quit" if cancel(&app, None) => app.exit(0),
                         _ => {}
                     });
                 });
@@ -153,7 +171,9 @@ fn main() {
             app.manage(AppState {
                 session: Mutex::new(Session::default()),
                 tray: TrayItems {
-                    record,
+                    gif,
+                    mp4,
+                    quit,
                     stop: stop_item,
                 },
             });
@@ -241,10 +261,14 @@ fn recording_window(app: &AppHandle, label: &str, title: &str) -> tauri::Result<
     Ok(window)
 }
 
-fn open_overlay(app: &AppHandle, monitor: Option<MonitorArea>) -> tauri::Result<()> {
+fn open_overlay(
+    app: &AppHandle,
+    monitor: Option<MonitorArea>,
+    format: Format,
+) -> tauri::Result<()> {
     let state = app.state::<AppState>();
     let mut session = state.session.lock().unwrap();
-    if matches!(session.phase, Phase::Recording(_)) {
+    if !matches!(session.phase, Phase::Idle | Phase::Ended(_)) {
         return Ok(());
     }
     // 선택 화면은 모니터 전체를 덮는 항상 위 창이라, 권한 없이 띄우면 권한을 줄 시스템 설정을 가린다(QA-014).
@@ -264,7 +288,8 @@ fn open_overlay(app: &AppHandle, monitor: Option<MonitorArea>) -> tauri::Result<
         hide_window(app, TOOLBAR);
     }
     session.id += 1;
-    session.phase = Phase::Selecting;
+    session.phase = Phase::Selecting(format);
+    state.tray.update(&session.phase);
     notify_session_changed(app);
     window.set_focus()
 }
@@ -435,7 +460,13 @@ fn stop(
         }
     };
     hide_window(app, FRAME);
+    session.phase = Phase::Saving(recording.format());
+    state.tray.update(&session.phase);
+    notify_session_changed(app);
+    drop(session);
     let result = recording.stop();
+    let mut session = state.session.lock().unwrap();
+    session.phase = Phase::Idle;
     match (&result, interrupted) {
         (Ok(path), None) => {
             hide_window(app, TOOLBAR);
@@ -449,26 +480,27 @@ fn stop(
         (Err(error), None) => session.phase = Phase::Ended(error.clone()),
         (Err(error), Some(reason)) => session.phase = Phase::Ended(format!("{reason}. {error}")),
     }
-    state.tray.set_recording(false);
+    state.tray.update(&session.phase);
     notify_session_changed(app);
     result.map(|path| path.display().to_string())
 }
 
-fn cancel(app: &AppHandle, expected: Option<u64>) {
+fn cancel(app: &AppHandle, expected: Option<u64>) -> bool {
     let state = app.state::<AppState>();
     let mut session = state.session.lock().unwrap();
-    if let Some(id) = expected
-        && (id != session.id || session.view(TOOLBAR).is_none())
+    if matches!(session.phase, Phase::Saving(_))
+        || expected.is_some_and(|id| id != session.id || session.view(TOOLBAR).is_none())
     {
-        return;
+        return false;
     }
     if let Phase::Recording(recording) = std::mem::take(&mut session.phase) {
         recording.cancel();
     }
     hide_window(app, FRAME);
     hide_window(app, TOOLBAR);
-    state.tray.set_recording(false);
+    state.tray.update(&session.phase);
     notify_session_changed(app);
+    true
 }
 
 /// 저장한 파일을 고른 상태로 파일 탐색기(macOS는 Finder)를 연다.
@@ -531,9 +563,10 @@ async fn view_session(window: WebviewWindow) -> Result<Option<ViewSession>, Stri
 async fn cancel_selection(app: AppHandle, id: u64) {
     let state = app.state::<AppState>();
     let mut session = state.session.lock().unwrap();
-    if session.id == id && matches!(session.phase, Phase::Selecting) {
+    if session.id == id && matches!(session.phase, Phase::Selecting(_)) {
         hide_window(&app, OVERLAY);
         session.phase = Phase::Idle;
+        state.tray.update(&session.phase);
         notify_session_changed(&app);
     }
 }
@@ -543,7 +576,10 @@ async fn cancel_selection(app: AppHandle, id: u64) {
 async fn start_recording(app: AppHandle, id: u64, target: Target) -> Result<(), String> {
     let state = app.state::<AppState>();
     let mut session = state.session.lock().unwrap();
-    if session.id != id || !matches!(session.phase, Phase::Selecting) {
+    let Phase::Selecting(format) = session.phase else {
+        return Err("선택이 끝났습니다".into());
+    };
+    if session.id != id {
         return Err("선택이 끝났습니다".into());
     }
     let anchor = match target {
@@ -572,7 +608,7 @@ async fn start_recording(app: AppHandle, id: u64, target: Target) -> Result<(), 
         })
     };
     let start = || {
-        let recording = Recording::start(target, &save_dir, interruption)?;
+        let recording = Recording::start(target, format, &save_dir, interruption)?;
         if let Err(error) = open_toolbar(&app, anchor) {
             recording.cancel();
             hide_window(&app, TOOLBAR);
@@ -591,7 +627,7 @@ async fn start_recording(app: AppHandle, id: u64, target: Target) -> Result<(), 
         }
     };
     session.phase = Phase::Recording(recording);
-    state.tray.set_recording(true);
+    state.tray.update(&session.phase);
     notify_session_changed(&app);
     match open_frame(&app, anchor) {
         Ok(()) => {
@@ -636,7 +672,10 @@ mod tests {
             && top + height <= area.bottom()
     }
 
-    const SIZE: (i32, i32) = (528, 136);
+    const SIZE: (i32, i32) = (
+        (super::TOOLBAR_SIZE.0 * 2.) as i32,
+        (super::TOOLBAR_SIZE.1 * 2.) as i32,
+    );
     const GAP: i32 = 24;
 
     #[test]
@@ -665,6 +704,6 @@ mod tests {
         let area = rect(0, 66, 2940, 1846);
         let region = rect(1000, 500, 400, 300);
 
-        assert_eq!(toolbar_position(region, area, SIZE, GAP), (936, 824));
+        assert_eq!(toolbar_position(region, area, SIZE, GAP), (896, 824));
     }
 }

@@ -10,7 +10,7 @@ use screencapturekit::cm::SCFrameStatus;
 use screencapturekit::prelude::*;
 use screencapturekit::stream::ErrorHandler;
 
-use super::{CapturedFrame, FRAME_INTERVAL, Interruption, Target, fit_into};
+use super::{CapturedFrame, Format, Interruption, Target, fit_into};
 use crate::{
     frame_queue::FrameQueue,
     targets::{self, ScreenRect, WindowId},
@@ -35,6 +35,7 @@ struct Source {
 impl Capture {
     pub fn start(
         target: Target,
+        format: Format,
         started: Instant,
         queue: Arc<FrameQueue<CapturedFrame>>,
         interruption: Interruption,
@@ -46,7 +47,7 @@ impl Capture {
             Target::Region { rect } => region_source(&content, rect)?,
             Target::Window { id } => window_source(&content, id)?,
         };
-        let interval = CMTime::new(FRAME_INTERVAL.as_millis() as i64, 1000);
+        let interval = CMTime::new(1, format.fps() as i32);
         let mut configuration = SCStreamConfiguration::new()
             .with_width(source.size.0)
             .with_height(source.size.1)
