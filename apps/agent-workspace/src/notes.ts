@@ -127,14 +127,31 @@ export function fileName(path: string): string {
 
 const twoDigits = (value: number) => String(value).padStart(2, "0");
 
-/** 오늘 남긴 것은 시각만, 그 전 것은 날짜와 시각을 보여 준다. */
-export function timeLabel(at: string, now: Date): string {
+function noteTime(at: string, now: Date) {
   const date = new Date(at);
-  if (Number.isNaN(date.getTime())) return at;
+  if (Number.isNaN(date.getTime())) return { day: "날짜 미상", time: at, label: at };
   const time = `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
-  const sameDay =
-    date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
-  if (sameDay) return time;
-  const day = `${date.getMonth() + 1}월 ${date.getDate()}일`;
-  return date.getFullYear() === now.getFullYear() ? `${day} ${time}` : `${date.getFullYear()}년 ${day} ${time}`;
+  const monthDay = `${date.getMonth() + 1}월 ${date.getDate()}일`;
+  const day = date.getFullYear() === now.getFullYear() ? monthDay : `${date.getFullYear()}년 ${monthDay}`;
+  const label = date.toDateString() === now.toDateString() ? time : `${day} ${time}`;
+  return { day, time, label };
+}
+
+export function timeLabel(at: string, now: Date): string {
+  return noteTime(at, now).label;
+}
+
+/** 맨 위 항목이 앱이 따라가는 최신 기록이다. 시각으로 다시 정렬하지 않고 이웃한 날짜만 묶는다. */
+export function historyGroups(notes: Note[], now: Date) {
+  const groups: { day: string; entries: { note: Note; time: string }[] }[] = [];
+  for (const note of notes) {
+    const { day, time } = noteTime(note.at, now);
+    let group = groups.at(-1);
+    if (group?.day !== day) {
+      group = { day, entries: [] };
+      groups.push(group);
+    }
+    group.entries.push({ note, time });
+  }
+  return groups;
 }

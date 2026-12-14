@@ -29,7 +29,7 @@
   --code-font: "IBM Plex Mono", "IBM Plex Sans KR", ui-monospace, Menlo, monospace;
   --radius: 4px;
   --side: 16px;
-  --line-number-width: 52px;
+  --line-number-width: 44px;
   --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
@@ -81,60 +81,104 @@ body {
 }
 
 main {
-  padding-top: var(--side);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 
-.error {
-  margin: 0 var(--side) 12px;
+.error,
+.empty {
+  padding: var(--side);
+  color: var(--muted);
+}
+
+.error strong {
   color: var(--error);
 }
 
+.error p {
+  margin: 4px 0 0;
+  user-select: text;
+}
+
 .empty {
-  margin: 0;
-  padding: 36vh var(--side) 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 85vh;
   text-align: center;
-  color: var(--muted);
+}
+
+.empty::before,
+.history-head strong::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  mask: url("../src-tauri/icons/tray.png") center / contain no-repeat;
+}
+
+.empty::before {
+  width: 44px;
+  height: 44px;
+}
+
+.empty p {
+  margin: 12px 0 4px;
+  font-weight: 600;
+  color: var(--text);
 }
 
 /* 머리글 */
 
 .note-head {
-  padding: 0 var(--side) 14px;
+  padding: var(--side) var(--side) 16px;
 }
 
-.note-meta {
+.note-meta,
+.history-head,
+.history-meta {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
   color: var(--muted);
 }
 
+time {
+  font-variant-numeric: tabular-nums;
+}
+
 .kind {
   font-weight: 600;
-  color: var(--text);
 }
 
 h1 {
-  margin: 6px 0 12px;
+  margin: 6px 0 0;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.5;
+  text-wrap: pretty;
   user-select: text;
 }
 
 .note-place {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
+  padding: 10px var(--side);
   gap: 12px;
+  background: var(--code-ground);
+  border-bottom: 1px solid var(--divider);
 }
 
 .place {
   display: grid;
-  gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
   min-width: 0;
   margin: 0;
   font-size: 12px;
@@ -142,18 +186,18 @@ h1 {
 }
 
 .path {
-  font-family: var(--code-font);
-  overflow-wrap: anywhere;
+  font: 13px/1.5 var(--code-font);
   user-select: text;
 }
 
 .path-directory {
-  color: var(--faint);
+  color: var(--muted);
 }
 
-/* 좁은 창에서 파일 이름과 줄 범위가 숫자 가운데에서 끊기지 않게 한 덩어리로 다음 줄에 내린다. 칸보다 긴 이름은 덩어리 안에서 접힌다. */
-.path-file {
+.path-file,
+.line-range {
   display: inline-block;
+  max-width: 100%;
 }
 
 .change-summary {
@@ -170,13 +214,13 @@ h1 {
   flex: none;
   display: inline-grid;
   place-items: center;
-  height: 32px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 16px;
   border: 0;
   border-radius: var(--radius);
   background: var(--button-ground);
   color: var(--button-text);
-  font: 600 13px/1 var(--ui-font);
+  font: 600 14px/1 var(--ui-font);
   cursor: pointer;
   transition:
     background-color 120ms var(--ease-out),
@@ -188,10 +232,13 @@ h1 {
 }
 
 .ask:active {
-  scale: 0.96;
+  scale: 0.95;
 }
 
 .ask-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   grid-area: 1 / 1;
   opacity: 0;
 }
@@ -229,7 +276,7 @@ h1 {
 /* 코드 */
 
 .code {
-  padding: 10px 0;
+  padding: 14px 0 24px;
   background: var(--code-ground);
   user-select: text;
 }
@@ -243,7 +290,7 @@ h1 {
 
 .code li {
   display: grid;
-  grid-template-columns: var(--line-number-width) minmax(0, 1fr);
+  grid-template-columns: max(var(--line-number-width), calc(var(--digits) + 24px)) minmax(0, 1fr);
 }
 
 .line-number {
@@ -256,7 +303,11 @@ h1 {
 
 .code code {
   padding-right: var(--side);
+  padding-left: calc(12px + var(--wrap-indent));
+  text-indent: calc(-1 * var(--wrap-indent));
   font: inherit;
+  tab-size: 4;
+  word-break: normal;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -334,19 +385,51 @@ h1 {
 /* 지난 읽을거리 */
 
 .history {
-  padding: 20px 8px 24px;
+  --inset: 12px;
+  padding: 0 var(--inset) 24px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
-.history h2 {
-  margin: 0 8px 6px;
-  font-size: 12px;
+.history-head {
+  align-items: center;
+  padding: 16px 8px 12px;
+}
+
+.history-head strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.5;
+}
+
+.history h2,
+.history h3 {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
   color: var(--muted);
+}
+
+.history h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px;
+  font-weight: 600;
+  background: var(--ground);
+}
+
+.history section + section {
+  margin-top: 12px;
 }
 
 .history ol {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   margin: 0;
   padding: 0;
@@ -355,14 +438,16 @@ h1 {
 
 .history button {
   display: grid;
-  gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
   width: 100%;
-  padding: 10px 8px;
+  padding: 12px;
   border: 0;
   border-radius: var(--radius);
   background: none;
   color: inherit;
   font: inherit;
+  scroll-margin-top: 34px;
   text-align: left;
   cursor: pointer;
   transition: background-color 120ms var(--ease-out);
@@ -380,24 +465,29 @@ h1 {
   outline-offset: -2px;
 }
 
-.history-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--muted);
+.history-why {
+  text-wrap: pretty;
 }
 
-.history-file {
+[aria-current="true"] .history-why {
+  font-weight: 600;
+}
+
+.history-location {
   min-width: 0;
-  overflow: hidden;
+  display: flex;
+  align-items: baseline;
   font-family: var(--code-font);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.history-file {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .history time {
+  max-width: 40%;
   flex: none;
 }
 
@@ -405,22 +495,26 @@ h1 {
 @media (min-width: 860px) {
   :root {
     --side: 24px;
-    --line-number-width: 64px;
+    --line-number-width: 54px;
   }
 
   main {
-    padding-top: 22px;
+    min-height: 100vh;
+    background: var(--code-ground);
+  }
+
+  .note-head {
+    background: var(--ground);
   }
 
   h1 {
     max-width: 80ch;
-    margin-bottom: 14px;
     font-size: 17px;
     line-height: 1.45;
   }
 
   .code ol {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .app[data-has-history="true"] {
@@ -440,7 +534,7 @@ h1 {
     grid-column: 1;
     grid-row: 1;
     height: 100vh;
-    padding: 22px 12px 24px;
+    overscroll-behavior: contain;
     border-right: 1px solid var(--divider);
     overflow-y: auto;
   }
