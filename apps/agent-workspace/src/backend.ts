@@ -2,7 +2,7 @@ import type { ViewRecord } from "./reading.ts";
 
 function tauri() {
   const api = window.__TAURI__;
-  if (!api) throw new Error("읽을거리 앱 안에서만 열 수 있습니다.");
+  if (!api) throw new Error("Linemark 안에서만 열 수 있습니다.");
   return api;
 }
 

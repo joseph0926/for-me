@@ -87,12 +87,13 @@ fn main() {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
-            let open = MenuItem::with_id(app, "open", "읽을거리 열기", true, None::<&str>)?;
+            let name = &app.package_info().name;
+            let open = MenuItem::with_id(app, "open", format!("{name} 열기"), true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;
             TrayIconBuilder::with_id(TRAY)
                 .icon_templated(tauri::include_image!("icons/tray.png"))
-                .tooltip("읽을거리")
+                .tooltip(name)
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
@@ -128,7 +129,7 @@ fn main() {
             _ => {}
         })
         .build(tauri::generate_context!())
-        .expect("읽을거리 앱을 시작할 수 없습니다")
+        .expect("Linemark를 시작할 수 없습니다")
         .run(|_app, _event| {
             // 창을 닫아 둔 채 Spotlight나 Finder에서 앱을 다시 열면 숨겨 둔 창을 보여 준다.
             #[cfg(target_os = "macos")]
