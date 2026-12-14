@@ -22,7 +22,8 @@ function fixture(t, { shell = false } = {}) {
   const file = join(cwd, "a.js");
   writeFileSync(file, "const first = 1;\n" + "use(first);\n".repeat(21));
   writeFileSync(join(cwd, "b.js"), "use(2);\n");
-  const env = { ...process.env, TMPDIR: dir, AGENT_WORKSPACE_DIR: data };
+  // os.tmpdir()은 macOS에서 TMPDIR, Windows에서 TEMP와 TMP를 읽는다.
+  const env = { ...process.env, TMPDIR: dir, TEMP: dir, TMP: dir, AGENT_WORKSPACE_DIR: data };
   if (shell) {
     // 새 Git 저장소를 만들지 않고 임시 폴더의 파일만 조회한다.
     env.GIT_DIR = execFileSync("git", ["rev-parse", "--absolute-git-dir"], { cwd: import.meta.dirname, encoding: "utf8" }).trim();
@@ -173,9 +174,17 @@ test("분석, 문서, 삭제, 실패, 저장소 밖, 링크, 숨김 파일은 �
   const f = fixture(t);
   const outside = join(f.dir, "outside.js");
   writeFileSync(outside, "example");
-  symlinkSync(outside, join(f.cwd, "link.js"));
+  let link = "link.js";
+  try {
+    symlinkSync(outside, join(f.cwd, link));
+  } catch (error) {
+    // Windows는 개발자 모드나 관리자 권한 없이 파일 링크를 거절한다. 폴더 연결은 권한 없이 만들 수 있다.
+    if (process.platform !== "win32" || error.code !== "EPERM") throw error;
+    symlinkSync(f.dir, join(f.cwd, "linked"), "junction");
+    link = "linked/outside.js";
+  }
   for (const name of ["note.md", ".hidden.js", "credentials.js"]) writeFileSync(join(f.cwd, name), "");
-  assert.deepEqual(f.edit("M note.md\nM .hidden.js\nM credentials.js\nD a.js\nM link.js\nA ../outside.js"), {});
+  assert.deepEqual(f.edit("M note.md\nM .hidden.js\nM credentials.js\nD a.js\nM " + link + "\nA ../outside.js"), {});
   assert.deepEqual(f.edit("M a.js", { tool_response: "Exit code: 1\nfailed" }), {});
   assert.deepEqual(f.edit("M a.js", { tool_response: "Exit code: 1\nSuccess. Updated the following files:\nM a.js" }), {});
   assert.deepEqual(f.edit("M a.js", { turn_id: null }), {});
