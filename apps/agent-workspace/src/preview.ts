@@ -129,7 +129,33 @@ export function installPreviewBackend(requested: string | null) {
 
   window.__TAURI__ = {
     core: {
-      async invoke<T>(command: string): Promise<T> {
+      async invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+        if (command === "load_definition") {
+          const trail = args?.trail as { name: string }[];
+          if (args?.noteId !== readingLog.id) return null as T;
+          if (trail.at(-1)?.name === "report") {
+            return {
+              file: "apps/agent-workspace/src/reading.ts",
+              line: 40,
+              lines: ["export function report(view: View, at: string) {", "  return { view, at };", "}"],
+              truncated: false,
+            } as T;
+          }
+          if (trail.at(-1)?.name !== "save") return null as T;
+          return {
+            file: readingLog.file,
+            line: 11,
+            lines: [
+              "    const save = () => {",
+              "      if (!view) return;",
+              "      const result = report(view, new Date().toISOString());",
+              "      view = result.view;",
+              "      if (result.record) recordView(result.record).catch(console.error);",
+              "    };",
+            ],
+            truncated: false,
+          } as T;
+        }
         // 앱의 Rust 명령은 실패를 글자 그대로 돌려준다. Error로 감싸면 화면에 "Error: "가 붙어 앱과 달라진다.
         if (command === "load_notes" && fixture === "error") return Promise.reject("읽을거리 파일을 읽지 못했습니다.");
         return (command === "load_notes" ? notes : undefined) as T;

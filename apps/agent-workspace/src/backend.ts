@@ -10,6 +10,13 @@ export async function loadNotes(): Promise<unknown> {
   return tauri().core.invoke<unknown>("load_notes");
 }
 
+export type Selection = { line: number; name: string };
+export type Definition = { file: string; line: number; lines: string[]; truncated: boolean };
+
+export async function loadDefinition(noteId: string, trail: Selection[]) {
+  return tauri().core.invoke<Definition | null>("load_definition", { noteId, trail });
+}
+
 export async function recordView(view: ViewRecord): Promise<void> {
   await tauri().core.invoke<void>("record_view", { view });
 }
