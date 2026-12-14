@@ -44,6 +44,7 @@ for-me/
 같은 저장소를 Windows와 macOS에서 번갈아 사용합니다. 운영체제마다 다른 값은 저장소에 넣지 않고 각 사본에 둡니다. 앱별 도구 경로는 각 앱의 README에 있습니다.
 
 - SDK 경로처럼 머신마다 다른 값을 담는 로컬 설정 파일은 Git에서 제외하고, 다른 운영체제의 사본에 복사하지 않습니다.
+- Mac에서 Rust 앱을 빌드하기 전에 `command -v cargo`와 `command -v rustc`로 빌드 도구와 컴파일러를 모두 찾을 수 있는지 확인합니다. Homebrew로 설치한 `rustup`만 보이면 빌드할 셸에서만 `rustup`의 `bin` 폴더를 명령 검색 경로(`PATH`)에 추가하고 두 명령을 다시 확인합니다.
 - Windows에서 Android 앱의 `local.properties`를 직접 쓸 때는 `sdk.dir=C\:\\Users\\...`처럼 `:` 앞과 경로의 `\`를 이스케이프합니다. 그렇지 않으면 Android Lint가 `PropertyEscape` 오류를 냅니다. 고친 뒤에도 같은 오류가 남으면 lint가 이전 분석 결과를 다시 쓰는 것이므로 그 앱의 `android/build`를 지우고 다시 실행합니다(갤러리 2026-11-28 검증 기록).
 - 줄바꿈은 `.gitattributes`가 정합니다. 텍스트 파일은 LF로, `.bat`과 `.cmd`는 CRLF로 받습니다. 각 머신의 `core.autocrlf` 값에 기대지 않습니다. 편집기 저장 형식은 `.editorconfig`가 정합니다.
 - 파일 이름에는 영문, 숫자, `-`, `_`, `.`만 씁니다. macOS와 Windows의 기본 파일 시스템은 대소문자를 구분하지 않으므로 대소문자만 다른 이름을 나란히 두지 않고, 대소문자만 바꾸는 이름 변경은 다른 사본에서 경로가 바뀌었는지 확인합니다.
