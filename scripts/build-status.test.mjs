@@ -307,6 +307,15 @@ test("Mac 설치본의 실행 파일이 빌드 결과와 같으면 최신, 다�
   assert.equal(changed.cause, "content");
 });
 
+test("앱 검색이 한글 이름을 자모로 나눠 돌려줘도 같은 설치본으로 본다", () => {
+  file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
+  prepareApp("Applications/한글.app", "exe", 10);
+  const path = join(root, "Applications/한글.app");
+  const probes = macProbes({ found: [path.normalize("NFD")] });
+  const [, search] = checkProduct(root, macLike({ path }), probes, "darwin").checks;
+  assert.equal(search.state, "ok");
+});
+
 test("앱 검색에 설치본 밖의 사본이 나오거나 빌드 결과가 색인되는 폴더에 있으면 오래됨이다", () => {
   file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
   prepareApp("Applications/App.app", "exe", 10);
