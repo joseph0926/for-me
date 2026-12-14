@@ -85,7 +85,10 @@ function turnDir(key, create = false) {
   if (create) mkdirSync(dir, { mode: 0o700, recursive: true });
   const stat = lstatSync(dir, { throwIfNoEntry: false });
   if (!stat) return null;
-  if (!stat.isDirectory() || stat.uid !== process.getuid() || (stat.mode & 0o077)) throw new Error("임시 폴더를 확인하세요.");
+  // Windows에는 소유자 번호가 없고 권한 비트는 읽기 전용 속성으로만 만든 값이다.
+  // 그곳의 tmpdir()은 사용자별 %TEMP%이고 접근은 폴더 ACL이 막는다.
+  const posixOpen = process.platform !== "win32" && (stat.uid !== process.getuid() || (stat.mode & 0o077));
+  if (!stat.isDirectory() || posixOpen) throw new Error("임시 폴더를 확인하세요.");
   return dir;
 }
 
