@@ -30,7 +30,7 @@ export function retainPreviews(sources: Set<string>) {
   }
 }
 
-export function rememberPreview(source: string, image: HTMLImageElement): PhotoPreview | undefined {
+export function rememberPreview(source: string, image: HTMLImageElement, encoded?: string): PhotoPreview | undefined {
   const existing = findPreview(source);
   if (existing) return existing;
   const ratio = Math.min(1, longestEdge / Math.max(image.naturalWidth, image.naturalHeight));
@@ -46,7 +46,9 @@ export function rememberPreview(source: string, image: HTMLImageElement): PhotoP
     let alpha = 3;
     while (alpha < rgba.length && rgba[alpha] === 0) alpha += 4;
     if (alpha >= rgba.length) return;
-    const url = pixels.toDataURL("image/webp", 0.88);
+    // WebP 쓰기를 지원하지 않는 환경에서는 PNG로 저장돼 사진 한 장이 저장 한도를 넘기도 한다.
+    const format = /\.jpe?g(?:\?|$)/i.test(source) ? "image/jpeg" : "image/webp";
+    const url = encoded ?? pixels.toDataURL(format, 0.88);
     if (url === "data:,") return;
     const preview = { pixels, url, bytes: pixels.width * pixels.height * 4 + url.length * 2 };
     previews.set(source, preview);
