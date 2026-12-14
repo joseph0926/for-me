@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -108,6 +108,34 @@ test("Windows 설치본은 복사나 설치 파일 실행을 직접 할 일로 �
     [stale],
   );
   assert.match(installer.manual[0], /파일 탐색기에서 .*Note_0\.7\.1_x64-setup\.exe를 직접 실행/);
+});
+
+test("설치 파일이 오래됐으면 옛 파일을 안내하지 않고, 빌드 뒤 다시 세운 계획은 새 설치 파일을 안내한다", () => {
+  const dir = join(root, "note", "nsis");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "Note_0.7.0_x64-setup.exe"), "old installer");
+  utimesSync(join(dir, "Note_0.7.0_x64-setup.exe"), new Date("2026-12-01"), new Date("2026-12-01"));
+  const note = {
+    id: "note",
+    name: "Note",
+    dir: "note",
+    builds: [{ label: "설치 파일", kind: "nsis", path: "nsis" }],
+    rebuild: { program: "pnpm", args: ["tauri", "build"] },
+    installs: [{ kind: "exe", label: "Windows 설치본", path: "%LOCALAPPDATA%/Note/note.exe", sameAs: "note.exe", via: "installer" }],
+  };
+  const staleInstall = { kind: "install", label: "Windows 설치본", state: "old", cause: "version", detail: "0.7.0, 소스는 0.7.1" };
+  const staleInstaller = { kind: "build", label: "설치 파일", state: "old", cause: "version", detail: "0.7.0, 소스는 0.7.1" };
+
+  const before = plan(note, [staleInstaller, staleInstall]);
+  assert.equal(before.steps[0].type, "build");
+  assert.doesNotMatch(before.manual[0], /Note_0\.7\.0/);
+  assert.match(before.manual[0], /note의 설치 파일\(빌드 뒤 생김\)/);
+
+  // 빌드가 새 설치 파일을 만들어도 옛 파일은 폴더에 남는다.
+  writeFileSync(join(dir, "Note_0.7.1_x64-setup.exe"), "new installer");
+  const after = plan(note, [{ kind: "build", label: "설치 파일", state: "ok", detail: "0.7.1" }, staleInstall]);
+  assert.deepEqual(after.steps, []);
+  assert.match(after.manual[0], /파일 탐색기에서 .*Note_0\.7\.1_x64-setup\.exe를 직접 실행/);
 });
 
 function macApp(dir = "mac") {
