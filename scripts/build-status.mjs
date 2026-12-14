@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // 제품마다 소스 버전을 빌드 산출물, 이 머신의 설치본, 의존성 설치 상태와 대조해 보여 준다.
+// --docs는 Git으로 공유하는 문서의 현재 버전과 products에 등록하지 않은 apps/ 아래 앱 폴더만 보고,
+// --staged를 더하면 작업 폴더 대신 커밋할 내용(Git 색인)에서 본다(.githooks/pre-commit).
 // 읽기만 한다. 빌드, 설치, 삭제는 하지 않는다. 판정 기준과 한계는 docs/development.md의 "빌드와 설치본 점검"이 소유한다.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // 오늘의레퍼런스 캡처 폴더의 위치는 그 저장소(2026-12-03 for-me에서 비공개 저장소로 이전)가 정한다.
@@ -20,7 +22,8 @@ const currentVersionSentence = /현재 버전은 (\d+\.\d+\.\d+)입니다/;
 const generatedDirs = new Set(["node_modules", "dist", "target", "build", ".gradle", ".kotlin", ".git"]);
 
 // 대조 대상. 새 제품이나 산출물 경로가 생기면 여기에 더한다.
-// builds의 kind: apk(output-metadata.json의 versionName), exe(실행 파일의 제품 버전), nsis(설치 파일 이름의 버전), dist(버전 없이 수정 시각만).
+// builds의 kind: apk(output-metadata.json의 versionName), exe(실행 파일의 제품 버전), nsis(설치 파일 이름의 버전), dist(버전 없이 수정 시각만),
+// app(macOS 앱 번들의 CFBundleShortVersionString과 실행 파일).
 // os가 있는 항목은 그 운영체제에서만 점검한다. dir이 ../로 시작하면 이 저장소 옆의 다른 저장소이고, 없는 머신에서는 점검하지 않는다.
 // installs의 kind: android(adb로 기기마다), exe(Windows 실행 파일), app(macOS 앱 번들. path의 ~는 홈 폴더).
 // installs의 tauriBundleType: Tauri 설치 파일로 설치하는 제품에 둔다. 설치 파일이 실행 파일에 써 넣는 설치 형식이다(NSIS는 NSS).
@@ -28,7 +31,8 @@ const generatedDirs = new Set(["node_modules", "dist", "target", "build", ".grad
 // 아래 필드는 build-sync.mjs가 맞출 때만 쓴다. rebuild는 이 제품의 builds를 모두 다시 만드는 README의 명령,
 // depsInstall은 pnpm 의존성을 다시 설치하는 명령이다(program의 gradlew는 운영체제에 맞는 래퍼로 바뀐다).
 // android의 apk는 기기에 덮어쓰기 설치할 디버그 APK 폴더, exe의 via는 설치본을 맞추는 방식(copy: 빌드 결과 복사,
-// installer: 설치 파일 실행)이다. 이 필드가 없는 제품은 맞추는 방법을 README에서 찾도록 안내만 한다.
+// installer: 설치 파일 실행)이다. app의 via가 replace면 build-sync가 기존 앱을 백업하고 sameAs로 바꾸며, data는 그 전후에
+// 해시를 비교할 앱 데이터 폴더다. 이 필드가 없는 제품은 맞추는 방법을 README에서 찾도록 안내만 한다.
 // docVersion은 사람이 쓰는 문서에서 현재 버전을 적는 한 곳이다(docs/development.md의 "문서의 현재 버전").
 // 소스 버전과 다르면 오래됨, 그 문장을 찾지 못하면 없음이다. 문서는 Git으로 공유하므로 운영체제와 관계없이 점검한다.
 export const products = [
@@ -82,6 +86,33 @@ export const products = [
     version: { file: "desktop/src-tauri/tauri.conf.json", jsonKey: "version" },
     docVersion: { file: "README.md", pattern: /현재 버전은 [^\n]*Mac (\d+\.\d+\.\d+)/ },
     os: "darwin",
+    // 정렬과 전체 화면은 Android, Windows와 함께 쓰는 shared에서 가져와 빌드에 묶는다.
+    sources: [
+      "desktop/src",
+      "desktop/index.html",
+      "desktop/public",
+      "desktop/package.json",
+      "desktop/pnpm-lock.yaml",
+      "desktop/tsconfig.json",
+      "desktop/vite.config.ts",
+      "desktop/scripts/build-mac.sh",
+      "desktop/src-tauri/src",
+      "desktop/src-tauri/capabilities",
+      "desktop/src-tauri/icons",
+      "desktop/src-tauri/build.rs",
+      "desktop/src-tauri/Cargo.toml",
+      "desktop/src-tauri/Cargo.lock",
+      "desktop/src-tauri/tauri.conf.json",
+      "desktop/src-tauri/rust-toolchain.toml",
+      "shared",
+    ],
+    builds: [{ label: "릴리스 앱", kind: "app", path: "desktop/src-tauri/target.noindex/release/bundle/macos/Stillfold.app" }],
+    // README의 Rust 테스트 뒤 서명 빌드. 타입 검사는 Tauri의 beforeBuildCommand(pnpm build)가 한다.
+    rebuild: {
+      program: "sh",
+      args: ["-c", "cd desktop/src-tauri && cargo test --locked && cd .. && bash scripts/build-mac.sh"],
+    },
+    depsInstall: { program: "corepack", args: ["pnpm", "--dir", "desktop", "install", "--frozen-lockfile"] },
     installs: [
       {
         kind: "app",
@@ -89,8 +120,12 @@ export const products = [
         path: "/Applications/Stillfold.app",
         bundleId: "dev.forme.gallery",
         sameAs: "desktop/src-tauri/target.noindex/release/bundle/macos/Stillfold.app",
+        via: "replace",
+        // 보관함(README의 데스크톱 절)과 웹 화면 저장소(작은 사본, 정렬과 보기 설정).
+        data: ["~/Library/Application Support/dev.forme.gallery", "~/Library/WebKit/dev.forme.gallery"],
       },
     ],
+    pnpm: ["desktop"],
   },
   {
     id: "gallery-windows",
@@ -200,6 +235,7 @@ export const products = [
     name: "Linemark",
     dir: "apps/agent-workspace",
     version: { file: "src-tauri/tauri.conf.json", jsonKey: "version" },
+    docVersion: { file: "README.md", pattern: currentVersionSentence },
     os: "darwin",
     installs: [
       {
@@ -290,7 +326,12 @@ function readProjectText(path) {
 export function readSourceVersion(productDir, spec) {
   const file = join(productDir, spec.file);
   if (!existsSync(file)) return null;
-  const text = readProjectText(file);
+  return versionIn(readProjectText(file), spec);
+}
+
+// 파일 내용에서 버전 선언이나 문서의 현재 버전 문장을 찾는다. 파일이 없으면(text가 null) null이다.
+export function versionIn(text, spec) {
+  if (text === null) return null;
   if (spec.jsonKey) return JSON.parse(text)[spec.jsonKey] ?? null;
   return text.match(spec.pattern)?.[1] ?? null;
 }
@@ -362,6 +403,14 @@ export function readArtifact(productDir, build, probes) {
     return { path: apk, version: element.versionName ?? null, mtimeMs: statSync(apk).mtimeMs };
   }
   if (!existsSync(path)) return null;
+  if (build.kind === "app") {
+    try {
+      const bundle = readAppBundle(path, probes);
+      return { path: bundle.executable, version: bundle.version, mtimeMs: bundle.mtimeMs };
+    } catch {
+      return null;
+    }
+  }
   if (build.kind === "dist") {
     const index = join(path, "index.html");
     const stat = statSync(index, { throwIfNoEntry: false });
@@ -438,9 +487,31 @@ function expectedInstall(buildPath, tauriBundleType) {
 // 다른 사본이 없는지 본다(docs/development.md의 macOS 앱 설치본 관리).
 function checkAppInstall(productDir, install, sourceVersion, probes) {
   const path = expandPath(install.path);
-  if (!existsSync(path)) return [{ label: install.label, state: "missing", detail: `${path}에 설치본 없음` }];
   const build = join(productDir, install.sameAs);
+  if (!existsSync(path)) return [checkMovedApp(install, path, build, probes)];
   return [checkAppBundle(install, path, build, sourceVersion, probes), checkAppSearch(install, path, build, probes)];
+}
+
+// 설치 경로에 앱이 없을 때 같은 번들 식별자의 앱이 다른 곳에 있으면, 앱 이름이 바뀌었거나(2026-12-14 Agent Workspace가
+// Linemark로) 옮겨진 설치본이라 설치하지 않은 머신과 구분해 오래됨으로 알린다. 빌드 결과 번들은 설치본이 아니라 뺀다.
+function checkMovedApp(install, path, build, probes) {
+  const label = install.label;
+  let found = [];
+  try {
+    found = probes.spotlight(install.bundleId);
+  } catch {
+    // 앱 검색을 못 하면 설치 경로만으로 판정한다.
+  }
+  // 지운 직후에는 색인에 설치 경로가 남아 있을 수 있어 그 경로도 뺀다.
+  const notCopies = new Set([build, path].map((item) => item.normalize("NFC")));
+  const elsewhere = found.filter((candidate) => !notCopies.has(candidate.normalize("NFC")));
+  if (elsewhere.length === 0) return { label, state: "missing", detail: `${path}에 설치본 없음` };
+  return {
+    label,
+    state: "old",
+    cause: "elsewhere",
+    detail: `${path}에 없고 같은 앱이 다른 곳에 있음(이름이 바뀌었거나 옮겨진 설치본): ${elsewhere.join(", ")}`,
+  };
 }
 
 function checkAppBundle(install, path, build, sourceVersion, probes) {
@@ -481,7 +552,7 @@ function checkAppBundle(install, path, build, sourceVersion, probes) {
 }
 
 // 번들의 식별자, 버전과 실행 파일. 실행 파일 이름은 번들 밖을 가리키지 않는 파일 이름이어야 한다.
-function readAppBundle(appPath, probes) {
+export function readAppBundle(appPath, probes) {
   const info = probes.appInfo(appPath);
   const name = info.executable;
   if (typeof name !== "string" || name === "" || basename(name) !== name) throw new Error(`실행 파일 이름이 잘못됨: ${name}`);
@@ -584,8 +655,11 @@ function pnpmProvedLockfile(projectDir, lockfile, lockStat) {
 
 // 문서가 적은 현재 버전을 소스 버전과 대조한다. 문장이 없어지면 대조할 곳이 사라진 것이라 없음으로 알린다.
 export function checkDocVersion(productDir, spec, sourceVersion) {
+  return docVersionResult(spec, readSourceVersion(productDir, spec), sourceVersion);
+}
+
+function docVersionResult(spec, documented, sourceVersion) {
   const label = `문서 현재 버전(${spec.file.replace(/^(\.\.\/)+/, "")})`;
-  const documented = readSourceVersion(productDir, spec);
   if (!documented) return { label, state: "missing", detail: `${spec.file}에서 현재 버전 문장을 찾지 못함` };
   if (!sourceVersion) return { label, state: "unchecked", detail: `문서 ${documented}, 소스 버전을 읽지 못함` };
   if (documented !== sourceVersion) return { label, state: "old", cause: "version", detail: `문서는 ${documented}, 소스는 ${sourceVersion}` };
@@ -624,6 +698,61 @@ export function checkProduct(root, product, probes, platform = process.platform)
   }
   for (const folder of product.pnpm ?? []) result.checks.push({ kind: "deps", ...checkPnpmInstall(productDir, folder) });
   return result;
+}
+
+// 문서의 현재 버전만 대조한다. readText는 저장소 루트 기준 경로(/ 구분)의 내용을, 없으면 null을 돌려준다.
+// 작업 폴더 대신 커밋할 내용을 읽게 바꿀 수 있다. 옆 저장소의 제품은 이 저장소의 커밋과 관계없어 뺀다.
+export function checkDocVersions(productList, readText) {
+  return productList
+    .filter((product) => product.docVersion && product.version && !product.dir.startsWith("../"))
+    .map((product) => {
+      const version = versionIn(readText(posix.join(product.dir, product.version.file)), product.version);
+      const documented = versionIn(readText(posix.join(product.dir, product.docVersion.file)), product.docVersion);
+      const check = { kind: "docs", ...docVersionResult(product.docVersion, documented, version) };
+      return { id: product.id, name: product.name, dir: product.dir, version, checks: [check], note: null };
+    });
+}
+
+// apps/ 아래 앱 폴더 가운데 products에 없는 것. 등록하지 않은 앱은 모든 점검에서 빠지므로 커밋 전에 알린다.
+// 한 앱의 플랫폼 하위 폴더(apps/gallery/windows)는 그 앱 폴더로 센다.
+export function unregisteredApps(productList, appFolders) {
+  const registered = new Set(
+    productList.map((product) => product.dir.split("/")).filter(([top]) => top === "apps").map(([, app]) => app),
+  );
+  return [...new Set(appFolders)].filter((app) => !registered.has(app)).sort();
+}
+
+function workingAppFolders(root) {
+  const apps = join(root, "apps");
+  if (!existsSync(apps)) return [];
+  return readdirSync(apps, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+    .map((entry) => entry.name);
+}
+
+// Git 색인에 파일이 있는 앱 폴더. 빈 폴더나 Git에서 제외한 파일만 남은 폴더는 커밋되지 않으므로 세지 않는다.
+function stagedAppFolders(root) {
+  const output = execFileSync("git", ["ls-files", "--cached", "-z", "--", "apps"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+  return output.split("\0").map((path) => path.split("/")).filter((parts) => parts.length > 2).map((parts) => parts[1]);
+}
+
+function workingTreeReader(root) {
+  const physicalRoot = realpathSync(root);
+  return (path) => {
+    const file = join(physicalRoot, path);
+    return existsSync(file) ? readProjectText(file) : null;
+  };
+}
+
+// Git 색인의 내용. 색인에 없는 파일이면 null이다.
+function stagedReader(root) {
+  return (path) => {
+    try {
+      return execFileSync("git", ["show", `:${path}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    } catch {
+      return null;
+    }
+  };
 }
 
 export function checkNodeVersion(root, runningVersion = process.versions.node) {
@@ -694,7 +823,7 @@ function findAdb(platform) {
 }
 
 // 설치 경로의 %환경 변수%(Windows)와 앞머리 ~(홈 폴더)를 푼다. 환경 변수가 비어 있으면 null.
-function expandPath(path) {
+export function expandPath(path) {
   if (path.startsWith("~/")) return join(homedir(), path.slice(2));
   let missing = false;
   const expanded = path.replace(/%([A-Z_]+)%/g, (_, name) => {
@@ -734,12 +863,18 @@ function printReport(node, results, platform) {
 }
 
 function main(args) {
-  const unknown = args.filter((arg) => arg !== "--json");
+  const usage = "사용법: node scripts/build-status.mjs [--json] [--docs [--staged]]";
+  const unknown = args.filter((arg) => !["--json", "--docs", "--staged"].includes(arg));
   if (unknown.length > 0) {
-    console.error(`알 수 없는 인자: ${unknown.join(" ")}\n사용법: node scripts/build-status.mjs [--json]`);
+    console.error(`알 수 없는 인자: ${unknown.join(" ")}\n${usage}`);
+    return 2;
+  }
+  if (args.includes("--staged") && !args.includes("--docs")) {
+    console.error(`--staged는 --docs와 함께 씁니다.\n${usage}`);
     return 2;
   }
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  if (args.includes("--docs")) return mainDocs(root, args);
   const probes = systemProbes();
   const node = checkNodeVersion(root);
   const results = products.map((product) => checkProduct(root, product, probes));
@@ -747,6 +882,36 @@ function main(args) {
   else printReport(node, results, process.platform);
   const states = [node.state, ...results.flatMap((product) => product.checks.map((check) => check.state))];
   return states.some((state) => state === "old" || state === "missing") ? 1 : 0;
+}
+
+function mainDocs(root, args) {
+  const staged = args.includes("--staged");
+  const results = checkDocVersions(products, staged ? stagedReader(root) : workingTreeReader(root));
+  const unregistered = unregisteredApps(products, staged ? stagedAppFolders(root) : workingAppFolders(root));
+  const failed = results.filter((product) => product.checks.some((check) => check.state === "old" || check.state === "missing"));
+  const line = (product, check) => `[${stateLabels[check.state]}] ${product.name} (${product.dir}) ${check.label}: ${check.detail}`;
+  const unregisteredLines = unregistered.map((app) => `[미등록] apps/${app}: scripts/build-status.mjs의 products에 없음`);
+  if (args.includes("--json")) console.log(JSON.stringify({ products: results, unregistered }, null, 2));
+  // 커밋 전 검사는 통과하면 아무것도 출력하지 않는다.
+  else if (!staged) console.log(results.flatMap((product) => product.checks.map((check) => line(product, check))).join("\n"));
+  const where = staged ? "커밋할 내용에서 " : "";
+  const problems = [];
+  if (failed.length > 0) {
+    problems.push(
+      ...(staged ? failed.flatMap((product) => product.checks.map((check) => line(product, check))) : []),
+      `${where}문서의 현재 버전이 소스와 맞지 않습니다. README 현재 상태 절 첫 문장의 현재 버전을 소스와 맞춥니다.`,
+      "형식: docs/development.md의 \"문서의 현재 버전\"",
+    );
+  }
+  if (unregistered.length > 0) {
+    problems.push(
+      ...unregisteredLines,
+      `${where}점검 목록에 없는 앱이 있습니다. 등록하지 않은 앱은 빌드, 설치본, 문서 버전 점검에서 모두 빠집니다.`,
+      "등록 방법: docs/development.md의 \"앱 추가\"",
+    );
+  }
+  if (problems.length > 0 && !args.includes("--json")) console.error(problems.join("\n"));
+  return failed.length > 0 || unregistered.length > 0 ? 1 : 0;
 }
 
 if (import.meta.main) {

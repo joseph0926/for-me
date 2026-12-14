@@ -1,20 +1,24 @@
 #!/usr/bin/env node
 // build-status.mjs가 오래됐거나 없다고 판정한 산출물과 설치본을 맞춘다. 인자 없이 실행하면 할 일만 보여 주고,
-// --apply를 붙이면 빌드하고 Android 기기에 디버그 APK를 덮어쓰기 설치한다. 대상과 명령은 build-status.mjs의
+// --apply를 붙이면 빌드하고 Android 기기에 디버그 APK를 덮어쓰기 설치하며, via가 replace인 Mac 앱은 기존 앱을 백업한 뒤
+// 같은 경로에 바꿔 넣는다. 대상과 명령은 build-status.mjs의
 // products가, 절차와 승인 경계는 docs/development.md의 "빌드와 설치본 맞추기"가 소유한다.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { connect } from "node:net";
-import { dirname, join, relative, resolve } from "node:path";
+import { homedir } from "node:os";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import {
   adbName,
   androidSdkRoot,
   checkProduct,
+  expandPath,
   formatTime,
   noAndroidDevice,
   products,
+  readAppBundle,
   readArtifact,
   sha256,
   stateLabels,
@@ -62,6 +66,7 @@ export function planProduct(product, result, env) {
   for (const install of (product.installs ?? []).filter((item) => !item.os || item.os === env.platform)) {
     if (install.kind === "android") planAndroid(plan, install, rebuild, env);
     else if (install.kind === "exe") planExe(plan, install, productDir, env);
+    else if (install.kind === "app" && install.via === "replace") planMacApp(plan, install, rebuild);
     else if (install.kind === "app" && plan.issues.some((check) => check.kind === "install")) {
       plan.manual.push(`${install.label}: docs/development.md의 macOS 앱 설치본 관리 절차대로 ${install.path}를 맞춥니다`);
     }
@@ -86,6 +91,26 @@ function planAndroid(plan, install, rebuild, env) {
   }
   if (stale.length > 0 || boot) plan.steps.push({ type: "android", install, serials: stale, boot });
   if (stale.length > 0 || boot || rebuild) plan.skipped.push("서명하지 않은 릴리스 APK는 기기에 설치하지 않습니다");
+}
+
+// 설치된 Mac 앱만 바꾼다. 다시 빌드하면 버전이 같아도 내용이 달라질 수 있어 적용할 때 번들 내용을 비교해 정한다.
+// 앱 검색에 나온 다른 사본은 사용자가 만든 것일 수 있어 사람이 정리한다.
+function planMacApp(plan, install, rebuild) {
+  const check = plan.result.checks.find((item) => item.kind === "install" && item.label === install.label);
+  if (check?.state === "missing") {
+    plan.skipped.push(`${install.label}: 설치되지 않은 앱은 새로 설치하지 않습니다`);
+    return;
+  }
+  // 이름이 바뀌었거나 옮겨진 설치본은 어느 쪽을 남길지 사용자가 정한다.
+  if (check?.cause === "elsewhere") {
+    plan.manual.push(`${install.label}: ${check.detail}. 그 앱을 백업하거나 휴지통으로 옮긴 뒤 ${install.path}에 설치합니다`);
+    return;
+  }
+  if (check?.state === "old" || rebuild) plan.steps.push({ type: "mac", install });
+  const search = plan.issues.find((item) => item.kind === "install" && item.cause === "duplicate");
+  if (search) {
+    plan.manual.push(`${search.label}: docs/development.md의 macOS 앱 설치본 관리 절차대로 설치본 밖의 사본을 휴지통이나 백업으로 옮깁니다`);
+  }
 }
 
 // Windows 설치본은 사람이 맞춘다. Claude 데스크톱 앱처럼 패키지로 설치된 앱 안에서 %LOCALAPPDATA%에 쓰면 그 앱만 보는
@@ -138,6 +163,11 @@ function describeStep(step, product, platform) {
   if (step.type === "build") {
     return `빌드: ${product.dir}에서 ${commandText(step.command, platform)}, 이어서 산출물마다 파일에서 읽은 버전과 SHA-256 확인`;
   }
+  if (step.type === "mac") {
+    return `Mac 설치: ${step.install.path}가 ${step.install.sameAs}와 다르면, 앱이 꺼져 있을 때 기존 앱을 `
+      + `~/.for-me/app-backups/${product.id}에 zip으로 백업하고 휴지통으로 옮긴 뒤 같은 경로에 복사하고, `
+      + "서명, 번들 내용, 앱 데이터 파일 해시를 설치 전후로 비교";
+  }
   const targets = [...step.serials, ...(step.boot ? [`가상 기기 ${step.boot}(켜서 확인한 뒤 끔)`] : [])].join(", ");
   return `Android 설치: ${targets}에 소스와 버전이 다르면 ${step.install.apk}의 디버그 APK를 덮어쓰기 설치(adb install -r)하고, `
     + "설치 전후의 앱 데이터 파일 해시, 권한, 최초 설치 시각 비교";
@@ -177,13 +207,22 @@ export function compareSnapshots(before, after) {
   if (before.files === null || after.files === null) {
     unverified.push("앱 데이터 파일: run-as로 읽지 못함(디버그 빌드가 아니거나 기기 조회 실패)");
   } else {
-    for (const [path, hash] of Object.entries(before.files)) {
-      if (!(path in after.files)) changed.push(`파일 ${path}: 사라짐`);
-      else if (after.files[path] !== hash) changed.push(`파일 ${path}: 내용이 바뀜`);
-    }
-    for (const path of Object.keys(after.files)) if (!(path in before.files)) added.push(`파일 ${path}`);
+    const files = compareFiles(before.files, after.files);
+    changed.push(...files.changed);
+    added.push(...files.added);
   }
   return { changed, added, unverified };
+}
+
+// 경로별 해시 두 묶음. 사라지거나 바뀐 파일은 보존 실패(changed), 새로 생긴 파일은 잃은 것이 없어 따로(added) 알린다.
+export function compareFiles(before, after) {
+  const changed = [];
+  for (const [path, hash] of Object.entries(before)) {
+    if (!(path in after)) changed.push(`파일 ${path}: 사라짐`);
+    else if (after[path] !== hash) changed.push(`파일 ${path}: 내용이 바뀜`);
+  }
+  const added = Object.keys(after).filter((path) => !(path in before)).map((path) => `파일 ${path}`);
+  return { changed, added };
 }
 
 export function adbShell(adb, serial, command, timeout = 30000) {
@@ -401,6 +440,11 @@ async function applyPlan(plan, ctx) {
       ok &&= result.ok;
       report.push(...result.report);
     }
+    if (step.type === "mac") {
+      const result = applyMacApp(step, plan, productDir, ctx);
+      ok &&= result.ok;
+      report.push(...result.report);
+    }
   }
   return { ok, report };
 }
@@ -462,6 +506,151 @@ async function applyAndroid(step, plan, productDir, ctx) {
   return { ok, report };
 }
 
+// ---- Mac 앱 설치본
+
+// 폴더 안 파일의 상대 경로별 SHA-256. 링크는 따라가지 않고 가리키는 곳을 적는다. 폴더가 없으면 빈 묶음이다.
+export function hashTree(dir) {
+  const files = {};
+  const visit = (path, rel) => {
+    const stat = lstatSync(path);
+    if (stat.isSymbolicLink()) files[rel] = `링크 ${readlinkSync(path)}`;
+    else if (stat.isDirectory()) for (const entry of readdirSync(path)) visit(join(path, entry), rel ? `${rel}/${entry}` : entry);
+    else files[rel] = sha256(readFileSync(path));
+  };
+  if (existsSync(dir)) visit(dir, "");
+  return files;
+}
+
+function sameFiles(a, b) {
+  const paths = Object.keys(a);
+  return paths.length === Object.keys(b).length && paths.every((path) => a[path] === b[path]);
+}
+
+// 앱 데이터 폴더들의 해시. 경로 앞에 설정의 폴더 표기를 붙여 폴더끼리 섞이지 않게 한다.
+function snapshotAppData(folders) {
+  const files = {};
+  for (const folder of folders) {
+    for (const [path, hash] of Object.entries(hashTree(expandPath(folder)))) files[`${folder}/${path}`] = hash;
+  }
+  return files;
+}
+
+// 운영체제 명령으로 하는 일. 테스트는 이 객체를 바꿔 끼운다. 실패하면 예외를 던진다.
+export function macOps() {
+  const options = { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 300000 };
+  return {
+    // ps의 comm은 macOS에서 실행 파일의 전체 경로다.
+    running(appPath) {
+      const prefix = `${appPath}/Contents/MacOS/`;
+      return execFileSync("ps", ["-axo", "comm="], options).split("\n").some((line) => line.trim().startsWith(prefix));
+    },
+    verifySignature(appPath) {
+      return spawnSync("codesign", ["--verify", "--deep", "--strict", appPath], { stdio: "ignore", timeout: 120000 }).status === 0;
+    },
+    archive(appPath, zipPath) {
+      execFileSync("ditto", ["-c", "-k", "--sequesterRsrc", "--keepParent", appPath, zipPath], options);
+    },
+    archivedSha(zipPath, entry) {
+      return sha256(execFileSync("unzip", ["-p", zipPath, entry], { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 30, timeout: 120000 }));
+    },
+    trash(path) {
+      execFileSync("/usr/bin/trash", [path], options);
+    },
+    copy(from, to) {
+      execFileSync("ditto", [from, to], options);
+    },
+  };
+}
+
+// 설치된 앱을 빌드한 앱으로 바꾼다. 앱이 실행 중이거나 백업을 확인하지 못하면 바꾸지 않는다. 기존 앱은 지우지 않고
+// 백업 zip과 휴지통에 남긴다. 설치 전후 앱 데이터 파일이 사라지거나 바뀌면 보존 실패다.
+export function applyMacApp(step, plan, productDir, ctx) {
+  const { install } = step;
+  const report = [];
+  const stop = (text) => ({ ok: false, report: [...report, `${install.label}: ${text}`] });
+  const target = expandPath(install.path);
+  const build = join(productDir, install.sameAs);
+
+  let built;
+  try {
+    built = readAppBundle(build, ctx.probes);
+  } catch {
+    return stop(`${install.sameAs}에 빌드한 앱이 없거나 Info.plist를 읽지 못해 바꾸지 않음`);
+  }
+  if (built.bundleId !== install.bundleId || built.version !== plan.result.version) {
+    return stop(`빌드한 앱이 ${built.bundleId} ${built.version}라 바꾸지 않음(소스는 ${install.bundleId} ${plan.result.version})`);
+  }
+  if (!ctx.mac.verifySignature(build)) return stop("빌드한 앱의 서명 검사가 실패해 바꾸지 않음");
+  if (!existsSync(target)) {
+    report.push(`${install.label}: ${target}에 앱이 없어 새로 설치하지 않음`);
+    return { ok: true, report };
+  }
+  let installed;
+  try {
+    installed = readAppBundle(target, ctx.probes);
+  } catch {
+    return stop(`${target}의 Info.plist를 읽지 못해 바꾸지 않음`);
+  }
+  if (installed.bundleId !== install.bundleId) return stop(`설치본의 번들 식별자가 ${installed.bundleId}라 바꾸지 않음`);
+  const builtFiles = hashTree(build);
+  if (sameFiles(builtFiles, hashTree(target))) {
+    report.push(`${install.label}: 이미 ${installed.version}, 빌드한 앱과 번들 내용이 같음`);
+    return { ok: true, report };
+  }
+  if (ctx.mac.running(target)) return stop("앱이 실행 중이라 바꾸지 않음. 앱을 끈 뒤 다시 실행합니다");
+
+  const installedSha = sha256(readFileSync(installed.executable));
+  const backupDir = join(ctx.backupRoot, plan.product.id);
+  const zip = join(backupDir, `${basename(target, ".app")}-${installed.version}-${installedSha.slice(0, 8)}.zip`);
+  const entry = `${basename(target)}/Contents/MacOS/${basename(installed.executable)}`;
+  try {
+    mkdirSync(backupDir, { recursive: true });
+    // 같은 이름의 백업은 같은 실행 파일을 이미 담은 것이므로 다시 만들지 않고 아래에서 내용을 확인한다.
+    if (!existsSync(zip)) ctx.mac.archive(target, zip);
+    if (ctx.mac.archivedSha(zip, entry) !== installedSha) return stop(`백업 ${zip}의 실행 파일이 설치본과 달라 바꾸지 않음`);
+  } catch (failure) {
+    return stop(`백업 실패(${failure.message.split("\n")[0]})로 바꾸지 않음`);
+  }
+  report.push(`${install.label}: 기존 ${installed.version}(실행 파일 SHA-256 ${installedSha})을 ${zip}에 백업`);
+
+  const dataBefore = snapshotAppData(install.data ?? []);
+  try {
+    ctx.mac.trash(target);
+  } catch (failure) {
+    return stop(`기존 앱을 휴지통으로 옮기지 못함(${failure.message.split("\n")[0]}). 설치본은 그대로입니다`);
+  }
+  if (existsSync(target)) return stop("휴지통으로 옮긴 뒤에도 기존 앱이 남아 바꾸지 않음");
+  try {
+    ctx.mac.copy(build, target);
+  } catch (failure) {
+    return stop(`복사 실패(${failure.message.split("\n")[0]}). 기존 앱은 휴지통과 ${zip}에 있습니다`);
+  }
+
+  let ok = true;
+  const after = readAppBundle(target, ctx.probes);
+  const afterSha = sha256(readFileSync(after.executable));
+  report.push(`${install.label}: ${installed.version} → ${after.version}, 실행 파일 SHA-256 ${afterSha}`);
+  if (!ctx.mac.verifySignature(target)) {
+    ok = false;
+    report.push("  설치본 서명 검사 실패");
+  }
+  if (!sameFiles(builtFiles, hashTree(target))) {
+    ok = false;
+    report.push(`  설치본 번들 내용이 ${install.sameAs}와 다름`);
+  } else {
+    report.push(`  서명 검사 통과, 번들 파일 ${Object.keys(builtFiles).length}개가 빌드한 앱과 같음`);
+  }
+  const diff = compareFiles(dataBefore, snapshotAppData(install.data ?? []));
+  if (diff.changed.length > 0) {
+    ok = false;
+    report.push(...diff.changed.map((text) => `  보존 실패: ${text}`));
+  } else {
+    report.push(`  보존: 앱 데이터 파일 ${Object.keys(dataBefore).length}개의 SHA-256이 설치 전과 같음`);
+  }
+  report.push(...diff.added.map((text) => `  새로 생김: ${text}`));
+  return { ok, report };
+}
+
 // ---- 실행
 
 function parseArgs(args) {
@@ -502,7 +691,16 @@ async function main(args) {
     return planProduct(product, result, { platform, avds, avd: options.avd, probes, productDir: join(root, product.dir) });
   });
   const pending = plans.filter((plan) => plan.issues.length > 0);
-  const ctx = { root, platform, probes, adb, aapt: findAapt(sdkRoot, platform), emulator: new Emulator(adb, emulatorPath) };
+  const ctx = {
+    root,
+    platform,
+    probes,
+    adb,
+    aapt: findAapt(sdkRoot, platform),
+    emulator: new Emulator(adb, emulatorPath),
+    mac: macOps(),
+    backupRoot: join(homedir(), ".for-me", "app-backups"),
+  };
 
   let exitCode = 0;
   try {
