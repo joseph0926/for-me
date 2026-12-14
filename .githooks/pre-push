@@ -1,0 +1,8 @@
+#!/bin/sh
+# 기능을 바꾼 커밋이 건드린 제품의 버전을 같은 push 안에서 올렸는지 본다. 올리지 않았으면 push를 멈춘다.
+# Git은 push할 ref를 표준 입력으로 넘긴다. 규칙은 docs/development.md의 "버전 올리기"에 있다.
+if ! command -v node >/dev/null 2>&1; then
+  echo "node를 찾지 못해 버전 변경을 확인하지 못했습니다. Node가 있는 터미널에서 다시 push합니다." >&2
+  exit 1
+fi
+exec node scripts/version-check.mjs
