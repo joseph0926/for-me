@@ -2,7 +2,7 @@
 // 읽을거리는 파일 중간의 10~20줄이라 여러 줄에 걸친 주석과 문자열이 어디서 시작했는지 알 수 없다. 그래서 줄 안에서 닫히는 것만 본다.
 
 export type TokenKind = "plain" | "comment" | "string" | "number" | "keyword" | "call" | "type";
-export type Token = { kind: TokenKind; text: string };
+export type Token = { kind: TokenKind; text: string; reference?: boolean };
 
 type Language = {
   lineComment: "//" | "#" | null;
@@ -70,6 +70,7 @@ const json: Language = { ...data, lineComment: null };
 const languages: Record<string, Language> = {
   ts: script, tsx: script, mts: script, cts: script, js: script, jsx: script, mjs: script, cjs: script,
   rs: rust,
+  vue: script, cc: braces, rb: python,
   py: python,
   sh: shell, zsh: shell, bash: shell,
   swift: braces, kt: braces, kts: braces, java: braces, go: braces, c: braces, h: braces, cpp: braces, cs: braces,
@@ -98,9 +99,9 @@ function scanner(language: Language): RegExp {
     comments.length > 0 ? `(?<comment>${comments.join("|")})` : null,
     strings.length > 0 ? `(?<string>${strings.join("|")})` : null,
     "(?<number>\\b\\d(?:\\w|\\.(?=\\d))*)",
-    "(?<word>[A-Za-z_$][\\w$]*)",
+    "(?<word>[\\p{L}_$][\\p{L}\\p{N}_$]*)",
   ];
-  return new RegExp(parts.filter((part) => part !== null).join("|"), "g");
+  return new RegExp(parts.filter((part) => part !== null).join("|"), "gu");
 }
 
 const scanners = new Map<Language, RegExp>();
@@ -114,7 +115,7 @@ function wordKind(word: string, before: string, after: string, language: Languag
 }
 
 /** 파일 확장자로 언어를 고른다. 모르는 확장자는 나누지 않고 한 조각으로 돌려준다. */
-export function highlight(text: string, file: string): Token[] {
+export function highlight(text: string, file: string, references = false): Token[] {
   const extension = file.slice(file.lastIndexOf(".") + 1).toLowerCase();
   const language = languages[extension];
   if (!language || text === "") return [{ kind: "plain", text }];
@@ -132,7 +133,7 @@ export function highlight(text: string, file: string): Token[] {
   const push = (kind: TokenKind, piece: string) => {
     if (piece === "") return;
     const last = tokens.at(-1);
-    if (last && last.kind === kind && kind === "plain") last.text += piece;
+    if (last && !last.reference && last.kind === kind && kind === "plain") last.text += piece;
     else tokens.push({ kind, text: piece });
   };
 
@@ -144,7 +145,16 @@ export function highlight(text: string, file: string): Token[] {
     if (groups.comment !== undefined) push("comment", match[0]);
     else if (groups.string !== undefined) push("string", match[0]);
     else if (groups.number !== undefined) push("number", match[0]);
-    else push(wordKind(match[0], text.slice(0, match.index), text.slice(end), language), match[0]);
+    else {
+      const before = text.slice(0, match.index);
+      const after = text.slice(end);
+      const kind = wordKind(match[0], before, after, language);
+      const member = /(?:^|[^.])\.\s*$/.test(before);
+      const key = /(?:^|[{,])\s*$/.test(before) && /^\s*:(?!:)/.test(after);
+      if (references && kind !== "keyword" && !member && !key) {
+        tokens.push({ kind, text: match[0], reference: true });
+      } else push(kind, match[0]);
+    }
   }
   push("plain", text.slice(end));
   return tokens;

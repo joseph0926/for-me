@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import "@fontsource/ibm-plex-sans-kr/400.css";
 import "@fontsource/ibm-plex-sans-kr/600.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./style.css";
-import { askText, codeRows, fileName, historyGroups, kindLabel, nameParts, timeLabel, type CodeRow, type Note } from "./notes.ts";
-import { highlight } from "./syntax.ts";
+import { askText, codeRows, fileName, historyGroups, kindLabel, timeLabel, type CodeRow, type Note } from "./notes.ts";
+import { CodeBlock } from "./CodeBlock.tsx";
 import { useNotes } from "./useNotes.ts";
 import { useReadingLog } from "./useReadingLog.ts";
 
@@ -60,7 +60,6 @@ function NoteView({ note, arrived }: { note: Note; arrived: boolean }) {
   const rows = codeRows(note);
   const directoryEnd = note.file.lastIndexOf("/") + 1;
   const pathRef = useRef<HTMLSpanElement>(null);
-  const digits = rows.reduce((max, row) => row.type === "gap" ? max : Math.max(max, String(row.line).length), 0);
   const selectPath = () => {
     if (pathRef.current) window.getSelection()?.selectAllChildren(pathRef.current);
   };
@@ -86,13 +85,7 @@ function NoteView({ note, arrived }: { note: Note; arrived: boolean }) {
         </p>
         <AskButton note={note} selectPath={selectPath} />
       </div>
-      <div className="code" role="group" aria-label="코드">
-        <ol style={{ "--digits": `${digits}ch` } as CSSProperties}>
-          {rows.map((row) => (
-            <CodeLine key={row.type === "gap" ? row.key : row.line} row={row} file={note.file} />
-          ))}
-        </ol>
-      </div>
+      <CodeBlock note={note} rows={rows} />
     </article>
   );
 }
@@ -166,45 +159,6 @@ function AskButton({ note, selectPath }: { note: Note; selectPath: () => void })
         </span>
       ))}
     </button>
-  );
-}
-
-function CodeLine({ row, file }: { row: CodeRow; file: string }) {
-  if (row.type === "gap") {
-    return (
-      <li className="gap">
-        <span className="gap-label">{row.hiddenLines}줄 건너뜀</span>
-      </li>
-    );
-  }
-  // 접힌 줄은 원래 들여쓰기에서 두 칸 더 들인다. 좁은 창에서도 코드가 들어갈 폭을 남긴다.
-  const spaces = row.text.match(/^[ \t]*/)?.[0].replaceAll("\t", "    ").length ?? 0;
-  const wrap = { "--wrap-indent": `${Math.min(spaces + 2, 12)}ch` } as CSSProperties;
-  if (row.type === "outside") {
-    return (
-      <li className="outside">
-        <span className="line-number">{row.line}</span>
-        <code style={wrap}>
-          {nameParts(row.text, row.names).map((part, index) =>
-            part.name ? <mark key={index}>{part.text}</mark> : <span key={index}>{part.text}</span>,
-          )}
-        </code>
-      </li>
-    );
-  }
-  return (
-    <li className={row.changed ? "changed" : undefined}>
-      <span className="line-number">{row.line}</span>
-      <code style={wrap}>
-        {highlight(row.text, file).map((token, index) =>
-          token.kind === "plain" ? token.text : (
-            <span key={index} className={`token-${token.kind}`}>
-              {token.text}
-            </span>
-          ),
-        )}
-      </code>
-    </li>
   );
 }
 

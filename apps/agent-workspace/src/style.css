@@ -350,7 +350,6 @@ h1 {
 }
 
 .code li.outside mark {
-  /* 누를 수 없는 이름이라 밑줄 없이, 흐린 선언 줄 안에서 본문색으로만 드러낸다. */
   background: none;
   color: var(--text);
 }
@@ -550,4 +549,84 @@ h1 {
   .ask:active {
     scale: none;
   }
+}
+
+/* 이름의 문법 색과 본문 줄 높이를 유지한다. */
+.reference {
+  text-underline-offset: 3px;
+}
+
+.reference:hover {
+  text-decoration: underline dotted;
+}
+
+.reference[data-current="true"] {
+  text-decoration: underline;
+  background: var(--row-current);
+}
+
+@media (prefers-color-scheme: light) {
+  /* 밝은 화면에서 목록의 선택 배경을 쓰면 타입 이름의 대비가 4.31:1로 떨어진다. */
+  .reference[data-current="true"] {
+    background: var(--row-hover);
+  }
+}
+
+.definition {
+  position: fixed;
+  z-index: 2;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--faint);
+  border-radius: var(--radius);
+  background: var(--code-ground);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.22);
+  outline: none;
+}
+
+.definition header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 14px;
+  background: var(--gap-ground);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.definition-file {
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 13px/1.5 var(--code-font);
+  color: var(--text);
+}
+
+.definition button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.definition button:hover {
+  background: var(--row-current);
+}
+
+.definition .code {
+  padding: 10px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.definition :focus-visible {
+  outline-offset: -2px;
 }
