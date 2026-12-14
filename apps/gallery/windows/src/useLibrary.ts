@@ -1,3 +1,4 @@
+import { enqueueEdit, favoriteEdit } from "../../shared/edits";
 // 보관함을 불러오고, 폴더가 바뀌면 다시 불러오며, 편집은 화면에 먼저 반영한 뒤 저장한다.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
@@ -65,30 +66,12 @@ export function useLibrary(onError: (message: string) => void) {
 
   // pool은 즐겨찾기 뒤집기를 판단할 목록이다. 보관함 밖에서 연 파일처럼 보관함에 없는 항목을 바꿀 때 넘긴다.
   const edit = (action: EditAction, pool: MediaItem[] = items, onSaved?: (op: MetaOp) => void) => {
-    let op: MetaOp;
-    if (action.type === "toggleFavorite") {
-      // 여러 장 중 하나라도 즐겨찾기가 아니면 모두 즐겨찾기로, 모두 즐겨찾기면 모두 뺀다.
-      const ids = new Set(action.ids);
-      const favorite = pool.some((item) => ids.has(item.id) && !item.favorite);
-      op = { type: "patch", ids: action.ids, patch: { favorite } };
-    } else {
-      op = action;
-    }
-    setPending((current) => [...current, op]);
-    // 입력 순서로 저장하고, 실패한 편집만 화면에서 거둔다.
-    writes.current = writes.current.then(async () => {
-      try {
-        await applyMeta(op);
-      } catch (error) {
-        onError(`저장하지 못했습니다: ${String(error)}`);
-        return;
-      } finally {
-        setPending((current) => current.filter((entry) => entry !== op));
-      }
-      savedDuringLoad.current?.push(op);
-      dispatch(op);
-      onSaved?.(op);
-    });
+    const op = action.type === "toggleFavorite" ? favoriteEdit(pool, action.ids) : action;
+    enqueueEdit<MetaOp>(writes, setPending, op, applyMeta, (saved) => {
+      savedDuringLoad.current?.push(saved);
+      dispatch(saved);
+      onSaved?.(saved);
+    }, (message) => onError("저장하지 못했습니다: " + message));
   };
 
   const removeItems = (ids: string[]) => dispatch({ type: "deleteForever", ids });

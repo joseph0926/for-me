@@ -2,7 +2,7 @@
 // 원본 파일과 그 안의 메타데이터는 바꾸지 않는다.
 use std::collections::HashMap;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -20,6 +20,77 @@ pub struct Meta {
     pub color_tag: Option<String>,
     pub trashed: bool,
     pub trash_order: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trash_file: Option<FileStamp>,
+}
+
+// 경로를 재사용한 파일과 같은 파일에 새로 쓴 내용을 모두 구분한다.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileStamp {
+    volume: u64,
+    index: u64,
+    created: std::time::SystemTime,
+    modified: std::time::SystemTime,
+    bytes: u64,
+}
+
+impl FileStamp {
+    pub fn read(path: &Path) -> Result<Self, String> {
+        Self::inspect(path).map_err(|e| format!("파일을 확인하지 못했습니다: {e}"))
+    }
+
+    fn inspect(path: &Path) -> std::io::Result<Self> {
+        if !fs::symlink_metadata(path)?.is_file() {
+            return Err(std::io::ErrorKind::InvalidInput.into());
+        }
+        let file = fs::File::open(path)?;
+        let meta = file.metadata()?;
+        #[cfg(windows)]
+        let (volume, index) = {
+            use std::os::windows::io::AsRawHandle;
+            use windows::Win32::Foundation::HANDLE;
+            use windows::Win32::Storage::FileSystem::{BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle};
+            let mut info = BY_HANDLE_FILE_INFORMATION::default();
+            // file이 열린 동안 해당 핸들의 정보를 초기화한 구조체에 받는다.
+            unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &mut info) }
+                .map_err(std::io::Error::other)?;
+            (u64::from(info.dwVolumeSerialNumber), (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow))
+        };
+        #[cfg(unix)]
+        let (volume, index) = {
+            use std::os::unix::fs::MetadataExt;
+            (meta.dev(), meta.ino())
+        };
+        if index == 0 { return Err(std::io::ErrorKind::Unsupported.into()); }
+        Ok(Self { volume, index, created: meta.created()?, modified: meta.modified()?, bytes: meta.len() })
+    }
+
+    pub fn matches_scan(&self, bytes: u64, created_ms: i64, modified_ms: i64) -> bool {
+        let ms = |time: std::time::SystemTime| time.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        self.bytes == bytes && ms(self.created) == created_ms && ms(self.modified) == modified_ms
+    }
+}
+
+impl Meta {
+    pub fn for_file(&self, path: &Path) -> Self {
+        let mut shown = self.clone();
+        if let Some(expected) = self.trash_file.as_ref().filter(|_| self.trashed) {
+            if FileStamp::read(path).as_ref() != Ok(expected) {
+                shown.trashed = false;
+                shown.trash_order = 0;
+            }
+        }
+        shown
+    }
+
+    pub fn verify_delete(&self, path: &Path) -> Result<(), String> {
+        if !self.trashed { return Err("갤러리 휴지통에 없는 파일입니다".into()); }
+        let expected = self.trash_file.as_ref().ok_or("이전 버전에서 버린 파일입니다. 복원 후 다시 휴지통에 넣어 주세요")?;
+        if &FileStamp::read(path)? != expected {
+            return Err("파일이 바뀌어 옮기지 않았습니다".into());
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -36,28 +107,30 @@ struct StoreData {
 pub struct Store {
     file: PathBuf,
     data: StoreData,
+    writable: bool,
 }
 
 impl Store {
-    // 파일이 깨졌으면 옆에 남겨 두고 빈 보관함으로 시작한다. 그 사실은 경고로 화면까지 전한다.
     pub fn load(file: PathBuf) -> (Store, Option<String>) {
-        let raw = match fs::read_to_string(&file) {
-            Ok(raw) => raw,
-            Err(_) => return (Store { file, data: StoreData::default() }, None),
+        let loaded = match fs::read(&file) {
+            Ok(raw) => serde_json::from_slice(&raw).map_err(|e| e.to_string()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(StoreData::default()),
+            Err(e) => Err(e.to_string()),
         };
-        match serde_json::from_str::<StoreData>(&raw) {
-            Ok(data) => (Store { file, data }, None),
-            Err(error) => {
-                let aside = file.with_extension("broken.json");
-                let _ = fs::rename(&file, &aside);
-                let warning = format!("보관함 정보를 읽지 못해 새로 시작합니다({error}). 이전 파일: {}", aside.display());
-                (Store { file, data: StoreData::default() }, Some(warning))
-            }
+        match loaded {
+            Ok(data) => (Store { file, data, writable: true }, None),
+            Err(error) => (Store { file, data: StoreData::default(), writable: false },
+                Some(format!("보관함을 읽지 못해 저장을 중단했습니다. 파일과 권한을 확인한 뒤 다시 실행하세요. {error}"))),
         }
+    }
+
+    pub fn ensure_writable(&self) -> Result<(), String> {
+        if self.writable { Ok(()) } else { Err("보관함 파일과 권한을 확인한 뒤 다시 실행하세요".into()) }
     }
 
     // 임시 파일에 다 쓴 뒤 바꿔 끼워, 쓰다가 꺼져도 이전 내용이 남게 한다.
     pub fn save(&self) -> Result<(), String> {
+        self.ensure_writable()?;
         if let Some(dir) = self.file.parent() {
             fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
@@ -72,7 +145,15 @@ impl Store {
     }
 
     // 빠진 보관함 폴더의 숨김 표시도 함께 지운다. 같은 경로를 다시 더하면 보이는 상태로 시작한다.
-    pub fn set_roots(&mut self, roots: Vec<String>) {
+    pub fn save_roots(&mut self, roots: Vec<String>) -> Result<(), String> {
+        let mut edited = self.clone();
+        edited.set_roots(roots);
+        edited.save()?;
+        self.data = edited.data;
+        Ok(())
+    }
+
+    fn set_roots(&mut self, roots: Vec<String>) {
         self.data.hidden_roots.retain(|hidden| roots.contains(hidden));
         self.data.roots = roots;
     }
@@ -110,15 +191,21 @@ impl Store {
         }
     }
 
-    pub fn apply_and_save(&mut self, op: MetaOp) -> Result<(), String> {
+    #[cfg(test)]
+    fn apply_and_save(&mut self, op: MetaOp) -> Result<(), String> {
+        self.save_edit(op, |_| Err("파일을 확인하지 못했습니다".into()))
+    }
+
+    pub fn save_edit(&mut self, op: MetaOp, inspect: impl Fn(&str) -> Result<FileStamp, String>) -> Result<(), String> {
+        self.ensure_writable()?;
         let mut edited = self.clone();
-        edited.apply(op)?;
+        edited.apply(op, inspect)?;
         edited.save()?;
         self.data = edited.data;
         Ok(())
     }
 
-    fn apply(&mut self, op: MetaOp) -> Result<(), String> {
+    fn apply(&mut self, op: MetaOp, inspect: impl Fn(&str) -> Result<FileStamp, String>) -> Result<(), String> {
         match op {
             MetaOp::Patch { ids, patch } => {
                 if let Some(rating) = patch.rating {
@@ -132,7 +219,7 @@ impl Store {
                     }
                 }
                 for id in ids {
-                    let meta = self.data.meta.entry(id).or_default();
+                    let meta = self.data.meta.entry(id.clone()).or_default();
                     if let Some(favorite) = patch.favorite {
                         meta.favorite = favorite;
                     }
@@ -143,6 +230,7 @@ impl Store {
                         meta.color_tag = color_tag.clone();
                     }
                     if let Some(trashed) = patch.trashed {
+                        meta.trash_file = if trashed { Some(inspect(&id)?) } else { None };
                         meta.trashed = trashed;
                         meta.trash_order = if trashed { patch.trash_order.unwrap_or(0) } else { 0 };
                     }
@@ -274,4 +362,55 @@ mod tests {
         assert_eq!(meta.note, "처음");
         assert_eq!(meta.tags, ["보관"]);
     }
+    #[test]
+    fn read_failure_never_replaces_the_library() {
+        let dir = temp_dir("read");
+        let file = dir.join("library.json");
+        fs::create_dir(&file).unwrap();
+        let (mut store, warning) = Store::load(file.clone());
+        assert!(warning.is_some());
+        fs::remove_dir(&file).unwrap();
+        let old = br#"{"roots":["old"]}"#;
+        fs::write(&file, old).unwrap();
+        assert!(store.save_roots(vec!["new".into()]).is_err());
+        assert!(store.roots().is_empty());
+        assert_eq!(fs::read(&file).unwrap(), old);
+        for broken in [b"{".as_slice(), &[255]] {
+            fs::write(&file, broken).unwrap();
+            let (store, warning) = Store::load(file.clone());
+            assert!(warning.is_some());
+            assert!(store.save().is_err());
+            assert_eq!(fs::read(&file).unwrap(), broken);
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn only_the_marked_file_can_be_sent_to_the_system_bin() {
+        let dir = temp_dir("identity");
+        let file = dir.join("library.json");
+        let photo = dir.join("photo.jpg");
+        fs::write(&photo, b"one").unwrap();
+        fs::write(&file, br#"{"meta":{"x":{"trashed":true,"rating":4}}}"#).unwrap();
+        let (mut store, warning) = Store::load(file.clone());
+        assert!(warning.is_none());
+        assert!(store.meta("x").unwrap().verify_delete(&photo).is_err());
+        let patch = |trashed: bool| serde_json::from_value::<MetaOp>(serde_json::json!({
+            "type":"patch","ids":["x"],"patch":{"trashed":trashed}
+        })).unwrap();
+        store.apply_and_save(patch(false)).unwrap();
+        assert!(store.meta("x").unwrap().verify_delete(&photo).is_err());
+        store.save_edit(patch(true), |_| FileStamp::read(&photo)).unwrap();
+        let (reopened, _) = Store::load(file);
+        let meta = reopened.meta("x").unwrap();
+        assert_eq!(meta.rating, 4);
+        assert!(meta.verify_delete(&photo).is_ok());
+        fs::rename(&photo, dir.join("old.jpg")).unwrap();
+        fs::write(&photo, b"two").unwrap();
+        assert!(!meta.for_file(&photo).trashed);
+        assert!(meta.verify_delete(&photo).is_err());
+        assert_eq!(fs::read(&photo).unwrap(), b"two");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
 }

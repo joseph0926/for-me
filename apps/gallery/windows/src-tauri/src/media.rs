@@ -148,7 +148,7 @@ impl Scanner {
     }
 }
 
-fn read_info(path: &Path, root: &str, kind: Kind, meta: &fs::Metadata) -> Option<FileInfo> {
+pub fn read_info(path: &Path, root: &str, kind: Kind, meta: &fs::Metadata) -> Option<FileInfo> {
     let probed = probe(path, kind)?;
     Some(FileInfo {
         path: path.to_path_buf(),
@@ -177,7 +177,7 @@ pub fn folder_items(dir: &Path) -> Vec<FileInfo> {
             read_info(&path, &root, kind, &meta)
         })
         .collect();
-    items.sort_by_key(|info| file_name(&info.path).to_lowercase());
+    items.sort_by_cached_key(|info| file_name(&info.path).to_lowercase());
     items
 }
 

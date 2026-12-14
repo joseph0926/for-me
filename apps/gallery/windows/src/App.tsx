@@ -1,10 +1,10 @@
+import { afterRemoval, gridKey, selectItems, visibleItems, type SelectMods } from "../../shared/navigation";
 import { orderedGroups, readSort, type SortPreference } from "../../shared/sort";
 // Windows 갤러리. 왼쪽 목록, 가운데 격자, 오른쪽 정보 패널의 3단에 크게 보기를 겹쳐 띄운다.
 // 화면 구성은 오늘의레퍼런스 2026-11-23-gallery 완성작(r1 Eagle, r2 Microsoft 사진, r3 Picsee, r5 Pixea 조합)을 따랐다.
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { AnimatePresence, motion } from "motion/react";
-import { getRestoredFrame } from "lastframe";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import galleryLogo from "../src-tauri/icons/gallery/128x128.png";
@@ -25,7 +25,7 @@ import { Compare } from "./components/Compare";
 import { ContextMenu, type MenuState } from "./components/ContextMenu";
 import { FilterBar } from "./components/FilterBar";
 import { GridSkeleton } from "./components/GridSkeleton";
-import { Grid, type SelectMods } from "./components/Grid";
+import { Grid } from "./components/Grid";
 import { FolderIcon, InfoIcon, MenuIcon, SearchIcon, TrashIcon } from "./components/Icons";
 import { InfoPanel } from "./components/InfoPanel";
 import { SelectionBar } from "./components/SelectionBar";
@@ -54,7 +54,6 @@ import { isNear } from "./palette";
 import { useLibrary } from "./useLibrary";
 import { useDelayedFlag } from "./useDelayedFlag";
 import { useMediaQuery } from "./useMediaQuery";
-import { useGalleryFrameReady } from "./useGalleryFrameReady";
 
 const wideLayout = () => window.innerWidth >= 1100;
 
@@ -81,7 +80,7 @@ export function App() {
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
-  const [viewerId, setViewerId] = useState<string | null>(null);
+  const [requestedId, setViewerId] = useState<string | null>(null);
   // Windows에서 "열기"로 연 보관함 밖 파일과 같은 폴더의 항목. 열려 있는 동안 크게 보기는 이 목록을 넘긴다.
   const [opened, setExternal] = useState<ExternalView | null>(null);
   const external = useMemo(
@@ -98,30 +97,28 @@ export function App() {
   const mdUp = useMediaQuery("(min-width: 768px)");
   const lgUp = useMediaQuery("(min-width: 1024px)");
   const sidebarAsSheet = !mdUp;
+  const showSkeleton = useDelayedFlag(loadState === "loading");
+
+  const filterPalettes = filters.color ? palettes : null;
+  const matchesColor = useCallback((item: MediaItem, color: string) => isNear(filterPalettes?.[item.id] ?? [], color), [filterPalettes]);
+  const placeItems = useMemo(() => itemsInPlace(items, place, hiddenRoots), [items, place, hiddenRoots]);
+  const groups = useMemo(() => {
+    const filtered = applyFilters(placeItems, filters, matchesColor);
+    return orderedGroups(filtered, sort, place.type === "trash", filters.query);
+  }, [placeItems, place.type, filters, sort, matchesColor]);
+  const ordered = groups.flatMap((group) => group.items);
+  const { orderedIds, visibleSelection, selectedSet, viewerIndex, viewerId } = visibleItems(ordered, selected, requestedId);
+  // 목록에서 빠진 항목이 나중에 다시 보여도 크게 보기를 다시 열지 않는다.
+  if (requestedId !== viewerId) setViewerId(viewerId);
+
   // 크게 보기 중에는 md 이상에서 옆 칸을 쓴다.
   const infoAsSheet = viewerId || external ? !mdUp : !lgUp;
-  const showSkeleton = useDelayedFlag(loadState === "loading");
-  useGalleryFrameReady(loadState !== "loading" && !showSkeleton);
-
-  const matchesColor = useCallback((item: MediaItem, color: string) => isNear(palettes[item.id] ?? [], color), [palettes]);
-  const groups = useMemo(() => {
-    const filtered = applyFilters(itemsInPlace(items, place, hiddenRoots), filters, matchesColor);
-    return orderedGroups(filtered, sort, place.type === "trash", filters.query);
-  }, [items, place, hiddenRoots, filters, sort, matchesColor]);
-  const ordered = groups.flatMap((group) => group.items);
-  const orderedIds = ordered.map((item) => item.id);
-  // Ctrl+A로 수천 개를 고른 뒤에도 렌더마다 목록 크기에 비례하는 비용만 들게 Set으로 찾는다.
-  const selectedIds = new Set(selected);
-  const visibleSelection = ordered.filter((item) => selectedIds.has(item.id));
-  const selectedSet = new Set(visibleSelection.map((item) => item.id));
-  const viewerIndex = viewerId ? orderedIds.indexOf(viewerId) : -1;
   const compareItems = (compareIds ?? []).map((id) => items.find((item) => item.id === id)).filter((item): item is MediaItem => item !== undefined);
   const comparing = compareItems.length === 2;
   const externalIndex = external ? external.items.findIndex((item) => item.id === external.id) : -1;
   const counts = countByKind(ordered);
-  const placeItems = itemsInPlace(items, place, hiddenRoots);
   const tags = allTags(items.filter((item) => !item.trashed));
-  const folders = folderChoices(items, roots);
+  const folders = useMemo(() => folderChoices(items, roots), [items, roots]);
 
   const dismissToast = useCallback((id: number) => setToasts((current) => current.filter((toast) => toast.id !== id)), []);
 
@@ -136,15 +133,9 @@ export function App() {
 
   const select = (id: string, mods: SelectMods) => {
     setFocusId(id);
-    if (mods.range && anchor && orderedIds.includes(anchor)) {
-      const [from, to] = [orderedIds.indexOf(anchor), orderedIds.indexOf(id)].sort((a, b) => a - b);
-      const span = orderedIds.slice(from, to + 1);
-      setSelected(mods.toggle ? [...new Set([...selected, ...span])] : span);
-      return;
-    }
-    setAnchor(id);
-    if (mods.toggle) setSelected(selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id]);
-    else setSelected([id]);
+    const next = selectItems(orderedIds, selected, anchor, id, mods);
+    setSelected(next.selected);
+    setAnchor(next.anchor);
   };
 
   const clearSelection = () => {
@@ -156,9 +147,7 @@ export function App() {
     if (ids.length === 0) return;
     if (viewerId && ids.includes(viewerId)) {
       // 크게 보기에서 지우면 같은 자리의 다음 항목, 마지막이었다면 앞 항목으로 넘어간다.
-      const rest = orderedIds.filter((id) => !ids.includes(id));
-      const next = rest[Math.min(viewerIndex, rest.length - 1)] ?? null;
-      setViewerId(next);
+      setViewerId(afterRemoval(orderedIds, viewerIndex, ids));
     }
     edit({ type: "patch", ids, patch: { trashed: true, trashOrder: Date.now() } }, items, () => {
       showToast(`${ids.length}개를 휴지통으로 옮겼습니다`, () => edit({ type: "patch", ids, patch: { trashed: false } }));
@@ -225,17 +214,29 @@ export function App() {
   };
 
   // Windows가 "열기"로 넘긴 파일을 연다. 처음 켤 때는 Rust가 받아 둔 경로를, 켜져 있을 때는 이벤트로 받은 경로를 쓴다.
-  const openFile = useCallback(
-    async (path: string) => {
-      try {
-        setExternal(await openExternal(path));
+  const opening = useRef(Promise.resolve());
+  const openFile = useCallback((path: string) => {
+    // 외부 파일 목록은 한 곳에서 관리하므로 요청 순서대로 갱신한다.
+    opening.current = opening.current.then(async () => {
+      let shown = false;
+      let finished = false;
+      const show = (view: ExternalView) => {
+        if (finished) return;
+        shown = true;
+        setExternal(view);
         setViewerId(null);
+      };
+      try {
+        const view = await openExternal(path, show);
+        if (!shown) show(view);
+        else setExternal((current) => current?.id === view.id ? view : current);
       } catch (error) {
         showToast(`열지 못했습니다: ${String(error)}`);
+      } finally {
+        finished = true;
       }
-    },
-    [showToast],
-  );
+    });
+  }, [showToast]);
   useEffect(() => {
     void takeOpenedFile().then((path) => {
       if (path) void openFile(path);
@@ -306,29 +307,12 @@ export function App() {
   // 격자의 키보드 조작. 크게 보기와 메뉴가 열려 있으면 그쪽이 키를 받는다.
   useEffect(() => {
     if (viewerId || external || comparing || menu) return;
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      if (target.closest("input, textarea, select, [role='menu']")) return;
-      const ids = visibleSelection.map((item) => item.id);
-      const current = focusId && orderedIds.includes(focusId) ? focusId : null;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
-        event.preventDefault();
-        setSelected(orderedIds);
-        return;
-      }
-      if (event.key.startsWith("Arrow")) {
-        event.preventDefault();
-        const next = neighbour(current, event.key, orderedIds);
-        if (next) select(next, { toggle: false, range: event.shiftKey });
-      } else if ((event.key === "Enter" || event.key === " ") && current) {
-        event.preventDefault();
-        setViewerId(current);
-      } else if (event.key === "Escape") clearSelection();
-      else if (event.key === "Delete" && ids.length > 0 && place.type !== "trash") trash(ids);
-      else if ((event.key === "f" || event.key === "F") && ids.length > 0) edit({ type: "toggleFavorite", ids });
-      else if (/^[0-5]$/.test(event.key) && ids.length > 0) edit({ type: "patch", ids, patch: { rating: Number(event.key) } });
-      else if (event.key === "i" || event.key === "I") setInfoOpen((open) => !open);
-    };
+    const onKey = (event: KeyboardEvent) => gridKey(event, orderedIds, selectedSet, focusId, place.type === "trash", {
+      select, clear: clearSelection, selectAll: setSelected, open: setViewerId, trash,
+      favorite: (ids) => edit({ type: "toggleFavorite", ids }),
+      rate: (ids, rating) => edit({ type: "patch", ids, patch: { rating } }),
+      toggleInfo: () => setInfoOpen((open) => !open),
+    });
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
@@ -509,7 +493,7 @@ export function App() {
             ) : (
               <motion.div
                 key="grid"
-                initial={getRestoredFrame() ? false : { opacity: 0 }}
+                initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
                 className="flex min-h-0 flex-1 flex-col"
@@ -570,7 +554,7 @@ export function App() {
 
       <AnimatePresence>
         {external && externalIndex >= 0 ? (
-          <div className="fixed inset-0 z-30 flex">
+          <div data-viewer-layer="" className="fixed inset-0 z-30 flex">
             <div className="min-w-0 flex-1">
               <Viewer
                 items={external.items}
@@ -590,7 +574,7 @@ export function App() {
             )}
           </div>
         ) : viewerId && viewerIndex >= 0 && (
-          <div className="fixed inset-0 z-30 flex">
+          <div data-viewer-layer="" className="fixed inset-0 z-30 flex">
             <div className="min-w-0 flex-1">
               <Viewer
                 items={ordered}
@@ -671,27 +655,6 @@ export function App() {
   );
 }
 
-// 방향키로 옮길 다음 항목. 위아래는 화면에서 바로 위나 아래 줄 중 가로 가운데가 가장 가까운 칸이다.
-function neighbour(current: string | null, key: string, ids: string[]): string | null {
-  if (ids.length === 0) return null;
-  if (!current) return ids[0];
-  const index = ids.indexOf(current);
-  if (key === "ArrowLeft") return ids[Math.max(0, index - 1)];
-  if (key === "ArrowRight") return ids[Math.min(ids.length - 1, index + 1)];
-  const cells = ids.map((id) => ({ id, rect: document.querySelector(`[data-item="${CSS.escape(id)}"]`)?.getBoundingClientRect() }));
-  const from = cells[index].rect;
-  if (!from) return current;
-  const centerX = from.left + from.width / 2;
-  const down = key === "ArrowDown";
-  const candidates = cells.filter(({ rect }) => rect && (down ? rect.top > from.bottom - 2 : rect.bottom < from.top + 2));
-  if (candidates.length === 0) return current;
-  const nearestRowTop = down
-    ? Math.min(...candidates.map(({ rect }) => rect!.top))
-    : Math.max(...candidates.map(({ rect }) => rect!.top));
-  const row = candidates.filter(({ rect }) => Math.abs(rect!.top - nearestRowTop) < 2);
-  row.sort((a, b) => Math.abs(a.rect!.left + a.rect!.width / 2 - centerX) - Math.abs(b.rect!.left + b.rect!.width / 2 - centerX));
-  return row[0].id;
-}
 
 // 빈 상태(tastepin): 32px 선 아이콘, 할 일을 먼저 말하는 제목, 한 줄 설명과 주 버튼 하나를 가운데에 둔다.
 function EmptyState({ icon, title, body, action }: { icon: ReactNode; title: string; body?: string; action?: { label: string; run: () => void } }) {

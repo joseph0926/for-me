@@ -1,10 +1,9 @@
+import { applyEdit, type ColorTag, type PhotoEdit } from "../../shared/edits";
+export { colorTags, type ColorTag } from "../../shared/edits";
 import type { ItemGroup } from "../../shared/sort";
 
 // 보관함 항목과 그 변경, 보는 위치(폴더 등)와 거르기, 정렬, 날짜 묶음 계산.
 export type MediaKind = "image" | "video" | "gif";
-
-export const colorTags = ["red", "orange", "yellow", "green", "blue", "purple", "gray"] as const;
-export type ColorTag = (typeof colorTags)[number];
 
 export interface MediaItem {
   id: string;
@@ -65,12 +64,9 @@ export const recentWindowMs = 7 * 24 * 60 * 60 * 1000;
 
 // 화면에서 일으키는 편집. 즐겨찾기 뒤집기는 저장하기 전에 patch로 바꾼다(useLibrary의 edit).
 export type EditAction =
-  | { type: "patch"; ids: string[]; patch: MetaPatch }
+  | PhotoEdit<MetaPatch>
   | { type: "toggleFavorite"; ids: string[] }
-  | { type: "rename"; id: string; name: string }
-  | { type: "note"; id: string; note: string }
-  | { type: "addTag"; ids: string[]; tag: string }
-  | { type: "removeTag"; id: string; tag: string };
+  | { type: "rename"; id: string; name: string };
 
 export type MetaPatch = Partial<Pick<MediaItem, "favorite" | "colorTag" | "rating" | "trashed" | "trashOrder">>;
 
@@ -83,28 +79,14 @@ export function libraryReducer(items: MediaItem[], action: LibraryAction): Media
   switch (action.type) {
     case "load":
       return action.items;
-    case "patch": {
-      const ids = new Set(action.ids);
-      return items.map((item) => (ids.has(item.id) ? { ...item, ...action.patch } : item));
-    }
     case "rename":
-      return items.map((item) => (item.id === action.id ? { ...item, name: action.name } : item));
-    case "note":
-      return items.map((item) => (item.id === action.id ? { ...item, note: action.note } : item));
-    case "addTag": {
-      const ids = new Set(action.ids);
-      return items.map((item) =>
-        ids.has(item.id) && !item.tags.includes(action.tag) ? { ...item, tags: [...item.tags, action.tag] } : item,
-      );
-    }
-    case "removeTag":
-      return items.map((item) =>
-        item.id === action.id ? { ...item, tags: item.tags.filter((tag) => tag !== action.tag) } : item,
-      );
+      return items.map((item) => item.id === action.id ? { ...item, name: action.name } : item);
     case "deleteForever": {
       const ids = new Set(action.ids);
       return items.filter((item) => !ids.has(item.id));
     }
+    default:
+      return applyEdit(items, action);
   }
 }
 

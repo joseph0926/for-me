@@ -17,7 +17,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use media::{FileInfo, Kind, Scanner};
-use store::{Meta, MetaOp, Store};
+use store::{FileStamp, Meta, MetaOp, Store};
 use thumbs::{Job, Thumbs};
 use window_state::WindowMemory;
 
@@ -108,7 +108,7 @@ fn build_library(state: &AppState) -> LibraryDto {
         if palette.is_none() {
             missing.push(Job { id: id.clone(), key, path: info.path.clone(), kind: info.kind });
         }
-        let meta = store.meta(&id).cloned().unwrap_or_default();
+        let meta = store.meta(&id).map(|meta| meta.for_file(&info.path)).unwrap_or_default();
         items.push(to_dto(&id, &info, meta, palette));
         index.insert(id, info);
     }
@@ -182,8 +182,7 @@ fn add_roots(app: AppHandle, state: State<AppState>, paths: Vec<String>) -> Resu
         added.push(root);
     }
     if !added.is_empty() {
-        store.set_roots(roots.clone());
-        store.save()?;
+        store.save_roots(roots.clone())?;
         drop(store);
         watch_roots(&state, &roots);
     }
@@ -195,8 +194,7 @@ fn add_roots(app: AppHandle, state: State<AppState>, paths: Vec<String>) -> Resu
 fn remove_root(state: State<AppState>, path: String) -> Result<(), String> {
     let mut store = state.store.lock().unwrap();
     let roots: Vec<String> = store.roots().iter().filter(|root| **root != path).cloned().collect();
-    store.set_roots(roots.clone());
-    store.save()?;
+    store.save_roots(roots.clone())?;
     drop(store);
     watch_roots(&state, &roots);
     Ok(())
@@ -210,7 +208,14 @@ fn set_root_hidden(state: State<AppState>, path: String, hidden: bool) -> Result
 
 #[tauri::command]
 fn apply_meta(state: State<AppState>, op: MetaOp) -> Result<(), String> {
-    state.store.lock().unwrap().apply_and_save(op)
+    state.store.lock().unwrap().save_edit(op, |id| {
+        let info = state.index.read().unwrap().get(id).cloned().ok_or("보관함에 없는 파일입니다")?;
+        let stamp = FileStamp::read(&info.path)?;
+        if !stamp.matches_scan(info.bytes, info.created_ms, info.modified_ms) {
+            return Err("목록을 읽은 뒤 파일이 바뀌었습니다".into());
+        }
+        Ok(stamp)
+    })
 }
 
 #[derive(Serialize)]
@@ -222,6 +227,8 @@ struct DeleteResult {
 // 원본을 Windows 휴지통으로 옮긴다. 파일마다 따로 처리해 하나가 실패해도 나머지는 옮긴다.
 #[tauri::command]
 fn delete_files(state: State<AppState>, ids: Vec<String>) -> Result<DeleteResult, String> {
+    let mut store = state.store.lock().unwrap();
+    store.ensure_writable()?;
     let mut deleted = Vec::new();
     let mut failed = Vec::new();
     let paths: Vec<(String, Option<PathBuf>)> = {
@@ -233,6 +240,11 @@ fn delete_files(state: State<AppState>, ids: Vec<String>) -> Result<DeleteResult
             failed.push(format!("{id}: 보관함에 없는 항목입니다"));
             continue;
         };
+        if let Err(error) = store.meta(&id).ok_or_else(|| "휴지통 기록이 없습니다".to_string())
+            .and_then(|meta| meta.verify_delete(&path)) {
+            failed.push(format!("{}: {error}", media::file_name(&path)));
+            continue;
+        }
         match trash::delete(&path) {
             Ok(()) => {
                 state.scanner.lock().unwrap().forget(&path);
@@ -242,7 +254,6 @@ fn delete_files(state: State<AppState>, ids: Vec<String>) -> Result<DeleteResult
             Err(error) => failed.push(format!("{}: {error}", media::file_name(&path))),
         }
     }
-    let mut store = state.store.lock().unwrap();
     for id in &deleted {
         store.remove_meta(id);
     }
@@ -270,6 +281,7 @@ fn move_files(state: State<AppState>, ids: Vec<String>, dest: String) -> Result<
     let mut moved = Vec::new();
     let mut failed = Vec::new();
     let mut store = state.store.lock().unwrap();
+    store.ensure_writable()?;
     for (id, path) in paths {
         let Some(path) = path else {
             failed.push(format!("{id}: 보관함에 없는 항목입니다"));
@@ -304,16 +316,21 @@ struct ExternalDto {
 }
 
 // 보관함 밖의 파일을 크게 보기로 연다. 같은 폴더의 항목을 앞뒤로 넘길 수 있게 함께 돌려주고, 보관함에는 더하지 않는다.
-#[tauri::command]
-fn open_external(app: AppHandle, state: State<AppState>, path: String) -> Result<ExternalDto, String> {
+#[tauri::command(async)]
+fn open_external(app: AppHandle, state: State<AppState>, path: String, first: tauri::ipc::Channel<ItemDto>) -> Result<ExternalDto, String> {
     let file = PathBuf::from(&path);
-    if media::kind_of(&file).is_none() {
-        return Err(format!("열 수 없는 형식입니다: {}", media::file_name(&file)));
-    }
+    let kind = media::kind_of(&file).ok_or_else(|| format!("열 수 없는 형식입니다: {}", media::file_name(&file)))?;
     let dir = file.parent().ok_or("폴더를 찾을 수 없습니다")?;
-    app.asset_protocol_scope().allow_directory(dir, false).map_err(|e| e.to_string())?;
-    let infos = media::folder_items(dir);
     let target = media::id_of(&file);
+    let info = file.metadata().ok().filter(|m| m.is_file())
+        .and_then(|meta| media::read_info(&file, &dir.to_string_lossy(), kind, &meta))
+        .ok_or_else(|| format!("파일을 읽지 못했습니다: {path}"))?;
+    app.asset_protocol_scope().allow_directory(dir, false).map_err(|e| e.to_string())?;
+    let meta = state.store.lock().unwrap().meta(&target).map(|m| m.for_file(&file)).unwrap_or_default();
+    let dto = to_dto(&target, &info, meta, state.thumbs.palette(&media::thumb_key(&info)));
+    state.external.write().unwrap().insert(target.clone(), info);
+    let _ = first.send(dto);
+    let infos = media::folder_items(dir);
     let index = infos.iter().position(|info| media::id_of(&info.path) == target).ok_or_else(|| format!("파일을 읽지 못했습니다: {path}"))?;
 
     let store = state.store.lock().unwrap();
@@ -323,7 +340,7 @@ fn open_external(app: AppHandle, state: State<AppState>, path: String) -> Result
         .map(|info| {
             let id = media::id_of(&info.path);
             let palette = state.thumbs.palette(&media::thumb_key(&info));
-            let dto = to_dto(&id, &info, store.meta(&id).cloned().unwrap_or_default(), palette);
+            let dto = to_dto(&id, &info, store.meta(&id).map(|meta| meta.for_file(&info.path)).unwrap_or_default(), palette);
             external.insert(id, info);
             dto
         })
@@ -395,12 +412,7 @@ fn forward_changes(app: AppHandle, changes: mpsc::Receiver<()>) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let opened = std::env::current_dir().ok().and_then(|cwd| path_argument(std::env::args_os(), &cwd));
-    let mut builder = tauri::Builder::default();
-    if opened.is_some() {
-        // 탐색기에서 파일을 열면 보관함과 다른 경로로 취급해 지난 보관함 화면을 복원하거나 덮어쓰지 않는다.
-        builder = builder.append_invoke_initialization_script("window.__LASTFRAME_ROUTE__ = '/open-file';");
-    }
-    builder
+    tauri::Builder::default()
         // Windows는 이미 켜져 있을 때 연 파일도 새 프로세스로 보낸다. 새 프로세스는 닫고 켜져 있는 창에서 연다.
         // 이 플러그인은 다른 플러그인보다 먼저 등록해야 한다.
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {

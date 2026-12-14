@@ -1,6 +1,8 @@
 // 달마다 머리글로 묶은 세로 벽돌 격자, 오른쪽 연도 막대와 맨 위로 단추.
 // 달 묶음과 연도 막대는 r2, 격자 모양은 tastepin 사진 갤러리 격자의 세로 벽돌이다(2026-11-26 사용자가 행 맞춤 격자를 고집하지 않기로 함).
 // 파일이 수천 개여도 가볍도록 묶음 높이는 모두 계산해 두고, 화면 근처의 칸만 그린다.
+import { visibleCells } from "../../../shared/viewport";
+import type { SelectMods } from "../../../shared/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -10,10 +12,6 @@ import { countByKind, kindSummary, thumbSrc, type Group, type MediaItem } from "
 import { ArrowUpIcon, CheckIcon, HeartIcon, VideoBadgeIcon } from "./Icons";
 import { colorTagHex } from "./colorTags";
 
-export interface SelectMods {
-  toggle: boolean;
-  range: boolean;
-}
 
 interface GridProps {
   groups: Group[];
@@ -43,6 +41,7 @@ interface GroupLayout {
   // 스크롤 내용 맨 위에서 칸 묶음 시작까지의 거리와 칸 묶음 높이.
   cellsTop: number;
   cellsHeight: number;
+  maxHeight: number;
 }
 
 function layoutGroups(groups: Group[], width: number, columnWidth: number): GroupLayout[] {
@@ -51,7 +50,8 @@ function layoutGroups(groups: Group[], width: number, columnWidth: number): Grou
     const placed = masonry(group.items, width, columnWidth, gap);
     const cellsTop = top + (group.label ? headerHeight : 0);
     top = cellsTop + placed.height + groupGap;
-    return { group, cells: placed.cells, cellsTop, cellsHeight: placed.height };
+    const maxHeight = placed.cells.reduce((max, cell) => Math.max(max, cell.height), 0);
+    return { group, cells: placed.cells, cellsTop, cellsHeight: placed.height, maxHeight };
   });
 }
 
@@ -86,10 +86,11 @@ export function Grid({ groups, columnWidth, selected, focusId, empty, onSelect, 
     if (!element) return;
     setViewport({ top: element.scrollTop, height: element.clientHeight });
     setShowTop(element.scrollTop > 600);
-    const top = element.getBoundingClientRect().top;
+    const limit = element.scrollTop + paddingTop;
     let found: string | null = null;
-    for (const section of element.querySelectorAll<HTMLElement>("[data-group-year]")) {
-      if (section.getBoundingClientRect().top - top <= 8) found = section.dataset.groupYear ?? found;
+    for (const layout of layouts) {
+      if (layout.cellsTop - (layout.group.label ? headerHeight : 0) > limit) break;
+      found = layout.group.year ?? found;
     }
     setScrolledYear(found);
   };
@@ -222,8 +223,7 @@ function GroupCells({ layout, viewport, selected, focusId, onSelect, onOpen, onC
   const to = viewport.top + viewport.height + overscan - layout.cellsTop;
   return (
     <div className="relative" style={{ height: layout.cellsHeight }}>
-      {layout.cells.map(({ item, x, y, width, height }) =>
-        y + height < from || y > to ? null : (
+      {visibleCells(layout.cells, layout.maxHeight, from, to).map(({ item, x, y, width, height }) => (
           <div key={item.id} className="absolute" style={{ left: x, top: y }}>
             <Tile
               item={item}
@@ -237,8 +237,7 @@ function GroupCells({ layout, viewport, selected, focusId, onSelect, onOpen, onC
               onContextMenu={onContextMenu}
             />
           </div>
-        ),
-      )}
+        ))}
     </div>
   );
 }
@@ -286,7 +285,6 @@ function Tile({ item, width, height, selected, focused, selecting, onSelect, onO
       ) : (
         <img
           src={src}
-          crossOrigin="anonymous"
           alt=""
           loading="lazy"
           decoding="async"

@@ -1,5 +1,5 @@
 // Rust 쪽 명령과 이벤트. 받은 항목을 화면의 MediaItem으로 바꾼다.
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 import { colorTags, type ColorTag, type EditAction, type MediaItem, type MediaKind } from "./library";
@@ -57,8 +57,11 @@ export interface ExternalView {
 }
 
 // 보관함 밖의 파일을 같은 폴더의 항목과 함께 연다. 보관함에는 더하지 않는다.
-export async function openExternal(path: string): Promise<ExternalView> {
-  const raw = await invoke<{ items: ItemDto[]; index: number }>("open_external", { path });
+export async function openExternal(path: string, show: (view: ExternalView) => void): Promise<ExternalView> {
+  const first = new Channel<ItemDto>((item) => {
+    show({ items: [toItem(item)], id: item.id, palettes: item.palette ? { [item.id]: item.palette } : {} });
+  });
+  const raw = await invoke<{ items: ItemDto[]; index: number }>("open_external", { path, first });
   const palettes: Record<string, string[]> = {};
   for (const dto of raw.items) {
     if (dto.palette) palettes[dto.id] = dto.palette;
@@ -85,8 +88,8 @@ function toItem(dto: ItemDto): MediaItem {
     id: dto.id,
     kind: dto.kind,
     src: convertFileSrc(dto.path),
-    // 0.2.0까지 저장한 응답에는 픽셀 읽기 허용 헤더가 없어 주소도 구분한다.
-    thumb: `${convertFileSrc(dto.id, "thumb")}?v=${encodeURIComponent(dto.version)}&copy=1`,
+    // 파일이 바뀌면 저장된 썸네일 대신 새 썸네일을 받는다.
+    thumb: `${convertFileSrc(dto.id, "thumb")}?v=${encodeURIComponent(dto.version)}`,
     path: dto.path,
     name: dto.title ?? dto.fileName,
     fileName: dto.fileName,
