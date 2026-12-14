@@ -1,5 +1,31 @@
 fn main() {
     tauri_build::build();
+    println!("cargo:rerun-if-changed=native");
+    let mut build = cc::Build::new();
+    match std::env::var("CARGO_CFG_TARGET_OS").unwrap().as_str() {
+        "macos" => {
+            build
+                .file("native/movie.m")
+                .flag("-fobjc-arc")
+                .flag("-fblocks")
+                .opt_level(2)
+                .compile("movie");
+            for framework in ["Foundation", "AVFoundation", "CoreMedia", "CoreVideo"] {
+                println!("cargo:rustc-link-lib=framework={framework}");
+            }
+        }
+        "windows" => {
+            build
+                .cpp(true)
+                .file("native/movie.cpp")
+                .opt_level(2)
+                .compile("movie");
+            for library in ["mfplat", "mfreadwrite", "mfuuid", "ole32"] {
+                println!("cargo:rustc-link-lib={library}");
+            }
+        }
+        _ => {}
+    }
     #[cfg(target_os = "macos")]
     link_swift_runtime_libraries();
 }
