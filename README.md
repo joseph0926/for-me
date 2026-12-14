@@ -20,10 +20,10 @@
 | [Trackfold](apps/music/README.md) | `apps/music` | Android | 음악을 묶어 찾고 여러 곡을 재생 목록에 담습니다. |
 | [Stillfold](apps/gallery/README.md) | `apps/gallery` | Android, macOS, Windows | Android는 날짜별 보관함과 앨범을, Mac과 Windows는 폴더의 사진 훑기와 두 장 비교를 제공합니다. |
 | [Lineglow](apps/english/README.md) | `apps/english` | Android | 단어를 복습하고 짧은 글부터 독해를 연습합니다. |
-| [screen-gif](apps/screen-gif/README.md) | `apps/screen-gif` | Windows, macOS | 선택한 영역이나 창을 GIF로 저장합니다. |
+| [screen-gif](apps/screen-gif/README.md) | `apps/screen-gif` | Windows, macOS | 선택한 영역이나 창을 GIF 또는 무음 MP4로 저장합니다. |
 | [TermKeys](apps/termkeys/README.md) | `apps/termkeys` | macOS | 기본 터미널에서 줄의 처음과 끝으로 이동하고 링크를 엽니다. |
 | [Screen Note](apps/screen-note/README.md) | `apps/screen-note` | macOS, Windows | 이미지를 보기 모드로 열고 GIF를 재생합니다. Stillfold에서 편집을 선택하면 정지 이미지에 바로 메모하거나 자른 뒤 복사본을 저장할 수 있습니다. |
-| [Agent Workspace](apps/agent-workspace/README.md) | `apps/agent-workspace` | macOS | 에이전트가 작업 끝에 남긴 읽을거리(코드 10~20줄과 이유 한 줄)를 보여 주는 창입니다. |
+| [Linemark](apps/agent-workspace/README.md) | `apps/agent-workspace` | macOS | 에이전트가 작업 끝에 남긴 읽을거리(코드 10~20줄과 이유 한 줄)를 보여 주는 창입니다. |
 | [사용과 개발 기록](apps/journal/README.md) | `apps/journal` | 로컬 웹과 개발 AI | 요청, 사용 경험, 변경, 검증과 버전을 연결합니다. 개인 기록은 로컬 파일에 보관합니다. |
 | [폰 원격 설정 가이드](apps/remote-guide/README.md) | `apps/remote-guide` | 로컬 웹 | 갤럭시 S25에서 컴퓨터의 Claude Code와 Codex에 일을 맡기는 공식 기능을 처음부터 따라 하는 가이드입니다. |
 
