@@ -18,7 +18,7 @@ export type WindowTarget = {
 export type Target = { kind: "region"; rect: ScreenRect } | { kind: "window"; id: number };
 
 /** `elapsedMs`는 녹화 중일 때 Rust가 잰 녹화 경과 시간이다. */
-export type ViewSession = { id: number; error: string | null; elapsedMs: number | null };
+export type ViewSession = { id: number; format: "GIF" | "MP4" | null; saving: boolean; error: string | null; elapsedMs: number | null };
 export const viewSession = () => invoke<ViewSession | null>("view_session");
 export type OverlayFrame = { left: number; top: number; unitsPerPoint: number; pixelsPerPoint: number };
 export const readOverlayFrame = () => invoke<OverlayFrame>("overlay_frame");

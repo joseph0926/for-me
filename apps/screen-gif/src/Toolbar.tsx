@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, type ButtonHTMLAttributes } from "react";
 
-import { cancelRecording, stopRecording } from "./commands";
+import { cancelRecording, stopRecording, type ViewSession } from "./commands";
 
 /** 저장이 이보다 빨리 끝나면 저장 중 표시 없이 창이 닫힌다 */
 const SAVING_LABEL_DELAY_MS = 300;
@@ -12,25 +12,26 @@ type Phase = { kind: "recording" } | { kind: "saving" } | { kind: "failed"; mess
  * `error`는 저장 실패나 녹화가 도중에 멈춘 이유다. `initialElapsedMs`는 막대가 처음 그려질 때까지 녹화가
  * 이미 진행된 시간이며, 이후 값은 막대가 직접 센다.
  */
-export function Toolbar({ id, error, initialElapsedMs }: { id: number; error: string | null; initialElapsedMs: number }) {
+export function Toolbar({ id, format, saving, error, initialElapsedMs }: Omit<ViewSession, "elapsedMs"> & { initialElapsedMs: number }) {
   const [startedAt] = useState(() => Date.now() - initialElapsedMs);
   const [elapsedSeconds, setElapsedSeconds] = useState(() => Math.floor(initialElapsedMs / 1000));
   const [phase, setPhase] = useState<Phase>({ kind: "recording" });
   const [showSavingLabel, setShowSavingLabel] = useState(false);
 
+  const isSaving = saving || phase.kind === "saving";
   const failure = error ?? (phase.kind === "failed" ? phase.message : null);
 
   useEffect(() => {
-    if (failure || phase.kind !== "recording") return;
+    if (failure || isSaving) return;
     const timer = window.setInterval(() => setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000)), 250);
     return () => window.clearInterval(timer);
-  }, [failure, phase.kind, startedAt]);
+  }, [failure, isSaving, startedAt]);
 
   useEffect(() => {
-    if (phase.kind !== "saving") return;
+    if (!isSaving) return;
     const timer = window.setTimeout(() => setShowSavingLabel(true), SAVING_LABEL_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [phase.kind]);
+  }, [isSaving]);
 
   const onStop = () => {
     setPhase({ kind: "saving" });
@@ -54,13 +55,16 @@ export function Toolbar({ id, error, initialElapsedMs }: { id: number; error: st
             {failure}
           </span>
         ) : (
-          <Rolling text={formatElapsed(elapsedSeconds)} className="text-[15px] font-semibold tabular-nums" />
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold">{format}</span>
+            <Rolling text={formatElapsed(elapsedSeconds)} className="text-[15px] font-semibold tabular-nums" />
+          </div>
         )}
       </div>
-      <ToolbarButton variant="secondary" onClick={() => void cancelRecording(id)} disabled={!failure && phase.kind === "saving"}>
+      <ToolbarButton variant="secondary" onClick={() => void cancelRecording(id)} disabled={!failure && isSaving}>
         {failure ? "닫기" : "취소"}
       </ToolbarButton>
-      <ToolbarButton variant="primary" onClick={onStop} disabled={!!failure || phase.kind !== "recording"}>
+      <ToolbarButton variant="primary" onClick={onStop} disabled={!!failure || isSaving}>
         <SwapLabel labels={STOP_LABELS} current={!failure && showSavingLabel ? "저장 중" : "정지"} />
       </ToolbarButton>
     </motion.div>
