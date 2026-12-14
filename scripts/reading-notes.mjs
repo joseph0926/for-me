@@ -2,7 +2,7 @@
 // 에이전트가 작업 끝에 "사람이 읽어 볼 코드 한 곳"을 남기는 기록 명령과, 빠뜨린 턴을 한 번 되돌려 보내는
 // Claude Code 작업 종료 훅(Stop)이다. 무엇을 왜 만드는지는 docs/agent-workspace.md가 소유한다.
 // 읽을거리에는 코드 조각이 들어가므로 저장소가 아니라 이 머신의 홈 폴더(~/.agent-workspace)에만 쓴다.
-// 훅은 enroll로 등록한 세션에서만 동작하고, 세션 ID가 없거나 등록되지 않았으면 아무것도 하지 않는다.
+// 여기의 stop-hook은 등록한 세션에서만 동작한다. Codex용 처리는 codex-reading.mjs에 있다.
 // 훅이 실패하거나 판단할 수 없으면 아무것도 출력하지 않아 턴을 막지 않는다.
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -21,21 +21,22 @@ export const kinds = {
 };
 
 // 훅이 "코드를 고친 턴"으로 보는 확장자. 문서와 설정 파일(md, json, toml, yaml, xml)은 읽을거리 대상이 아니다.
-const codeFile = /\.(c|cc|cjs|cpp|cs|css|go|h|html|java|js|jsx|kt|kts|mjs|py|rb|rs|scss|sh|sql|swift|ts|tsx|vue)$/i;
+export const codeFile = /\.(c|cc|cjs|cpp|cs|css|go|h|html|java|js|jsx|kt|kts|mjs|py|rb|rs|scss|sh|sql|swift|ts|tsx|vue)$/i;
 const editTools = new Set(["Edit", "MultiEdit", "Write", "NotebookEdit"]);
 
 function dataDir() {
   return process.env.AGENT_WORKSPACE_DIR || join(homedir(), ".agent-workspace");
 }
 
-const files = {
+export const files = {
   notes: () => join(dataDir(), "notes.jsonl"),
   sessions: () => join(dataDir(), "sessions.jsonl"),
   hook: () => join(dataDir(), "hook.jsonl"),
+  reads: () => join(dataDir(), "reads.jsonl"),
 };
 
 // 한 줄이 깨져도 나머지 기록은 읽는다.
-function readJsonl(path) {
+export function readJsonl(path) {
   if (!existsSync(path)) return [];
   const records = [];
   for (const line of readFileSync(path, "utf8").split("\n")) {
@@ -49,9 +50,9 @@ function readJsonl(path) {
   return records;
 }
 
-function appendJsonl(path, record) {
-  mkdirSync(dirname(path), { recursive: true });
-  appendFileSync(path, JSON.stringify(record) + "\n");
+export function appendJsonl(path, record) {
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  appendFileSync(path, JSON.stringify(record) + "\n", { mode: 0o600 });
 }
 
 class UsageError extends Error {}
@@ -173,7 +174,7 @@ export function outsideNames(lines, start, end, limit = maxOutsideLines) {
     .map((line) => ({ line, names: byLine.get(line), text: lines[line - 1].trim().slice(0, 160) }));
 }
 
-function checkedWhy(why) {
+export function checkedWhy(why) {
   const text = (why ?? "").trim();
   if (!text) throw new UsageError("--why에 이유 한 줄이 필요합니다.");
   if (/[\r\n]/.test(text)) throw new UsageError("--why는 한 줄이어야 합니다.");
@@ -192,9 +193,11 @@ export function buildNote({ file, lines, kind, why, cwd, sessionId, now = new Da
     throw new UsageError(`한 곳은 ${maxLines}줄 이하입니다(지금 ${end - start + 1}줄). 가장 중요한 부분만 고르세요.`);
   }
   const given = resolve(cwd, file);
+  if (forbiddenFile(given)) throw new UsageError("기록할 수 없는 파일입니다.");
   if (!existsSync(given) || !statSync(given).isFile()) throw new UsageError(`파일이 없습니다: ${given}`);
   // Git이 알려 주는 저장소 경로는 링크를 푼 경로라서, 같은 기준으로 맞춰야 저장소 안 상대 경로가 나온다.
   const path = realpathSync(given);
+  if (forbiddenFile(path)) throw new UsageError("기록할 수 없는 파일입니다.");
   const text = readFileSync(path, "utf8").split(/\r?\n/);
   if (end > text.length) throw new UsageError(`${file}은 ${text.length}줄입니다. 범위를 확인하세요: ${lines}`);
   const { root, changedLines } = changedInRange(path, start, end);
@@ -213,6 +216,10 @@ export function buildNote({ file, lines, kind, why, cwd, sessionId, now = new Da
     changedLines,
     outside: outsideNames(text, start, end),
   };
+}
+
+export function forbiddenFile(path) {
+  return /(^|[/\\])\.env(?:[./\\]|$)/i.test(path);
 }
 
 function isHumanPrompt(entry) {
@@ -389,11 +396,15 @@ function list(parsed) {
   }
 }
 
+function turnKey(event) {
+  return JSON.stringify([event.agent, event.sessionId, event.turnId ?? event.turnStartedAt]);
+}
+
 // 한 턴에 훅이 여러 번 불릴 수 있어 판정 건수가 아니라 턴 단위로 센다.
 export function summarizeTurns(events) {
   const turns = new Map();
   for (const event of events) {
-    const key = `${event.sessionId}|${event.turnStartedAt}`;
+    const key = turnKey(event);
     turns.set(key, [...(turns.get(key) ?? []), event.outcome]);
   }
   const summary = { noCodeEdit: 0, self: 0, blocked: 0, recordedAfterBlock: 0, missingAfterBlock: 0 };
@@ -404,23 +415,51 @@ export function summarizeTurns(events) {
       else if (outcomes.includes("missing-after-block")) summary.missingAfterBlock += 1;
     } else if (outcomes.includes("recorded")) {
       summary.self += 1;
-    } else {
+    } else if (outcomes.includes("no-code-edit")) {
       summary.noCodeEdit += 1;
     }
   }
   return summary;
 }
 
-function stats() {
-  const events = readJsonl(files.hook());
+// 같은 보기를 주기적으로 덧붙이므로 마지막 값만 쓴다. 여러 번 본 읽을거리도 한 건이다.
+export function exposure(notes, reads) {
+  const ids = new Set(notes.filter((note) => note.type === "note").map((note) => note.id));
+  const views = new Map();
+  for (const view of reads) {
+    if (typeof view?.viewId === "string" && ids.has(view.noteId) && Number.isFinite(view.visibleMs)) {
+      views.set(view.viewId, view);
+    }
+  }
+  const seen = new Set();
+  for (const view of views.values()) if (view.visibleMs > 10_000) seen.add(view.noteId);
+  return { count: seen.size, total: ids.size };
+}
+
+function stats(codexOnly) {
+  const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const selected = (row) => row && (!codexOnly || (row.agent === "codex" && Date.parse(row.at) >= since));
+  const events = readJsonl(files.hook()).filter(selected);
+  if (codexOnly) console.log("최근 7일에 기록한 Codex 작업");
   const turns = summarizeTurns(events);
   const extra = events.map((event) => event.extraTurnMs).filter((ms) => typeof ms === "number").sort((a, b) => a - b);
-  console.log(`코드를 고친 턴 ${turns.self + turns.blocked}개 (코드를 고치지 않아 지나간 턴 ${turns.noCodeEdit}개)`);
+  const edited = new Set(events.filter((e) => e.outcome !== "no-code-edit").map(turnKey));
+  console.log(`코드를 고친 턴 ${edited.size}개` + (codexOnly ? "" : ` (코드를 고치지 않아 지나간 턴 ${turns.noCodeEdit}개)`));
+  if (codexOnly) {
+    const failed = events.filter((e) => e.outcome === "failed").length;
+    const missing = events.filter((e) => e.outcome === "missing").length;
+    console.log(`  기록 실패 ${failed} / 다른 자동화가 이미 작업을 연장해 건너뜀 ${missing}`);
+  }
   console.log(`  스스로 남김 ${turns.self} / 훅이 되돌림 ${turns.blocked}`);
   console.log(`  되돌린 뒤 남김 ${turns.recordedAfterBlock} / 되돌려도 안 남김 ${turns.missingAfterBlock}`);
   if (extra.length > 0) console.log(`  추가 턴에 걸린 시간 중앙값 ${Math.round(extra[Math.floor(extra.length / 2)] / 1000)}초 (${extra.length}건)`);
-  const records = readJsonl(files.notes());
+  const records = readJsonl(files.notes()).filter(selected);
   console.log(`읽을거리 ${records.filter((r) => r.type === "note").length}건, 건너뜀 ${records.filter((r) => r.type === "skip").length}건`);
+  if (codexOnly) {
+    const { count, total } = exposure(records, readJsonl(files.reads()));
+    const ratio = total ? `${(100 * count / total).toFixed(1)}%` : "집계 대상 없음";
+    console.log(`한 번에 10초 넘게 화면에 보인 읽을거리 ${count}/${total}건 (${ratio})`);
+  }
 }
 
 function main([command, ...args]) {
@@ -442,8 +481,9 @@ function main([command, ...args]) {
   } else if (command === "list") {
     list(only(parsed, ["limit"]));
   } else if (command === "stats") {
-    only(parsed, []);
-    stats();
+    only(parsed, ["agent"]);
+    if (parsed.agent && parsed.agent !== "codex") throw new UsageError("--agent에는 codex만 쓸 수 있습니다.");
+    stats(parsed.agent === "codex");
   } else {
     throw new UsageError("사용법: reading-notes.mjs <add|skip|enroll|list|stats|stop-hook> [--이름 값 ...]");
   }
