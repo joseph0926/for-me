@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { askText, codeRows, kindLabel, nameParts, parseNote, parseNotes, timeLabel } from "../src/notes.ts";
+import { askText, codeRows, historyGroups, kindLabel, nameParts, parseNote, parseNotes, timeLabel } from "../src/notes.ts";
 
 // 기록 명령(scripts/reading-notes.mjs)이 남기는 모양 그대로다.
 const recorded = {
@@ -121,4 +121,14 @@ test("오늘 것은 시각만, 지난 것은 날짜를 붙여 보여 준다", ()
   assert.equal(timeLabel(new Date(2026, 11, 12, 23, 59).toISOString(), now), "12월 12일 23:59");
   assert.equal(timeLabel(new Date(2025, 0, 2, 7, 30).toISOString(), now), "2025년 1월 2일 07:30");
   assert.equal(timeLabel("언젠가", now), "언젠가");
+});
+
+test("자정을 넘은 목록을 현지 날짜로 나누고 시각이 어긋난 기록도 도착 순서대로 둔다", () => {
+  const times = ["2026-01-01T00:05", "2026-01-01T00:01", "2025-12-31T23:59", "2026-01-01T00:00", "미상"];
+  const notes = times.map((at, i) => ({ ...parseNote(recorded), at, id: String(i) }));
+  const groups = historyGroups(notes, new Date(2026, 0, 1));
+  assert.deepEqual(groups.map(group => group.day), ["1월 1일", "2025년 12월 31일", "1월 1일", "날짜 미상"]);
+  assert.deepEqual(groups.flatMap(group => group.entries.map(({ note, time }) => [note.id, time])), [
+    ["0", "00:05"], ["1", "00:01"], ["2", "23:59"], ["3", "00:00"], ["4", "미상"],
+  ]);
 });
