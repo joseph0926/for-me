@@ -1,33 +1,53 @@
-// 보관함 항목의 대표 색을 하나씩 읽어 둔다. 읽기 실패한 항목은 빈 목록으로 남겨 다시 시도하지 않는다.
 import { useEffect, useRef, useState } from "react";
 
-import { thumbSrc, type MediaItem } from "./library";
+import type { MediaItem } from "./library";
+import { cached, saveCached } from "./mediaCache";
 import { extractPalette } from "./palette";
 
-export function usePalettes(items: MediaItem[]): Record<string, string[]> {
+// 보관함을 다시 읽을 때만 작업을 교체한다. 별점이나 동영상 크기 변경은 색에 영향을 주지 않는다.
+export function usePalettes(items: MediaItem[], paused: boolean): Record<string, string[]> {
   const [palettes, setPalettes] = useState<Record<string, string[]>>({});
-  // 이미 읽은 항목. 비동기 작업 안에서 확인하려고 state와 함께 채운다.
-  const read = useRef(new Map<string, string>());
-  // 즐겨찾기나 별점이 바뀌어도 항목 배열은 새로 만들어지므로, 항목 구성이 바뀔 때만 다시 돈다.
-  const sourcesKey = JSON.stringify(items.map((item) => [item.id, thumbSrc(item)]));
+  const read = useRef(new Map<string, string[]>());
 
   useEffect(() => {
+    if (paused) return;
     let cancelled = false;
-    const sources = JSON.parse(sourcesKey) as [string, string][];
-    (async () => {
-      for (const [id, src] of sources) {
+    const sources = new Set(items.map((item) => item.src));
+    for (const src of read.current.keys()) if (!sources.has(src)) read.current.delete(src);
+    const colors: Record<string, string[]> = {};
+    const queue: MediaItem[] = [];
+    for (const item of items) {
+      const value = read.current.get(item.src);
+      if (value) colors[item.id] = value;
+      else if (item.kind !== "video") queue.push(item);
+    }
+    setPalettes({ ...colors });
+    const timer = window.setTimeout(async () => {
+      let lastUpdate = performance.now();
+      for (let i = 0; i < queue.length; i++) {
+        const { src, id } = queue[i];
+        let palette = await cached("colors", src);
         if (cancelled) return;
-        if (read.current.get(id) === src) continue;
-        const palette = await extractPalette(src).catch(() => []);
+        if (!palette) {
+          const cover = await cached("covers", src);
+          if (cancelled) return;
+          palette = await extractPalette(cover ?? src).catch(() => []);
+          if (palette.length) void saveCached("colors", src, palette);
+        }
         if (cancelled) return;
-        read.current.set(id, src);
-        setPalettes((previous) => ({ ...previous, [id]: palette }));
+        read.current.set(src, palette);
+        colors[id] = palette;
+        if (i === 0 || i === queue.length - 1 || performance.now() - lastUpdate >= 250) {
+          setPalettes({ ...colors });
+          lastUpdate = performance.now();
+        }
       }
-    })();
+    }, 500);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [sourcesKey]);
+  }, [items, paused]);
 
   return palettes;
 }

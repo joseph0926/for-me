@@ -2,7 +2,8 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
-import { versionedSource, type ColorTag, type MediaItem, type MediaKind } from "./library";
+import type { PhotoMeta as Meta } from "../../shared/edits";
+import { versionedSource, type MediaItem, type MediaKind } from "./library";
 
 export interface FolderView {
   id: string;
@@ -12,13 +13,7 @@ export interface FolderView {
   hidden: boolean;
 }
 
-export interface Meta {
-  favorite: boolean;
-  colorTag: ColorTag | null;
-  note: string;
-  tags: string[];
-  rating: number;
-}
+export type { PhotoMeta as Meta } from "../../shared/edits";
 
 export interface Scanned {
   path: string;
@@ -29,12 +24,14 @@ export interface Scanned {
   height: number;
   bytes: number;
   modifiedMs: number;
+  stamp?: string;
   takenAt: string | null;
   createdMs: number;
   folderId: string;
 }
 
 interface ItemView extends Scanned {
+  id: string;
   meta: Meta;
   trashedPath: string | null;
 }
@@ -49,7 +46,7 @@ export interface LibraryView {
 
 export interface OpResult {
   path: string;
-  newPath: string | null;
+  newId: string | null;
   error: string | null;
 }
 
@@ -62,15 +59,15 @@ function localStamp(ms: number): string {
 /// 읽은 항목을 화면 항목으로 바꾼다. 찍은 날이 없으면 파일을 만든 시각을 쓴다.
 export function toItems(view: LibraryView): MediaItem[] {
   const folders = new Map(view.folders.map((folder) => [folder.id, folder]));
-  return view.items.map((item, index) => fromScanned(item, item.meta, item.trashedPath, folders.get(item.folderId), index + 1));
+  return view.items.map((item, index) => fromScanned(item, item.meta, item.trashedPath, folders.get(item.folderId), index + 1, item.id));
 }
 
-export function fromScanned(item: Scanned, meta: Meta, trashedPath: string | null, folder?: FolderView, trashOrder = 0): MediaItem {
+export function fromScanned(item: Scanned, meta: Meta, trashedPath: string | null, folder?: FolderView, trashOrder = 0, id = item.path): MediaItem {
   const shownPath = trashedPath ?? item.path;
   const root = folder?.path ?? "";
   const relative = root ? item.path.slice(root.replace(/\/$/, "").length + 1) : "";
   return {
-    id: item.path,
+    id,
     path: item.path,
     trashedPath,
     trashOrder: trashedPath ? trashOrder : 0,
@@ -78,6 +75,7 @@ export function fromScanned(item: Scanned, meta: Meta, trashedPath: string | nul
     stillPreview: item.stillPreview,
     src: versionedSource(convertFileSrc(shownPath), item),
     modifiedMs: item.modifiedMs,
+    stamp: item.stamp,
     name: item.name,
     width: item.width,
     height: item.height,
@@ -101,6 +99,7 @@ export function toScanned(item: MediaItem): Scanned {
   return {
     path: item.path,
     modifiedMs: item.modifiedMs,
+    stamp: item.stamp,
     kind: item.kind,
     stillPreview: item.stillPreview,
     name: item.name,
@@ -119,10 +118,9 @@ export function metaOf(item: MediaItem): Meta {
 
 export const loadLibrary = () => invoke<LibraryView>("load_library");
 export const removeFolder = (id: string) => invoke<LibraryView>("remove_folder", { id });
-export const saveMeta = (meta: Record<string, Meta>) => invoke<void>("save_meta", { meta });
+export const saveMeta = (meta: Record<string, Meta>) => invoke<number>("save_meta", { meta });
 export const trashItems = (items: Scanned[]) => invoke<OpResult[]>("trash_items", { items });
-export const restoreItems = (paths: string[]) => invoke<OpResult[]>("restore_items", { paths });
-export const deleteForever = (paths: string[]) => invoke<OpResult[]>("delete_forever", { paths });
+export const finishTrash = (ids: string[], restore: boolean) => invoke<OpResult[]>("finish_trash", { ids, restore });
 export const renameItem = (path: string, name: string) => invoke<string>("rename_item", { path, name });
 export const moveItems = (paths: string[], destination: string | null) => invoke<OpResult[]>("move_items", { paths, destination });
 

@@ -1,7 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod catalog;
 mod files;
-mod opened_images;
+mod opened_media;
 mod scan;
 mod store;
 mod watch;
@@ -13,13 +14,14 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use store::{Meta, SavedFolder, Store, Stored, TrashEntry};
+use store::{Meta, SavedFolder, Store, Stored};
 use tauri::{Manager, State};
 
 /// 앱 상태. 저장 파일을 읽지 못했으면 `writable`을 끄고 덮어쓰지 않는다.
 struct AppState {
     revision: std::sync::atomic::AtomicU64,
     store: Store,
+    catalog_dir: PathBuf,
     watch: Mutex<watch::FolderWatch>,
     stored: Mutex<Stored>,
     writable: Mutex<bool>,
@@ -50,6 +52,7 @@ struct FolderView {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ItemView {
+    id: String,
     #[serde(flatten)]
     item: Scanned,
     meta: Meta,
@@ -72,7 +75,7 @@ struct Library {
 #[serde(rename_all = "camelCase")]
 struct OpResult {
     path: String,
-    new_path: Option<String>,
+    new_id: Option<String>,
     error: Option<String>,
 }
 
@@ -92,6 +95,7 @@ fn build_library(app: &tauri::AppHandle, state: &AppState, notice: Option<String
     let mut used_names: HashMap<String, usize> = HashMap::new();
     let scope = app.asset_protocol_scope();
 
+    let mut catalog = catalog::Catalog::open(&state.catalog_dir);
     for folder in stored.folders.iter_mut() {
         let base = folder_name(Path::new(&folder.last_path));
         let resolved = files::resolve(&folder.bookmark);
@@ -107,7 +111,7 @@ fn build_library(app: &tauri::AppHandle, state: &AppState, notice: Option<String
                 }
                 let _ = scope.allow_directory(&path, true);
                 if let Err(error) = state.watch.lock().unwrap().add(&path) { notice.get_or_insert(error); }
-                let result = scan::scan_folder(&path, &folder.id);
+                let result = scan::scan_folder(&path, &folder.id, &mut catalog);
                 unreadable += result.unreadable;
                 items.extend(result.items);
                 roots.insert(folder.id.clone(), path.clone());
@@ -123,28 +127,31 @@ fn build_library(app: &tauri::AppHandle, state: &AppState, notice: Option<String
         folders.push(FolderView { id: folder.id.clone(), name, missing, path: folder.last_path.clone(), hidden: folder.hidden });
     }
 
+    catalog.finish();
     // 같은 파일을 두 폴더가 함께 담으면(상위와 하위 폴더를 모두 고른 경우) 한 번만 보인다.
     let mut seen = std::collections::HashSet::new();
     items.retain(|item| seen.insert(item.path.clone()));
 
-    // 앱 안 휴지통: 휴지통에서 이미 지워진 항목은 목록에서 뺀다.
-    let before = stored.trash.len();
-    stored.trash.retain(|entry| Path::new(&entry.trashed_path).exists());
-    refreshed |= stored.trash.len() != before;
-
+    // 연결이 끊긴 디스크나 권한 오류를 삭제로 단정하지 않는다.
+    refreshed |= stored.migrate_trash();
+    refreshed |= stored.prune_trash();
     let mut views: Vec<ItemView> = items
         .into_iter()
         .map(|item| {
             let meta = stored.meta.get(&item.path).cloned().unwrap_or_default();
-            ItemView { item, meta, trashed_path: None }
+            ItemView { id: item.path.clone(), item, meta, trashed_path: None }
         })
         .collect();
     for entry in &stored.trash {
+        if let Err(error) = entry.verify_file() {
+            notice.get_or_insert(error);
+            continue;
+        }
         let _ = scope.allow_file(&entry.trashed_path);
-        let meta = stored.meta.get(&entry.original_path).cloned().unwrap_or_default();
+        let meta = stored.meta.get(&entry.id).cloned().unwrap_or_default();
         let mut item = entry.item.clone();
         item.still_preview.get_or_insert_with(|| scan::supports_still_preview(Path::new(&entry.trashed_path), item.kind));
-        views.push(ItemView { item, meta, trashed_path: Some(entry.trashed_path.clone()) });
+        views.push(ItemView { id: entry.id.clone(), item, meta, trashed_path: Some(entry.trashed_path.clone()) });
     }
 
     state.watch.lock().unwrap().retain(&roots);
@@ -216,7 +223,7 @@ fn set_folder_hidden(app: tauri::AppHandle, state: State<AppState>, id: String, 
 }
 
 #[tauri::command]
-fn save_meta(state: State<AppState>, meta: HashMap<String, Meta>) -> Result<(), String> {
+fn save_meta(state: State<AppState>, meta: HashMap<String, Meta>) -> Result<u64, String> {
     let mut stored = state.stored.lock().unwrap();
     let mut next = stored.clone();
     for (path, value) in meta {
@@ -226,7 +233,7 @@ fn save_meta(state: State<AppState>, meta: HashMap<String, Meta>) -> Result<(), 
         state.save(&next)?;
         *stored = next;
     }
-    Ok(())
+    Ok(state.revision.load(std::sync::atomic::Ordering::Relaxed))
 }
 
 #[tauri::command(async)]
@@ -256,10 +263,11 @@ fn trash_items(app: tauri::AppHandle, state: State<AppState>, items: Vec<Scanned
             Ok(trashed) => {
                 let trashed = trashed.to_string_lossy().into_owned();
                 let _ = app.asset_protocol_scope().allow_file(&trashed);
-                results.push(OpResult { path: item.path.clone(), new_path: Some(trashed.clone()), error: None });
-                stored.trash.push(TrashEntry { original_path: item.path.clone(), trashed_path: trashed, item });
+                let path = item.path.clone();
+                let id = stored.put_in_trash(item, trashed);
+                results.push(OpResult { path, new_id: Some(id), error: None });
             }
-            Err(error) => results.push(OpResult { path: item.path, new_path: None, error: Some(error) }),
+            Err(error) => results.push(OpResult { path: item.path, new_id: None, error: Some(error) }),
         }
     }
     state.save(&stored)?;
@@ -267,51 +275,21 @@ fn trash_items(app: tauri::AppHandle, state: State<AppState>, items: Vec<Scanned
 }
 
 #[tauri::command]
-fn restore_items(state: State<AppState>, paths: Vec<String>) -> Result<Vec<OpResult>, String> {
+fn finish_trash(state: State<AppState>, ids: Vec<String>, restore: bool) -> Result<Vec<OpResult>, String> {
     let mut stored = state.stored.lock().unwrap();
-    let mut results = Vec::new();
-    for path in paths {
-        let Some(index) = stored.trash.iter().position(|entry| entry.original_path == path) else {
-            results.push(OpResult { path, new_path: None, error: Some("휴지통 목록에 없습니다".into()) });
-            continue;
-        };
-        let entry = &stored.trash[index];
-        match files::restore(Path::new(&entry.trashed_path), Path::new(&entry.original_path)) {
-            Ok(()) => {
-                stored.trash.remove(index);
-                results.push(OpResult { new_path: Some(path.clone()), path, error: None });
-            }
-            Err(error) => results.push(OpResult { path, new_path: None, error: Some(error) }),
-        }
-    }
-    state.save(&stored)?;
-    Ok(results)
-}
-
-#[tauri::command]
-fn delete_forever(state: State<AppState>, paths: Vec<String>) -> Result<Vec<OpResult>, String> {
-    let mut stored = state.stored.lock().unwrap();
-    let mut results = Vec::new();
-    for path in paths {
-        let Some(index) = stored.trash.iter().position(|entry| entry.original_path == path) else {
-            results.push(OpResult { path, new_path: None, error: Some("휴지통 목록에 없습니다".into()) });
-            continue;
-        };
-        match files::delete_from_trash(Path::new(&stored.trash[index].trashed_path)) {
-            Ok(()) => {
-                stored.trash.remove(index);
-                stored.meta.remove(&path);
-                results.push(OpResult { path, new_path: None, error: None });
-            }
-            Err(error) => results.push(OpResult { path, new_path: None, error: Some(error) }),
-        }
-    }
+    let results = ids.into_iter().map(|path| match stored.finish_trash(&path, restore) {
+        Ok(new_id) => OpResult { path, new_id, error: None },
+        Err(error) => OpResult { path, new_id: None, error: Some(error) },
+    }).collect();
     state.save(&stored)?;
     Ok(results)
 }
 
 #[tauri::command]
 fn rename_item(state: State<AppState>, path: String, name: String) -> Result<String, String> {
+    if !Path::new(&path).is_absolute() || files::in_trash(Path::new(&path)) {
+        return Err("휴지통에서는 이름을 바꿀 수 없습니다".into());
+    }
     let renamed = files::rename(Path::new(&path), &name)?.to_string_lossy().into_owned();
     let mut stored = state.stored.lock().unwrap();
     if let Some(meta) = stored.meta.remove(&path) {
@@ -343,7 +321,7 @@ fn move_items(app: tauri::AppHandle, state: State<AppState>, paths: Vec<String>,
     for path in paths {
         let source = Path::new(&path);
         if !source.is_file() || !source.canonicalize().is_ok_and(|p| roots.iter().any(|root| p.starts_with(root))) {
-            results.push(OpResult { path, new_path: None, error: Some("보관함 파일의 위치와 권한을 확인하세요".into()) });
+            results.push(OpResult { path, new_id: None, error: Some("보관함 파일의 위치와 권한을 확인하세요".into()) });
             continue;
         }
         if source.parent() == Some(root.as_path()) { continue; }
@@ -353,9 +331,9 @@ fn move_items(app: tauri::AppHandle, state: State<AppState>, paths: Vec<String>,
                 if let Some(meta) = stored.meta.remove(&path) {
                     stored.meta.insert(moved.clone(), meta);
                 }
-                results.push(OpResult { path, new_path: Some(moved), error: None });
+                results.push(OpResult { path, new_id: Some(moved), error: None });
             }
-            Err(error) => results.push(OpResult { path, new_path: None, error: Some(error) }),
+            Err(error) => results.push(OpResult { path, new_id: None, error: Some(error) }),
         }
     }
     state.save(&stored)?;
@@ -364,7 +342,7 @@ fn move_items(app: tauri::AppHandle, state: State<AppState>, paths: Vec<String>,
 
 fn main() {
     tauri::Builder::default()
-        .manage(opened_images::OpenedImages::default())
+        .manage(opened_media::OpenedMedia::default())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             #[cfg(target_os = "macos")]
@@ -379,6 +357,7 @@ fn main() {
                 watch: Mutex::new(watch::FolderWatch::new(app.handle().clone())),
                 revision: 0.into(),
                 store,
+                catalog_dir: dir,
                 stored: Mutex::new(stored),
                 writable: Mutex::new(writable),
                 roots: Mutex::new(HashMap::new()),
@@ -386,7 +365,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            opened_images::take_opened_images,
+            opened_media::take_opened_media,
             load_library,
             add_folders,
             set_folder_hidden,
@@ -394,8 +373,7 @@ fn main() {
             remove_folder,
             save_meta,
             trash_items,
-            restore_items,
-            delete_forever,
+            finish_trash,
             rename_item,
             move_items
         ])
@@ -404,7 +382,7 @@ fn main() {
         .run(|_app, _event| {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = _event {
-                opened_images::enqueue(_app, urls.iter().filter_map(|url| url.to_file_path().ok()));
+                opened_media::enqueue(_app, urls.iter().filter_map(|url| url.to_file_path().ok()));
             }
         });
 }

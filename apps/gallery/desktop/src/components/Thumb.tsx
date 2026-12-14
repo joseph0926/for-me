@@ -1,7 +1,24 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { MediaItem } from "../library";
 import { findPreview, rememberPreview } from "../photoPreviews";
+import { cached as readCached, saveCached } from "../mediaCache";
+import { requestCover } from "../videoCovers";
+
+// 원본을 칸마다 동시에 해독하면 크게 보기를 여는 동안에도 수십 장이 메모리에 남는다.
+const waiting = new Set<() => Promise<void>>();
+let decoding = 0;
+function advancePhotos() {
+  for (const load of waiting) {
+    if (decoding >= 2) break;
+    waiting.delete(load);
+    decoding++;
+    void load().finally(() => {
+      decoding--;
+      requestAnimationFrame(advancePhotos);
+    });
+  }
+}
 
 interface ThumbProps {
   item: MediaItem;
@@ -11,7 +28,7 @@ interface ThumbProps {
 
 export function Thumb({ item, className, eager = false }: ThumbProps) {
   if (item.kind === "video") {
-    return <video src={`${item.src}#t=0.1`} preload="metadata" muted playsInline tabIndex={-1} className={className} />;
+    return <VideoThumb key={item.src} source={item.src} className={className} />;
   }
   if (!item.stillPreview) {
     return <img src={item.src} alt="" crossOrigin="anonymous" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} className={className} />;
@@ -19,39 +36,41 @@ export function Thumb({ item, className, eager = false }: ThumbProps) {
   return <PhotoThumb source={item.src} className={className} eager={eager} />;
 }
 
+function VideoThumb({ source, className }: { source: string; className?: string }) {
+  const [cover, setCover] = useState<string | null>();
+  useEffect(() => requestCover(source, setCover), [source]);
+  if (cover === undefined) return null;
+  if (cover === null) return <video src={source + "#t=0.1"} preload="metadata" muted playsInline tabIndex={-1} className={className} />;
+  return <img src={cover} className={className} alt="" draggable={false} onError={() => setCover(null)} />;
+}
+
 function PhotoThumb({ source, className, eager }: { source: string; className?: string; eager: boolean }) {
   const host = useRef<HTMLSpanElement>(null);
-  const displayed = useRef<{ source: string; picture: HTMLPictureElement } | null>(null);
+  const displayed = useRef<{ source: string; image: HTMLImageElement } | null>(null);
   useLayoutEffect(() => {
     const element = host.current;
     if (!element) return;
-    if (displayed.current?.source === source && displayed.current.picture === element.firstChild) return;
+    if (displayed.current?.source === source && displayed.current.image === element.firstChild) return;
     displayed.current = null;
     let active = true;
+    let queued: (() => Promise<void>) | undefined;
+    let observer: IntersectionObserver | undefined;
     const mediaClass = "block size-full [object-fit:inherit]";
     const cached = findPreview(source);
 
-    const showSmallCopy = (preview: NonNullable<typeof cached>) => {
-      const picture = document.createElement("picture");
-      picture.className = mediaClass;
-      const candidate = document.createElement("source");
-      // 앱을 다시 열 때 쓸 저장 화면에는 원본 주소와 화면 크기의 사본만 담는다.
-      candidate.setAttribute("data-lastframe-exclude", "");
-      candidate.srcset = preview.url + " 1x";
+    const showSmallCopy = (url: string, fallback?: () => void) => {
       const copy = new Image();
-      picture.append(candidate, copy);
       copy.alt = "";
       copy.draggable = false;
       copy.className = mediaClass;
-      copy.crossOrigin = "anonymous";
-      copy.src = source;
-      // 저장 화면도 사진을 캡처할 수 있게, 해독이 끝나면 일반 img를 둔다.
+      copy.src = url;
       void copy.decode().then(() => {
         if (active) {
-          element.replaceChildren(picture);
-          displayed.current = { source, picture };
+          if (fallback) rememberPreview(source, copy, url);
+          element.replaceChildren(copy);
+          displayed.current = { source, image: copy };
         }
-      }, () => {});
+      }, () => { if (active) fallback?.(); });
     };
 
     const context = cached && document.createElement("canvas").getContext("2d");
@@ -63,17 +82,21 @@ function PhotoThumb({ source, className, eager }: { source: string; className?: 
       canvas.className = mediaClass;
       context.drawImage(cached.pixels, 0, 0);
       element.replaceChildren(canvas);
-      showSmallCopy(cached);
+      showSmallCopy(cached.url);
     } else {
-      const original = new Image();
-      original.alt = "";
-      original.crossOrigin = "anonymous";
-      original.loading = eager ? "eager" : "lazy";
-      original.draggable = false;
-      original.className = mediaClass;
-      original.onload = async () => {
-        original.onload = null;
-        // WebKit은 파일을 받은 뒤에도 픽셀 해독을 마치기 전에 load를 보낼 수 있다.
+      element.replaceChildren();
+      const loadOriginal = async () => {
+        if (!active) return;
+        const existing = findPreview(source);
+        if (existing) return showSmallCopy(existing.url);
+        const original = new Image();
+        original.alt = "";
+        original.decoding = "async";
+        original.crossOrigin = "anonymous";
+        original.draggable = false;
+        original.className = mediaClass;
+        original.src = source;
+        element.replaceChildren(original);
         try {
           await original.decode();
         } catch {
@@ -81,14 +104,37 @@ function PhotoThumb({ source, className, eager }: { source: string; className?: 
         }
         if (!active) return;
         const preview = rememberPreview(source, original);
-        if (preview) showSmallCopy(preview);
+        if (!preview) return;
+        void saveCached("covers", source, preview.url);
+        showSmallCopy(preview.url);
       };
-      original.src = source;
-      element.replaceChildren(original);
+      const enqueue = () => {
+        queued = loadOriginal;
+        waiting.add(loadOriginal);
+        advancePhotos();
+      };
+      const request = () => {
+        void readCached("covers", source).then((url) => {
+          if (!active) return;
+          if (url) showSmallCopy(url, enqueue);
+          else enqueue();
+        });
+      };
+      if (eager) request();
+      else {
+        observer = new IntersectionObserver(([entry]) => {
+          if (!entry.isIntersecting || !active) return;
+          observer?.disconnect();
+          request();
+        }, { rootMargin: "120px" });
+        observer.observe(element);
+      }
     }
     return () => {
       active = false;
+      observer?.disconnect();
+      if (queued) waiting.delete(queued);
     };
   }, [source, eager]);
-  return <span ref={host} className={`block ${className ?? ""}`} />;
+  return <span ref={host} data-photo-thumb="" className={`block ${className ?? ""}`} />;
 }

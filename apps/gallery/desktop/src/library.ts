@@ -1,9 +1,12 @@
+import { applyEdit, favoriteEdit, type ColorTag, type PhotoEdit } from "../../shared/edits";
+export { colorTags, type ColorTag } from "../../shared/edits";
+import type { VideoInfo } from "./mediaCache";
 import type { ItemGroup } from "../../shared/sort";
 
 // 보관함 항목과 그 변경, 보는 위치(폴더 등)와 거르기, 정렬, 날짜 묶음 계산.
 export type MediaKind = "image" | "video" | "gif";
 
-// 고른 폴더에서 읽은 항목. id는 원본 경로다.
+// 고른 폴더에서 읽은 항목. 휴지통에 있으면 id는 삭제 건별 번호이고 나머지는 원본 경로다.
 export interface MediaSeed {
   id: string;
   // 원본 경로. 앱 안 휴지통에 있으면 되돌릴 자리다.
@@ -19,6 +22,7 @@ export interface MediaSeed {
   height: number;
   bytes: number;
   modifiedMs: number;
+  stamp?: string;
   // 찍은 날. 분까지의 지역 시각 문자열(YYYY-MM-DDTHH:mm)이다.
   takenAt: string;
   // 파일을 만든 시각(밀리초)
@@ -32,12 +36,9 @@ export interface MediaSeed {
   duration?: number;
 }
 
-export function versionedSource(url: string, item: Pick<MediaSeed, "bytes" | "modifiedMs">) {
-  return `${url}?size=${item.bytes}&v=${item.modifiedMs}`;
+export function versionedSource(url: string, item: Pick<MediaSeed, "bytes" | "modifiedMs" | "stamp">) {
+  return `${url}?size=${item.bytes}&v=${item.modifiedMs}&stamp=${encodeURIComponent(item.stamp ?? "")}`;
 }
-
-export const colorTags = ["red", "orange", "yellow", "green", "blue", "purple", "gray"] as const;
-export type ColorTag = (typeof colorTags)[number];
 
 export interface MediaItem extends MediaSeed {
   favorite: boolean;
@@ -74,16 +75,12 @@ const recentWindowMs = 7 * 24 * 60 * 60 * 1000;
 
 export type LibraryAction =
   | { type: "replaceAll"; items: MediaItem[] }
-  // 원본 경로가 바뀐 항목(이름 바꾸기, 옮기기, 휴지통과 되돌리기). id도 새 경로로 바뀐다.
+  // 이름을 바꿀 때 새 경로를 화면에 바로 반영한다.
   | { type: "relocate"; changes: { id: string; next: Partial<MediaItem> }[] }
-  | { type: "patch"; ids: string[]; patch: Partial<Pick<MediaItem, "favorite" | "colorTag" | "rating">> }
+  | PhotoEdit
   | { type: "toggleFavorite"; ids: string[] }
-  | { type: "note"; id: string; note: string }
-  | { type: "addTag"; ids: string[]; tag: string }
-  | { type: "removeTag"; id: string; tag: string }
-  | { type: "deleteForever"; ids: string[] }
   // 재생기가 읽은 동영상의 크기와 길이
-  | { type: "videoInfo"; id: string; width: number; height: number; duration: number };
+  | { type: "videoInfo"; updates: Map<string, VideoInfo> };
 
 export function libraryReducer(items: MediaItem[], action: LibraryAction): MediaItem[] {
   switch (action.type) {
@@ -93,7 +90,7 @@ export function libraryReducer(items: MediaItem[], action: LibraryAction): Media
         const old = previous.get(next.id);
         if (!old) return next;
         const video = next.kind === "video" && next.src === old.src ? { width: old.width, height: old.height, duration: old.duration } : {};
-        return { ...next, ...video, favorite: old.favorite, colorTag: old.colorTag, tags: old.tags, note: old.note, rating: old.rating };
+        return { ...next, ...video };
       });
     }
     case "relocate": {
@@ -104,37 +101,21 @@ export function libraryReducer(items: MediaItem[], action: LibraryAction): Media
         return { ...item, ...next, src: next.src ? versionedSource(next.src, item) : item.src };
       });
     }
-    case "videoInfo":
-      return items.map((item) =>
-        item.id === action.id ? { ...item, width: action.width, height: action.height, duration: action.duration } : item,
-      );
-    case "patch": {
-      const ids = new Set(action.ids);
-      return items.map((item) => (ids.has(item.id) ? { ...item, ...action.patch } : item));
+    case "videoInfo": {
+      let changed = false;
+      const next = items.map((item) => {
+        const info = action.updates.get(item.src);
+        if (!info || item.kind !== "video" ||
+          (item.width === info.width && item.height === info.height && item.duration === info.duration)) return item;
+        changed = true;
+        return { ...item, ...info };
+      });
+      return changed ? next : items;
     }
-    case "toggleFavorite": {
-      const ids = new Set(action.ids);
-      // 여러 장 중 하나라도 즐겨찾기가 아니면 모두 즐겨찾기로, 모두 즐겨찾기면 모두 뺀다.
-      const targets = items.filter((item) => ids.has(item.id));
-      const next = targets.some((item) => !item.favorite);
-      return items.map((item) => (ids.has(item.id) ? { ...item, favorite: next } : item));
-    }
-    case "note":
-      return items.map((item) => (item.id === action.id ? { ...item, note: action.note } : item));
-    case "addTag": {
-      const ids = new Set(action.ids);
-      return items.map((item) =>
-        ids.has(item.id) && !item.tags.includes(action.tag) ? { ...item, tags: [...item.tags, action.tag] } : item,
-      );
-    }
-    case "removeTag":
-      return items.map((item) =>
-        item.id === action.id ? { ...item, tags: item.tags.filter((tag) => tag !== action.tag) } : item,
-      );
-    case "deleteForever": {
-      const ids = new Set(action.ids);
-      return items.filter((item) => !ids.has(item.id));
-    }
+    case "toggleFavorite":
+      return applyEdit(items, favoriteEdit(items, action.ids));
+    default:
+      return applyEdit(items, action);
   }
 }
 
@@ -231,10 +212,6 @@ export type Group = ItemGroup<MediaItem>;
 
 export function allTags(items: MediaItem[]): string[] {
   return [...new Set(items.flatMap((item) => item.tags))].sort((a, b) => a.localeCompare(b, "ko"));
-}
-
-export function thumbSrc(item: MediaItem): string {
-  return item.src;
 }
 
 export function countByKind(items: MediaItem[]): Record<MediaKind, number> {

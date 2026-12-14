@@ -28,6 +28,8 @@ pub struct Scanned {
     pub bytes: u64,
     #[serde(default)]
     pub modified_ms: u64,
+    #[serde(default)]
+    pub stamp: String,
     /// EXIF 촬영 시각("YYYY-MM-DDTHH:mm", 사진기의 지역 시각). 없으면 화면 쪽이 파일 시각을 쓴다.
     pub taken_at: Option<String>,
     /// 파일을 만든 시각(밀리초). 촬영 시각이 없을 때와 최근 추가 순서에 쓴다.
@@ -53,38 +55,54 @@ pub fn kind_of(path: &Path) -> Option<Kind> {
 }
 
 /// 숨김 파일과 앱 묶음, 사진 앱 보관함 같은 패키지 안은 건너뛴다.
-fn skipped(path: &Path) -> bool {
+fn skipped(path: &Path, is_dir: bool) -> bool {
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
     if name.starts_with('.') {
         return true;
     }
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-    path.is_dir() && matches!(ext.as_str(), "app" | "photoslibrary" | "bundle" | "photolibrary")
+    is_dir && matches!(ext.as_str(), "app" | "photoslibrary" | "bundle" | "photolibrary")
 }
 
-pub fn scan_folder(root: &Path, folder_id: &str) -> ScanResult {
-    let mut result = ScanResult::default();
+pub fn scan_folder(root: &Path, folder_id: &str, catalog: &mut crate::catalog::Catalog) -> ScanResult {
+    let mut files = Vec::new();
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
         let Ok(entries) = fs::read_dir(&dir) else { continue };
         for entry in entries.flatten() {
             let path = entry.path();
-            if entry.file_type().is_ok_and(|ty| ty.is_symlink()) || skipped(&path) {
+            let Ok(ty) = entry.file_type() else { continue };
+            if ty.is_symlink() || skipped(&path, ty.is_dir()) {
                 continue;
             }
-            let Ok(meta) = entry.metadata() else { continue };
-            if meta.is_dir() {
+            if ty.is_dir() {
                 stack.push(path);
                 continue;
             }
             let Some(kind) = kind_of(&path) else { continue };
-            match read_item(&path, kind, &meta, folder_id) {
-                Some(item) => result.items.push(item),
-                None => result.unreadable += 1,
-            }
+            if !ty.is_file() { continue; }
+            files.push((path, kind));
         }
     }
-    result
+    // 새 폴더의 촬영 정보를 최대 네 묶음으로 나눠 읽고, 발견한 순서대로 합친다.
+    let read = |batch: &[(std::path::PathBuf, Kind)]| {
+        batch.iter().filter_map(|(path, kind)| {
+            let meta = path.symlink_metadata().ok()?;
+            if !meta.is_file() { return None; }
+            catalog.read(path, *kind, &meta, folder_id)
+        }).collect::<Vec<_>>()
+    };
+    let items = if files.len() <= 96 {
+        read(&files)
+    } else {
+        std::thread::scope(|scope| {
+            let jobs: Vec<_> = files.chunks(files.len().div_ceil(4).max(96))
+                .map(|batch| scope.spawn(move || read(batch))).collect();
+            jobs.into_iter().flat_map(|job| job.join().unwrap()).collect()
+        })
+    };
+    for item in &items { catalog.remember(item); }
+    ScanResult { unreadable: files.len() - items.len(), items }
 }
 
 // PNG, WebP, HEIF 등은 같은 확장자로 정지 사진과 애니메이션을 모두 담을 수 있다.
@@ -126,35 +144,43 @@ pub fn supports_still_preview(path: &Path, kind: Kind) -> bool {
 }
 
 pub fn read_item(path: &Path, kind: Kind, meta: &fs::Metadata, folder_id: &str) -> Option<Scanned> {
+    let mut item = file_info(path, kind, meta, folder_id);
+    if kind != Kind::Video {
+        (item.width, item.height, item.taken_at) = image_info(path)?;
+        item.still_preview = Some(supports_still_preview(path, kind));
+    }
+    Some(item)
+}
+
+pub fn image_info(path: &Path) -> Option<(u32, u32, Option<String>)> {
+    let size = imagesize::size(path).ok()?;
+    let exif = read_exif(path);
+    let (w, h) = (size.width as u32, size.height as u32);
+    let (w, h) = if matches!(exif.orientation, Some(5..=8)) { (h, w) } else { (w, h) };
+    Some((w, h, exif.taken_at))
+}
+
+pub fn file_info(path: &Path, kind: Kind, meta: &fs::Metadata, folder_id: &str) -> Scanned {
     let created_ms = meta
         .created()
         .ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0);
-    let (width, height, taken_at) = match kind {
-        Kind::Image | Kind::Gif => {
-            let size = imagesize::size(path).ok()?;
-            let exif = read_exif(path);
-            let rotated = matches!(exif.orientation, Some(5..=8));
-            let (w, h) = (size.width as u32, size.height as u32);
-            if rotated { (h, w, exif.taken_at) } else { (w, h, exif.taken_at) }
-        }
-        Kind::Video => (0, 0, None),
-    };
-    Some(Scanned {
+    Scanned {
         path: path.to_string_lossy().into_owned(),
         kind,
-        still_preview: Some(supports_still_preview(path, kind)),
-        name: path.file_name()?.to_string_lossy().into_owned(),
-        width,
-        height,
+        still_preview: Some(false),
+        name: path.file_name().unwrap_or_default().to_string_lossy().into_owned(),
+        width: 0,
+        height: 0,
+        stamp: crate::catalog::stamp(meta),
         bytes: meta.len(),
         modified_ms: meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64),
-        taken_at,
+        taken_at: None,
         created_ms,
         folder_id: folder_id.to_owned(),
-    })
+    }
 }
 
 #[derive(Default)]

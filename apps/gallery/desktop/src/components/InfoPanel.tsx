@@ -17,8 +17,7 @@ interface InfoPanelProps {
   onColorFilter: (hex: string) => void;
   onTrash: (ids: string[]) => void;
   onReveal: (item: MediaItem) => void;
-  // 원본 파일의 이름을 바꾼다. 실패하면 false이고 입력칸을 원래 이름으로 되돌린다.
-  onRename: (id: string, name: string) => Promise<boolean>;
+  onRename: (id: string, name: string) => Promise<void>;
 }
 
 export function InfoPanel(props: InfoPanelProps) {
@@ -41,14 +40,14 @@ function Summary({ items }: { items: MediaItem[] }) {
 }
 
 function SingleInfo({ item, palette, allTags, colorFilter, dispatch, onColorFilter, onTrash, onReveal, onRename }: InfoPanelProps & { item: MediaItem }) {
-  const [name, setName] = useState(item.name);
-  const [note, setNote] = useState(item.note);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
   const [tagDraft, setTagDraft] = useState("");
 
-  const commitName = () => {
-    const trimmed = name.trim();
-    if (!trimmed) setName(item.name);
-    else if (trimmed !== item.name) onRename(item.id, trimmed).then((ok) => !ok && setName(item.name));
+  const commitName = (value: string) => {
+    setNameDraft(null);
+    const trimmed = value.trim();
+    if (!item.trashed && trimmed && trimmed !== item.name) void onRename(item.id, trimmed);
   };
   const addTag = () => {
     const tag = tagDraft.trim();
@@ -67,7 +66,7 @@ function SingleInfo({ item, palette, allTags, colorFilter, dispatch, onColorFilt
         </span>
       </div>
 
-      <div className="flex items-center gap-2" aria-label="대표 색">
+      {item.kind !== "video" && <div className="flex items-center gap-2" aria-label="대표 색">
         {/* tastepin 파일 정보 값: 대표 색 3개. 뽑은 6개 중 많이 나온 앞의 셋만 보인다. */}
         {palette ? (
           palette.slice(0, 3).map((hex) => (
@@ -85,18 +84,19 @@ function SingleInfo({ item, palette, allTags, colorFilter, dispatch, onColorFilt
         ) : (
           <span className="text-[13px] text-[var(--faint)]">색을 읽는 중</span>
         )}
-      </div>
+      </div>}
 
       <div className="flex flex-col gap-2">
         <input
           aria-label="이름"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          onBlur={commitName}
+          readOnly={item.trashed}
+          value={nameDraft ?? item.name}
+          onChange={(event) => setNameDraft(event.target.value)}
+          onBlur={(event) => commitName(event.currentTarget.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
             if (event.key === "Escape") {
-              setName(item.name);
+              event.currentTarget.value = item.name;
               event.currentTarget.blur();
             }
           }}
@@ -105,10 +105,13 @@ function SingleInfo({ item, palette, allTags, colorFilter, dispatch, onColorFilt
         <textarea
           aria-label="메모"
           placeholder="메모"
-          value={note}
+          value={noteDraft ?? item.note}
           rows={2}
-          onChange={(event) => setNote(event.target.value)}
-          onBlur={() => note !== item.note && dispatch({ type: "note", id: item.id, note })}
+          onChange={(event) => setNoteDraft(event.target.value)}
+          onBlur={() => {
+            if (noteDraft !== null && noteDraft !== item.note) dispatch({ type: "note", id: item.id, note: noteDraft });
+            setNoteDraft(null);
+          }}
           className="resize-none rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 leading-snug outline-none placeholder:text-[var(--faint)] focus:border-[var(--ink)]"
         />
       </div>

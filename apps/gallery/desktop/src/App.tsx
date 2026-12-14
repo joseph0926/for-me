@@ -1,17 +1,18 @@
+import { enqueueEdit, favoriteEdit, type PhotoEdit } from "../../shared/edits";
+import { afterRemoval, gridKey, selectItems, visibleItems, type SelectMods } from "../../shared/navigation";
 import { orderedGroups, readSort, type SortPreference } from "../../shared/sort";
 // Stillfold 데스크톱: 오늘의레퍼런스 완성작 담음(2026-11-23-gallery)을 시작점으로 꺼냈다.
 // 왼쪽 목록, 가운데 격자, 오른쪽 정보 패널의 3단(r1)에 크게 보기를 겹쳐 띄운다. 항목은 사용자가 고른 폴더의 실제 파일이다.
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Compare } from "./components/Compare";
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
 import { Activity, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { useFrameReady } from "lastframe/react";
 
 import { ContextMenu, type MenuState } from "./components/ContextMenu";
 import { FilterBar } from "./components/FilterBar";
-import { Grid, type SelectMods } from "./components/Grid";
+import { Grid } from "./components/Grid";
 import { ImportIcon, InfoIcon, MenuIcon, SearchIcon, TrashIcon } from "./components/Icons";
 import { InfoPanel } from "./components/InfoPanel";
 import { SelectionBar } from "./components/SelectionBar";
@@ -26,14 +27,13 @@ import {
   canEdit,
   showFile,
   convertFileSrc,
-  deleteForever as deleteFromTrash,
+  finishTrash,
   fromScanned,
   loadLibrary,
   metaOf,
   moveItems,
   removeFolder,
   renameItem,
-  restoreItems,
   saveMeta,
   toItems,
   toScanned,
@@ -61,8 +61,9 @@ import {
   type Place,
 } from "./library";
 import { retainPreviews } from "./photoPreviews";
-import { defaultColumnWidth, useLaunchRoute } from "./launchRoute";
 import { isNear } from "./palette";
+import { cached, retainMedia, type VideoInfo } from "./mediaCache";
+import { watchVideoInfo } from "./videoCovers";
 import { usePalettes } from "./usePalettes";
 import { useVisibleThumbsReady } from "./useVisibleThumbsReady";
 
@@ -70,15 +71,18 @@ const wideLayout = () => window.innerWidth >= 1100;
 const noItems: MediaItem[] = [];
 
 export function App() {
-  const [items, dispatchItems] = useReducer(libraryReducer, [] as MediaItem[]);
+  const [savedItems, dispatchItems] = useReducer(libraryReducer, [] as MediaItem[]);
+  const [pending, setPending] = useState<PhotoEdit[]>([]);
+  const items = useMemo(() => pending.reduce(libraryReducer, savedItems), [pending, savedItems]);
+  const confirmed = useRef<MediaItem[]>([]);
   const [folderViews, setFolderViews] = useState<FolderView[]>([]);
   const [loaded, setLoaded] = useState(false);
   const thumbsReady = useVisibleThumbsReady(loaded);
-  useFrameReady(thumbsReady);
   // 첫 화면의 사진과 색 추출이 동시에 원본을 해독하지 않도록 썸네일이 준비된 뒤 시작한다.
-  const palettes = usePalettes(thumbsReady ? items : noItems);
+  const [libraryItems, setLibraryItems] = useState(noItems);
   const [place, setPlace] = useState<Place>({ type: "all" });
   const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const palettes = usePalettes(libraryItems, !thumbsReady || (filters.kind === "video" && !filters.color));
   const [visitedKinds, setVisitedKinds] = useState<Filters["kind"][]>([null]);
   const changeFilters = (next: Filters) => {
     setFilters(next);
@@ -93,24 +97,23 @@ export function App() {
       showToast("정렬 설정을 저장하지 못했습니다");
     }
   };
-  const [columnWidth, setColumnWidth] = useState(defaultColumnWidth);
+  const [columnWidth, setColumnWidth] = useState(150);
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  const [finder, setFinder] = useState<{ items: MediaItem[]; index: number } | null>(null);
+  const [finder, setFinder] = useState<{ request: number; items: MediaItem[]; index: number } | null>(null);
   const finderItems = finder?.items;
   useEffect(() => {
     const sources = new Set(items.map((item) => item.src));
     for (const item of finderItems ?? []) sources.add(item.src);
     retainPreviews(sources);
   }, [items, finderItems]);
-  const [viewerId, setViewerId] = useState<string | null>(null);
+  const [requestedId, setViewerId] = useState<string | null>(null);
   const [infoOpen, setInfoOpen] = useState(wideLayout);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const gridStart = useLaunchRoute({ place, filters, columnWidth, selected, focusId, viewerId, sidebarOpen, infoOpen }, wideLayout);
 
   const filterPalettes = filters.color ? palettes : null;
   const matchesColor = useCallback((item: MediaItem, color: string) => isNear(filterPalettes?.[item.id] ?? [], color), [filterPalettes]);
@@ -130,10 +133,9 @@ export function App() {
   })), [allKindGroups, visitedKinds]);
   const activeTab = tabs.find((tab) => tab.kind === kind);
   const ordered = activeTab?.groups.flatMap((group) => group.items) ?? [];
-  const orderedIds = ordered.map((item) => item.id);
-  const visibleSelection = ordered.filter((item) => selected.includes(item.id));
-  const selectedSet = new Set(visibleSelection.map((item) => item.id));
-  const viewerIndex = viewerId ? orderedIds.indexOf(viewerId) : -1;
+  const { orderedIds, visibleSelection, selectedSet, viewerIndex, viewerId } = visibleItems(ordered, selected, requestedId);
+  // 목록에서 빠진 항목이 나중에 다시 보여도 크게 보기를 다시 열지 않는다.
+  if (requestedId !== viewerId) setViewerId(viewerId);
   const counts = countByKind(ordered);
   const tags = allTags(items.filter((item) => !item.trashed));
 
@@ -146,11 +148,17 @@ export function App() {
   const placeFolder = place.type === "folder" ? folderViews.find((folder) => folder.path === place.root) : undefined;
 
   const revision = useRef(0);
+  const savedDuringLoad = useRef<{ through: number; op: PhotoEdit }[]>([]);
   const applyLibrary = useCallback((view: LibraryView) => {
     if (view.revision <= revision.current) return;
     revision.current = view.revision;
     setFolderViews(view.folders);
-    dispatchItems({ type: "replaceAll", items: toItems(view) });
+    // 편집 저장보다 먼저 읽었지만 늦게 도착한 목록에만 저장 결과를 덧씌운다.
+    savedDuringLoad.current = savedDuringLoad.current.filter((edit) => edit.through >= view.revision);
+    confirmed.current = savedDuringLoad.current.reduce((current, edit) => libraryReducer(current, edit.op), toItems(view));
+    setLibraryItems(confirmed.current);
+    void retainMedia(new Set(confirmed.current.map((item) => item.src)));
+    dispatchItems({ type: "replaceAll", items: confirmed.current });
     setLoaded(true);
     if (view.notice) showToast(view.notice);
     if (view.unreadable > 0) showToast(`열 수 없는 파일 ${view.unreadable}개는 빼고 보여 줍니다`);
@@ -187,21 +195,37 @@ export function App() {
   useEffect(() => {
     let active = true;
     let pending = Promise.resolve();
+    let lastRequest = 0;
     // 먼저 알림을 구독한 뒤 시작 전에 도착한 요청까지 순서대로 꺼낸다.
     const receive = () => {
       pending = pending.then(async () => {
         if (!active) return;
-        const result = await invoke<{ items: Scanned[]; unreadable: number; index: number }>("take_opened_images");
-        if (!active) return;
-        if (result.unreadable) showToast(`이미지 ${result.unreadable}개를 열 수 없습니다. 파일 위치와 읽기 권한을 확인하세요.`);
-        if (!result.items.length) return;
+        const request = ++lastRequest;
+        let shown = false;
+        let finished = false;
         const emptyMeta: Meta = { favorite: false, tags: [], note: "", colorTag: null, rating: 0 };
-        const opened = result.items.map((item) => fromScanned(item, emptyMeta, null));
-        setMenu(null);
-        setSidebarOpen(false);
-        setViewerId(null);
-        setCompareIds([]);
-        setFinder({ items: opened, index: result.index });
+        const show = (items: MediaItem[], index: number) => {
+          setMenu(null);
+          setSidebarOpen(false);
+          setViewerId(null);
+          setCompareIds([]);
+          setFinder({ request, items, index });
+        };
+        const first = new Channel<Scanned>((item) => {
+          if (!active || finished || request !== lastRequest) return;
+          shown = true;
+          show([fromScanned(item, emptyMeta, null)], 0);
+        });
+        const result = await invoke<{ items: Scanned[]; unreadable: number; index: number }>("take_opened_media", { first });
+        finished = true;
+        if (!active) return;
+        if (result.unreadable) showToast(`파일 ${result.unreadable}개를 열 수 없습니다. 파일 위치와 읽기 권한을 확인하세요.`);
+        if (!result.items.length) return;
+        const items = result.items.map((item) => fromScanned(item, emptyMeta, null));
+        if (shown) {
+          // 사진을 이미 닫았다면 이웃 목록이 도착해도 다시 열지 않는다.
+          setFinder((current) => current?.request === request ? { request, items, index: result.index } : current);
+        } else show(items, result.index);
       }).catch((error) => { if (active) showToast(String(error)); });
     };
     const subscription = listen("finder-open", receive);
@@ -225,47 +249,51 @@ export function App() {
 
   // 폴더를 다시 읽는 동안에도 사용자가 편집한 항목의 정보만 순서대로 저장한다.
   const pendingWrites = useRef(Promise.resolve());
-  const dirty = useRef(new Set<string>());
   const dispatch = (action: LibraryAction) => {
-    switch (action.type) {
-      case "patch": case "toggleFavorite": case "addTag":
-        for (const id of action.ids) dirty.current.add(id);
-        break;
-      case "note": case "removeTag":
-        dirty.current.add(action.id);
-        break;
+    if (action.type === "videoInfo" || action.type === "replaceAll" || action.type === "relocate") {
+      dispatchItems(action);
+      return;
     }
-    dispatchItems(action);
+    const op = action.type === "toggleFavorite" ? favoriteEdit(items, action.ids) : action;
+    enqueueEdit<PhotoEdit>(pendingWrites, setPending, op, async (edit) => {
+      const ids = new Set("ids" in edit ? edit.ids : [edit.id]);
+      const targets = confirmed.current.filter((item) => ids.has(item.id));
+      if (targets.length !== ids.size) throw new Error("항목의 위치가 바뀌었습니다");
+      const next = libraryReducer(targets, edit);
+      const through = await saveMeta(Object.fromEntries(next.map((item) => [item.id, metaOf(item)])));
+      if (through > revision.current) savedDuringLoad.current.push({ through, op: edit });
+    }, (saved) => {
+      confirmed.current = libraryReducer(confirmed.current, saved);
+      dispatchItems(saved);
+    }, showToast);
   };
-  useEffect(() => {
-    if (!dirty.current.size) return;
-    const changes = Object.fromEntries(items.filter((item) => dirty.current.has(item.id)).map((item) => [item.id, metaOf(item)]));
-    dirty.current.clear();
-    pendingWrites.current = pendingWrites.current.then(() => saveMeta(changes)).catch((e) => showToast(String(e)));
-  }, [items, showToast]);
 
-  // 동영상의 크기와 길이는 재생기로 하나씩 읽는다.
+  // 화면에 들어온 동영상은 표지를 만드는 동안 크기도 읽는다. 늦게 도착한 응답은 파일 버전으로 거른다.
   useEffect(() => {
-    const next = items.find((item) => item.kind === "video" && item.width === 0 && !probed.current.has(item.src));
-    if (!next) return;
-    probed.current.add(next.src);
-    const video = document.createElement("video");
-    video.preload = "metadata";
-    video.muted = true;
-    video.onloadedmetadata = () => {
-      dispatch({
-        type: "videoInfo",
-        id: next.id,
-        width: video.videoWidth,
-        height: video.videoHeight,
-        duration: Number.isFinite(video.duration) ? video.duration : 0,
-      });
-      video.removeAttribute("src");
+    let active = true;
+    let updates = new Map<string, VideoInfo>();
+    let timer: number | undefined;
+    const collect = (src: string, info: VideoInfo) => {
+      if (!active) return;
+      updates.set(src, info);
+      timer ??= window.setTimeout(() => {
+        dispatchItems({ type: "videoInfo", updates });
+        updates = new Map();
+        timer = undefined;
+      }, 120);
     };
-    video.onerror = () => dispatch({ type: "videoInfo", id: next.id, width: 1, height: 1, duration: 0 });
-    video.src = next.src;
-  }, [items]);
-  const probed = useRef(new Set<string>());
+    const stop = watchVideoInfo(collect);
+    for (const item of libraryItems) {
+      if (item.kind === "video") void cached("videos", item.src).then((info) => {
+        if (info) collect(item.src, info);
+      });
+    }
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      stop();
+    };
+  }, [libraryItems]);
 
   // 원본 경로가 바뀐 항목의 고른 상태와 크게 보기를 새 id로 옮긴다.
   const remapIds = (renamed: Map<string, string>) => {
@@ -292,15 +320,9 @@ export function App() {
 
   const select = (id: string, mods: SelectMods) => {
     setFocusId(id);
-    if (mods.range && anchor && orderedIds.includes(anchor)) {
-      const [from, to] = [orderedIds.indexOf(anchor), orderedIds.indexOf(id)].sort((a, b) => a - b);
-      const span = orderedIds.slice(from, to + 1);
-      setSelected(mods.toggle ? [...new Set([...selected, ...span])] : span);
-      return;
-    }
-    setAnchor(id);
-    if (mods.toggle) setSelected(selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id]);
-    else setSelected([id]);
+    const next = selectItems(orderedIds, selected, anchor, id, mods);
+    setSelected(next.selected);
+    setAnchor(next.anchor);
   };
 
   const clearSelection = () => {
@@ -312,45 +334,34 @@ export function App() {
     if (ids.length === 0) return;
     if (viewerId && ids.includes(viewerId)) {
       // 크게 보기에서 지우면 같은 자리의 다음 항목, 마지막이었다면 앞 항목으로 넘어간다.
-      const rest = orderedIds.filter((id) => !ids.includes(id));
-      const next = rest[Math.min(viewerIndex, rest.length - 1)] ?? null;
-      setViewerId(next);
+      setViewerId(afterRemoval(orderedIds, viewerIndex, ids));
     }
     const targets = items.filter((item) => ids.includes(item.id) && !item.trashed);
-    trashItems(targets.map(toScanned)).then(
-      (results) => {
-        const done = reportFailures(results, "휴지통으로 옮기지");
-        const lastOrder = items.reduce((max, item) => Math.max(max, item.trashOrder), 0);
-        dispatch({
-          type: "relocate",
-          changes: done.map((result, index) => ({
-            id: result.path,
-            next: { trashed: true, trashOrder: lastOrder + index + 1, trashedPath: result.newPath, src: convertFileSrc(result.newPath!) },
-          })),
-        });
-        const moved = done.map((result) => result.path);
-        setSelected((current) => current.filter((id) => !moved.includes(id)));
-        if (moved.length > 0) showToast(`${moved.length}개를 휴지통으로 옮겼습니다`, () => restore(moved));
-      },
-      (error) => showToast(String(error)),
-    );
+    void pendingWrites.current.then(async () => {
+      const done = reportFailures(await trashItems(targets.map(toScanned)), "휴지통으로 옮기지");
+      const moved = new Set(done.map((result) => result.path));
+      setSelected((current) => current.filter((id) => !moved.has(id)));
+      if (done.length) {
+        applyLibrary(await loadLibrary());
+        showToast(`${done.length}개를 휴지통으로 옮겼습니다`, () => restore(done.map((result) => result.newId!)));
+      }
+    }).catch((error) => showToast(String(error)));
   };
 
-  const restore = (ids: string[]) =>
-    restoreItems(ids).then(
-      (results) => {
-        const done = reportFailures(results, "되돌리지");
-        dispatch({
-          type: "relocate",
-          changes: done.map((result) => ({
-            id: result.path,
-            next: { trashed: false, trashedPath: null, src: convertFileSrc(result.path) },
-          })),
-        });
-        if (done.length > 0) showToast(`${done.length}개를 복원했습니다`);
-      },
-      (error) => showToast(String(error)),
-    );
+  const finish = async (ids: string[], restoring: boolean) => {
+    try {
+      await pendingWrites.current;
+      const results = await finishTrash(ids, restoring);
+      const done = reportFailures(results, restoring ? "되돌리지" : "영구 삭제하지");
+      if (!done.length) return;
+      const removed = new Set(done.map((result) => result.path));
+      setSelected((current) => current.filter((id) => !removed.has(id)));
+      applyLibrary(await loadLibrary());
+      showToast(`${done.length}개를 ${restoring ? "복원" : "영구 삭제"}했습니다`);
+    } catch (error) { showToast(String(error)); }
+  };
+  const restore = (ids: string[]) => finish(ids, true);
+  const deleteForever = (ids: string[]) => finish(ids, false);
 
   // 오른쪽 클릭 메뉴와 일괄 작업 막대가 함께 쓴다.
   const moveTo = async (ids: string[], destination: string | null) => {
@@ -360,36 +371,26 @@ export function App() {
       const moved = reportFailures(results, "옮기지");
       if (moved.length) {
         applyLibrary(await loadLibrary());
-        remapIds(new Map(moved.map((result) => [result.path, result.newPath!])));
+        remapIds(new Map(moved.map((result) => [result.path, result.newId!])));
         showToast(`${moved.length}개를 옮겼습니다`);
       }
     } catch (error) { showToast(String(error)); }
   };
 
-  const rename = (id: string, name: string) =>
-    renameItem(id, name).then(
-      (renamed) => {
-        const newName = renamed.split(/[\\/]/).pop() ?? name;
-        dispatch({ type: "relocate", changes: [{ id, next: { id: renamed, path: renamed, name: newName, src: convertFileSrc(renamed) } }] });
-        remapIds(new Map([[id, renamed]]));
-        return true;
-      },
-      (error) => {
-        showToast(String(error));
-        return false;
-      },
-    );
-
-  const deleteForever = (ids: string[]) =>
-    deleteFromTrash(ids).then(
-      (results) => {
-        const done = reportFailures(results, "영구 삭제하지").map((result) => result.path);
-        dispatch({ type: "deleteForever", ids: done });
-        setSelected((current) => current.filter((id) => !done.includes(id)));
-        if (done.length > 0) showToast(`${done.length}개를 영구 삭제했습니다`);
-      },
-      (error) => showToast(String(error)),
-    );
+  const rename = async (id: string, name: string) => {
+    try {
+      await pendingWrites.current;
+      const renamed = await renameItem(id, name);
+      const change: LibraryAction = { type: "relocate", changes: [{ id, next: {
+        id: renamed, path: renamed, name, src: convertFileSrc(renamed),
+      } }] };
+      confirmed.current = libraryReducer(confirmed.current, change);
+      dispatchItems(change);
+      remapIds(new Map([[id, renamed]]));
+    } catch (error) {
+      showToast(String(error));
+    }
+  };
 
   const pair = compareIds.map((id) => items.find((item) => item.id === id && !item.trashed));
   const comparing: [MediaItem, MediaItem] | null = pair[0] && pair[1] ? [pair[0], pair[1]] : null;
@@ -413,29 +414,12 @@ export function App() {
   // 격자의 키보드 조작. 크게 보기와 메뉴가 열려 있으면 그쪽이 키를 받는다.
   useEffect(() => {
     if (viewerId || finder || comparing || menu) return;
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      if (target.closest("input, textarea, select, [role='menu']")) return;
-      const ids = visibleSelection.map((item) => item.id);
-      const current = focusId && orderedIds.includes(focusId) ? focusId : null;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
-        event.preventDefault();
-        setSelected(orderedIds);
-        return;
-      }
-      if (event.key.startsWith("Arrow")) {
-        event.preventDefault();
-        const next = neighbour(current, event.key, orderedIds);
-        if (next) select(next, { toggle: false, range: event.shiftKey });
-      } else if ((event.key === "Enter" || event.key === " ") && current) {
-        event.preventDefault();
-        setViewerId(current);
-      } else if (event.key === "Escape") clearSelection();
-      else if (event.key === "Delete" && ids.length > 0 && place.type !== "trash") trash(ids);
-      else if ((event.key === "f" || event.key === "F") && ids.length > 0) dispatch({ type: "toggleFavorite", ids });
-      else if (/^[0-5]$/.test(event.key) && ids.length > 0) dispatch({ type: "patch", ids, patch: { rating: Number(event.key) } });
-      else if (event.key === "i" || event.key === "I") setInfoOpen((open) => !open);
-    };
+    const onKey = (event: KeyboardEvent) => gridKey(event, orderedIds, selectedSet, focusId, place.type === "trash", {
+      select, clear: clearSelection, selectAll: setSelected, open: setViewerId, trash,
+      favorite: (ids) => dispatch({ type: "toggleFavorite", ids }),
+      rate: (ids, rating) => dispatch({ type: "patch", ids, patch: { rating } }),
+      toggleInfo: () => setInfoOpen((open) => !open),
+    });
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
@@ -593,7 +577,7 @@ export function App() {
           />
           {tabs.map((tab) => (
             <Activity key={tab.kind ?? "all"} mode={kind === tab.kind ? "visible" : "hidden"}>
-              <Grid {...gridProps} groups={tab.groups} startRef={tab.kind === null ? gridStart : undefined} />
+              <Grid {...gridProps} groups={tab.groups} />
             </Activity>
           ))}
           <SelectionBar
@@ -637,7 +621,7 @@ export function App() {
 
       <AnimatePresence>
         {viewerId && viewerIndex >= 0 && (
-          <div className="fixed inset-0 z-30 flex">
+          <div data-viewer-layer="" className="fixed inset-0 z-30 flex">
             <div className="min-w-0 flex-1">
               <Viewer
                 onEdit={(item) => externalAction(item, true)}
@@ -671,7 +655,7 @@ export function App() {
         <div className="fixed inset-0 z-50">
           <Viewer
             onEdit={(item) => externalAction(item, true)}
-            key={finder.items[0].path}
+            key={finder.request}
             items={finder.items}
             index={finder.index}
             onIndex={(index) => setFinder({ ...finder, index })}
@@ -710,29 +694,6 @@ export function App() {
   );
 }
 
-// 방향키로 옮길 다음 항목. 위아래는 화면에서 바로 위나 아래 줄 중 가로 가운데가 가장 가까운 칸이다.
-function neighbour(current: string | null, key: string, ids: string[]): string | null {
-  if (ids.length === 0) return null;
-  if (!current) return ids[0];
-  const index = ids.indexOf(current);
-  if (key === "ArrowLeft") return ids[Math.max(0, index - 1)];
-  if (key === "ArrowRight") return ids[Math.min(ids.length - 1, index + 1)];
-  const cells = Array.from(document.querySelectorAll<HTMLElement>("[data-item]"), (tile) => ({
-    id: tile.dataset.item!, rect: tile.getBoundingClientRect(),
-  })).filter(({ rect }) => rect.width > 0 && rect.height > 0);
-  const from = cells.find((cell) => cell.id === current)?.rect;
-  if (!from) return current;
-  const centerX = from.left + from.width / 2;
-  const down = key === "ArrowDown";
-  const candidates = cells.filter(({ rect }) => rect && (down ? rect.top > from.bottom - 2 : rect.bottom < from.top + 2));
-  if (candidates.length === 0) return current;
-  const nearestRowTop = down
-    ? Math.min(...candidates.map(({ rect }) => rect!.top))
-    : Math.max(...candidates.map(({ rect }) => rect!.top));
-  const row = candidates.filter(({ rect }) => Math.abs(rect!.top - nearestRowTop) < 2);
-  row.sort((a, b) => Math.abs(a.rect!.left + a.rect!.width / 2 - centerX) - Math.abs(b.rect!.left + b.rect!.width / 2 - centerX));
-  return row[0].id;
-}
 
 function EmptyState({ title, action }: { title: string; action?: { label: string; run: () => void } }) {
   return (

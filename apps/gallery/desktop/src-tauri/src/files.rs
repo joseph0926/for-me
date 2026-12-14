@@ -30,16 +30,33 @@ pub fn rename(path: &Path, name: &str) -> FileResult<PathBuf> {
     if target == path {
         return Ok(target);
     }
-    if target.exists() && !same_file_ignoring_case(path, &target) {
-        return Err(format!("같은 이름의 파일이 있습니다: {name}"));
-    }
-    fs::rename(path, &target).map_err(|e| format!("이름을 바꾸지 못했습니다: {e}"))?;
+    rename_exclusive(path, &target).map_err(|e| format!("이름을 바꾸지 못했습니다: {e}"))?;
     Ok(target)
 }
 
-/// 대소문자만 바꾸는 이름 변경은 대소문자를 구분하지 않는 디스크에서 같은 파일로 보인다.
-fn same_file_ignoring_case(a: &Path, b: &Path) -> bool {
-    a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
+#[cfg(target_os = "macos")]
+fn rename_exclusive(path: &Path, target: &Path) -> std::io::Result<()> {
+    use std::ffi::{CString, c_char, c_int, c_uint};
+    use std::os::unix::ffi::OsStrExt;
+    // macOS sys/stdio.h. 운영체제가 파일을 옮기는 순간에 충돌을 검사한다.
+    const RENAME_EXCL: c_uint = 4;
+    unsafe extern "C" {
+        fn renamex_np(from: *const c_char, to: *const c_char, flags: c_uint) -> c_int;
+    }
+    let from = CString::new(path.as_os_str().as_bytes())?;
+    let to = CString::new(target.as_os_str().as_bytes())?;
+    // 두 문자열은 호출이 끝날 때까지 살아 있고 끝에 널 문자가 있다.
+    if unsafe { renamex_np(from.as_ptr(), to.as_ptr(), RENAME_EXCL) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn rename_exclusive(path: &Path, target: &Path) -> std::io::Result<()> {
+    if target.try_exists()? { return Err(std::io::ErrorKind::AlreadyExists.into()); }
+    fs::rename(path, target)
 }
 
 /// 다른 폴더로 옮긴다. 같은 이름이 있으면 거절한다. 다른 디스크면 복사한 뒤 원래 파일을 지운다.
@@ -67,7 +84,7 @@ pub fn restore(trashed: &Path, original: &Path) -> FileResult<()> {
     if !original.parent().is_some_and(Path::exists) {
         return Err("원래 폴더가 없습니다".into());
     }
-    fs::rename(trashed, original).map_err(|e| format!("되돌리지 못했습니다: {e}"))
+    rename_exclusive(trashed, original).map_err(|e| format!("되돌리지 못했습니다: {e}"))
 }
 
 /// 휴지통 안의 파일을 영구 삭제한다. 휴지통 밖 경로는 지우지 않는다.
@@ -210,6 +227,26 @@ mod tests {
         let renamed = rename(&a, " 새 이름.jpg ").unwrap();
         assert_eq!(renamed, dir.join("새 이름.jpg"));
         assert_eq!(fs::read(&renamed).unwrap(), b"a");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn rename_case_preserves_distinct_files() {
+        let dir = temp_dir("case");
+        let a = dir.join("a.jpg");
+        let upper = dir.join("A.jpg");
+        fs::write(&a, b"first").unwrap();
+        if upper.exists() {
+            rename(&a, "A.jpg").unwrap();
+            assert_eq!(fs::read(&upper).unwrap(), b"first");
+            assert_eq!(fs::read_dir(&dir).unwrap().next().unwrap().unwrap().file_name(), "A.jpg");
+        } else {
+            fs::write(&upper, b"second").unwrap();
+            assert!(rename(&a, "A.jpg").is_err());
+            assert_eq!(fs::read(&a).unwrap(), b"first");
+            assert_eq!(fs::read(&upper).unwrap(), b"second");
+        }
         fs::remove_dir_all(dir).unwrap();
     }
 

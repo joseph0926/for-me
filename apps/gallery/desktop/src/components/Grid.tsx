@@ -1,11 +1,12 @@
 // 달마다 머리글로 묶은 세로 벽돌 격자, 오른쪽 연도 막대와 맨 위로 단추.
 // 달 묶음과 연도 막대는 r2, 격자 모양은 tastepin 사진 갤러리 격자의 세로 벽돌이다(2026-11-26 사용자가 행 맞춤 격자를 고집하지 않기로 함).
 // 파일이 수천 개여도 가볍도록 묶음 높이는 모두 계산해 두고, 화면 근처의 칸만 그린다.
+import { visibleCells } from "../../../shared/viewport";
+import type { SelectMods } from "../../../shared/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { attachGentleScroll } from "../imageGestures";
-import type { GridStart } from "../launchRoute";
 import { Thumb } from "./Thumb";
 import { formatDuration } from "../format";
 import { masonry, type Placed } from "../layout";
@@ -13,10 +14,6 @@ import { countByKind, kindSummary, type Group, type MediaItem } from "../library
 import { ArrowUpIcon, CheckIcon, HeartIcon, VideoBadgeIcon } from "./Icons";
 import { colorTagHex } from "./colorTags";
 
-export interface SelectMods {
-  toggle: boolean;
-  range: boolean;
-}
 
 interface GridProps {
   groups: Group[];
@@ -29,8 +26,6 @@ interface GridProps {
   onClearSelection: () => void;
   onOpen: (id: string) => void;
   onContextMenu: (id: string, x: number, y: number) => void;
-  // 첫 화면 판단(launchRoute)에 그린 범위를 알린다. "모든 항목" 탭의 격자만 받는다.
-  startRef?: RefObject<GridStart>;
 }
 
 // 칸 사이와 묶음 사이 여백은 tastepin 사진 갤러리 격자(6px)와 화면 전체 묶음 간격(28px) 값이다.
@@ -48,18 +43,10 @@ interface GroupLayout {
   // 스크롤 내용 맨 위에서 칸 묶음 시작까지의 거리와 칸 묶음 높이.
   cellsTop: number;
   cellsHeight: number;
+  maxHeight: number;
 }
 
 type Viewport = { top: number; height: number };
-
-// 묶음 안 칸의 y 기준으로, 화면과 위아래 overscan 안에 들어 그리는 범위
-function renderedRange(layout: GroupLayout, viewport: Viewport) {
-  return { from: viewport.top - overscan - layout.cellsTop, to: viewport.top + viewport.height + overscan - layout.cellsTop };
-}
-
-function isRendered(cell: Placed<MediaItem>, range: { from: number; to: number }): boolean {
-  return !(cell.y + cell.height < range.from || cell.y > range.to);
-}
 
 function layoutGroups(groups: Group[], width: number, columnWidth: number): GroupLayout[] {
   let top = paddingTop;
@@ -67,11 +54,12 @@ function layoutGroups(groups: Group[], width: number, columnWidth: number): Grou
     const placed = masonry(group.items, width, columnWidth, gap);
     const cellsTop = top + (group.label ? headerHeight : 0);
     top = cellsTop + placed.height + groupGap;
-    return { group, cells: placed.cells, cellsTop, cellsHeight: placed.height };
+    const maxHeight = placed.cells.reduce((max, cell) => Math.max(max, cell.height), 0);
+    return { group, cells: placed.cells, cellsTop, cellsHeight: placed.height, maxHeight };
   });
 }
 
-export function Grid({ groups, columnWidth, selected, focusId, empty, onSelect, onClearSelection, onOpen, onContextMenu, startRef }: GridProps) {
+export function Grid({ groups, columnWidth, selected, focusId, empty, onSelect, onClearSelection, onOpen, onContextMenu }: GridProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [scrolledYear, setScrolledYear] = useState<string | null>(null);
@@ -106,10 +94,11 @@ export function Grid({ groups, columnWidth, selected, focusId, empty, onSelect, 
     if (!element) return;
     setViewport({ top: element.scrollTop, height: element.clientHeight });
     setShowTop(element.scrollTop > 600);
-    const top = element.getBoundingClientRect().top;
+    const limit = element.scrollTop + paddingTop;
     let found: string | null = null;
-    for (const section of element.querySelectorAll<HTMLElement>("[data-group-year]")) {
-      if (section.getBoundingClientRect().top - top <= 8) found = section.dataset.groupYear ?? found;
+    for (const layout of layouts) {
+      if (layout.cellsTop - (layout.group.label ? headerHeight : 0) > limit) break;
+      found = layout.group.year ?? found;
     }
     setScrolledYear(found);
   };
@@ -149,17 +138,6 @@ export function Grid({ groups, columnWidth, selected, focusId, empty, onSelect, 
       return;
     }
   }, [focusId]);
-
-  useLayoutEffect(() => {
-    if (!startRef) return;
-    const firstLayout = layouts[0];
-    const firstRow = firstLayout?.cells.filter((cell) => cell.y === 0) ?? [];
-    startRef.current = {
-      firstRowRendered: !firstLayout || firstRow.every((cell) => isRendered(cell, renderedRange(firstLayout, viewport))),
-      topButtonShown: showTop,
-      firstYearCurrent: !showRail || currentYear === years[0],
-    };
-  });
 
   return (
     <div className="relative min-h-0 flex-1">
@@ -249,12 +227,11 @@ interface CellsProps {
 }
 
 function GroupCells({ layout, viewport, selected, focusId, onSelect, onOpen, onContextMenu }: CellsProps) {
-  const range = renderedRange(layout, viewport);
+  const from = viewport.top - overscan - layout.cellsTop;
+  const to = viewport.top + viewport.height + overscan - layout.cellsTop;
   return (
     <div className="relative" style={{ height: layout.cellsHeight }}>
-      {layout.cells.map((cell) => {
-        const { item, x, y, width, height } = cell;
-        return !isRendered(cell, range) ? null : (
+      {visibleCells(layout.cells, layout.maxHeight, from, to).map(({ item, x, y, width, height }) => (
           <div key={item.id} className="absolute" style={{ left: x, top: y }}>
             <Tile
               item={item}
@@ -268,8 +245,7 @@ function GroupCells({ layout, viewport, selected, focusId, onSelect, onOpen, onC
               onContextMenu={onContextMenu}
             />
           </div>
-        );
-      })}
+        ))}
     </div>
   );
 }
