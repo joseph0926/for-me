@@ -317,4 +317,88 @@ mod tests {
             .is_err()
         );
     }
+
+    #[test]
+    fn 저장된_선언_없이_같은_파일에서_가져온_함수까지_이어_읽는다() {
+        use crate::definition::{Selection, load as lookup};
+        let dir = TempDir::new();
+        let repo = dir.0.canonicalize().unwrap();
+        fs::create_dir(repo.join(".git")).unwrap();
+        fs::create_dir(repo.join("ui")).unwrap();
+        let source = repo.join("ui/demo.ts");
+        let imported = repo.join("data.ts");
+        let text = "import {\n  fetchItems as fetchList,\n} from '../data';\nshow();\nfunction show() {\n  fetchList();\n}\n";
+        fs::write(&source, text).unwrap();
+        fs::write(
+            &imported,
+            "export function fetchItems() {\n  return [];\n}\n",
+        )
+        .unwrap();
+        let note = serde_json::json!({
+            "id":"demo", "type":"note", "repo":repo, "file":"ui/demo.ts",
+            "startLine":1, "code":["show();"]
+        });
+        append(&dir.0, &note.to_string());
+        let select = |line, name: &str| Selection {
+            line,
+            name: name.into(),
+        };
+        let read = |trail: &[Selection]| lookup(&dir.0, "demo", trail);
+        let first = read(&[select(1, "show")]).unwrap();
+        assert_eq!(first.line, 5);
+        let trail = [select(1, "show"), select(6, "fetchList")];
+        let next = read(&trail).unwrap();
+        assert_eq!(next.file, "data.ts");
+        assert_eq!(
+            next.snippet.lines,
+            ["export function fetchItems() {", "  return [];", "}"]
+        );
+        assert!(read(&[select(1, "fetchList")]).is_none());
+        assert!(read(&[select(1, "show"), select(2, "fetchList")]).is_none());
+        fs::write(&source, text.replace("../data", "../../data")).unwrap();
+        assert!(read(&trail).is_none());
+        fs::write(&source, format!("{text}show();\n")).unwrap();
+        assert!(read(&trail).is_none());
+        assert_eq!(load(&dir.0).unwrap(), vec![note]);
+    }
+
+    #[test]
+    fn 저장된_선언만_읽고_파일이_달라지면_열지_않는다() {
+        let dir = TempDir::new();
+        let repo = dir.0.canonicalize().unwrap();
+        fs::create_dir(repo.join(".git")).unwrap();
+        let source = repo.join("demo.mjs");
+        let body = "function run() {\n  if (ok) {\n    next();\n  }\n}\nfunction other() {}";
+        fs::write(&source, body).unwrap();
+        let note = serde_json::json!({
+            "id":"demo", "type":"note", "repo":repo, "file":"demo.mjs",
+            "outside":[{"line":1, "names":["run"], "text":"function run() {"}]
+        });
+        append(&dir.0, &note.to_string());
+        let select = |line| {
+            [crate::definition::Selection {
+                line,
+                name: "run".into(),
+            }]
+        };
+        let read = || crate::definition::load(&dir.0, "demo", &select(1));
+        let found = read().unwrap();
+        assert_eq!(
+            found.snippet.lines,
+            ["function run() {", "  if (ok) {", "    next();", "  }", "}"]
+        );
+        assert!(!found.snippet.truncated);
+        assert!(crate::definition::load(&dir.0, "demo", &select(6)).is_none());
+        assert!(crate::definition::load(&dir.0, "missing", &select(1)).is_none());
+        fs::write(&source, "function run() {\n  return password;\n}").unwrap();
+        assert!(read().is_none());
+        fs::write(&source, "function renamed() {}").unwrap();
+        assert!(read().is_none());
+        fs::rename(&source, repo.join("moved.mjs")).unwrap();
+        assert!(read().is_none());
+        fs::write(repo.join("moved.mjs"), body).unwrap();
+        std::os::unix::fs::symlink("moved.mjs", &source).unwrap();
+        assert!(read().is_none());
+        assert_eq!(load(&dir.0).unwrap(), vec![note]);
+    }
 }

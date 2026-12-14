@@ -80,3 +80,18 @@ test("언어마다 주석과 문자열 규칙이 다르다", () => {
 test("모르는 확장자는 나누지 않는다", () => {
   assert.deepEqual(highlight("const x = 1; // 메모", "notes.md"), [{ kind: "plain", text: "const x = 1; // 메모" }]);
 });
+
+test("선언을 볼 수 있는 이름은 호출과 변수에서만 찾고 원문을 보존한다", () => {
+  const code = 'const x = shellSources(key, obj.key, {key: "key"}); // shellSources';
+  const tokens = highlight(code, "demo.mjs", true);
+  assert.deepEqual(tokens.filter((token) => token.reference).map((token) => token.text), ["x", "shellSources", "key", "obj"]);
+  assert.equal(tokens.map((token) => token.text).join(""), code);
+});
+
+test("저장한 선언 목록 없이도 본문과 정의 안에서 이름을 고른다", () => {
+  const code = 'const answer = turnDir(key) ?? readCached("key"); // answer';
+  const tokens = highlight(code, "demo.ts", true);
+  assert.deepEqual(tokens.filter((token) => token.reference).map((token) => token.text),
+    ["answer", "turnDir", "key", "readCached"]);
+  assert.equal(tokens.map((token) => token.text).join(""), code);
+});

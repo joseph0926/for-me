@@ -32,6 +32,47 @@
       ]
     },
     {
+      "id": "definition",
+      "label": "저장된 선언에서 현재 파일의 함수 본문 보기",
+      "path": "/?fixture=many",
+      "guard": true,
+      "steps": [
+        { "click": { "role": "button", "name": "save 정의 보기" } },
+        { "press": "Enter" },
+        { "expect": { "role": "dialog", "name": "save 정의" } },
+        { "expect": { "text": "view = result.view;" } }
+      ]
+    },
+    {
+      "id": "nested-definition",
+      "label": "함수 안에서 다른 파일의 정의를 열고 이전 정의로 돌아가기",
+      "path": "/?fixture=many",
+      "guard": true,
+      "steps": [
+        { "click": { "role": "button", "name": "save 정의 보기" } },
+        { "press": "Enter" },
+        { "click": { "role": "button", "name": "report 정의 보기" } },
+        { "press": "Enter" },
+        { "expect": { "text": "reading.ts:40-42" } },
+        { "click": { "role": "button", "name": "이전 정의" } },
+        { "expect": { "text": "view = result.view;" } }
+      ]
+    },
+    {
+      "id": "saved-declaration",
+      "label": "원본이 없으면 저장된 선언을 보고 닫아 읽던 줄로 돌아가기",
+      "path": "/?fixture=many",
+      "guard": true,
+      "steps": [
+        { "click": { "role": "button", "name": "advance 정의 보기" } },
+        { "press": "Enter" },
+        { "expect": { "text": "저장된 선언만 표시" } },
+        { "press": "Escape" },
+        { "expect": { "role": "dialog" }, "absent": true },
+        { "expect": { "text": "view = advance(view, performance.now());" } }
+      ]
+    },
+    {
       "id": "ask",
       "label": "이 부분 묻기를 누르면 위치를 복사하고 버튼이 결과를 알린다",
       "path": "/?fixture=many",
