@@ -125,8 +125,10 @@ function planExe(plan, install, productDir, env) {
       `${label}: 앱을 끈 뒤 Claude 데스크톱 앱 밖의 Git Bash에서 cp "${toBashPath(from)}" "${install.path.replace("%LOCALAPPDATA%", "$LOCALAPPDATA")}"`,
     );
   } else if (install.via === "installer") {
+    // 설치 파일 자체가 오래됐으면 지금 있는 파일은 옛 버전이므로 경로를 안내하지 않는다. --apply 뒤에는 main이 다시 계산한다.
     const nsis = productBuilds(productDir, plan.product, env.platform).find((build) => build.kind === "nsis");
-    const installer = nsis && readArtifact(productDir, nsis, env.probes);
+    const stale = nsis && plan.issues.some((item) => item.kind === "build" && item.label === nsis.label);
+    const installer = nsis && !stale && readArtifact(productDir, nsis, env.probes);
     const where = installer ? installer.path : `${plan.product.dir}의 설치 파일(빌드 뒤 생김)`;
     plan.manual.push(`${label}: 앱을 끈 뒤 파일 탐색기에서 ${where}를 직접 실행합니다`);
   } else {
@@ -686,9 +688,10 @@ async function main(args) {
   }
 
   const targets = options.ids.length > 0 ? products.filter((product) => options.ids.includes(product.id)) : products;
+  const envFor = (product) => ({ platform, avds, avd: options.avd, probes, productDir: join(root, product.dir) });
   const plans = targets.map((product) => {
     const result = checkProduct(root, product, probes, platform);
-    return planProduct(product, result, { platform, avds, avd: options.avd, probes, productDir: join(root, product.dir) });
+    return planProduct(product, result, envFor(product));
   });
   const pending = plans.filter((plan) => plan.issues.length > 0);
   const ctx = {
@@ -727,10 +730,12 @@ async function main(args) {
     console.log(`\n== 결과 (${formatTime(Date.now())})`);
     for (const { plan, result } of summary) {
       const after = checkProduct(root, plan.product, probes, platform);
+      // 빌드 전에 만든 직접 할 일은 그때의 산출물을 가리키므로, 적용 뒤의 점검 결과로 다시 계산한다.
+      const remaining = planProduct(plan.product, after, envFor(plan.product));
       console.log(`\n${plan.product.name} (${plan.product.dir}) ${result.ok ? "완료" : "실패"}`);
       for (const line of result.report) console.log(`  ${line}`);
       for (const check of after.checks) console.log(`  [${stateLabels[check.state]}] ${check.label}: ${check.detail}`);
-      for (const text of plan.manual) console.log(`  직접 할 일: ${text}`);
+      for (const text of remaining.manual) console.log(`  직접 할 일: ${text}`);
     }
     for (const plan of pending.filter((item) => item.steps.length === 0)) {
       console.log(`\n${plan.product.name}: --apply가 할 일이 없습니다. 위의 직접 할 일을 봅니다`);
