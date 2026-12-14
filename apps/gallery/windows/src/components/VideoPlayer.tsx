@@ -1,10 +1,10 @@
 // 동영상 재생(r5): 아래쪽 반투명 조작 막대, 화면 양옆을 두 번 눌러 10초 이동, 가운데를 두 번 눌러 전체 화면.
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type MouseEvent as ReactMouseEvent } from "react";
 
 import { formatDuration } from "../format";
 import type { MediaItem } from "../library";
-import { BackTenIcon, ExpandIcon, ForwardTenIcon, LoopIcon, PauseIcon, PlayIcon, VolumeIcon } from "./Icons";
+import { BackTenIcon, ForwardTenIcon, LoopIcon, PauseIcon, PlayIcon, VolumeIcon } from "./Icons";
 
 const skipSeconds = 10;
 const hideAfterMs = 2000;
@@ -12,7 +12,13 @@ const doubleClickMs = 240;
 
 type Zone = "back" | "center" | "forward";
 
-export function VideoPlayer({ item }: { item: MediaItem }) {
+interface VideoPlayerProps {
+  item: MediaItem;
+  toggleFullscreen: () => void;
+  fullscreenButton: ReactNode;
+}
+
+export function VideoPlayer({ item, toggleFullscreen, fullscreenButton }: VideoPlayerProps) {
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const clickTimer = useRef<number | undefined>(undefined);
@@ -70,11 +76,6 @@ export function VideoPlayer({ item }: { item: MediaItem }) {
     setCurrent(element.currentTime);
     showFlash(delta < 0 ? "back" : "forward", delta < 0 ? "10초 뒤로" : "10초 앞으로");
     wake();
-  };
-
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
-    else frame.current?.requestFullscreen().catch(() => showFlash("center", "전체 화면을 열 수 없습니다"));
   };
 
   const zoneOf = (clientX: number): Zone => {
@@ -218,9 +219,7 @@ export function VideoPlayer({ item }: { item: MediaItem }) {
           >
             <LoopIcon size={18} />
           </button>
-          <button type="button" aria-label="전체 화면" onClick={toggleFullscreen} className="grid size-8 place-items-center rounded-full hover:bg-white/15">
-            <ExpandIcon size={17} />
-          </button>
+          {fullscreenButton}
         </div>
         <div className="mt-1 flex items-center gap-2.5 text-[13px] tabular-nums text-white/80">
           <span>{formatDuration(current)}</span>

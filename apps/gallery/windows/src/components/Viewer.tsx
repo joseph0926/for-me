@@ -1,12 +1,15 @@
 // 크게 보기(r2): 위쪽 파일 이름과 동작, 이미지 확대와 끌어 옮기기, 아래 필름 띠와 크기, 배율 막대.
 // 앞뒤 이동은 필름 띠와 방향키, 닫기는 "목록"과 Esc가 맡는다. 같은 일을 하던 사진 양옆 화살표, X, 형식 칩은 2026-11-26 사용자 결정으로 뺐다.
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { mediaFullscreen } from "../../../shared/fullscreen";
+import "../../../shared/fullscreen.css";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 
 import { formatBytes } from "../format";
 import { thumbSrc, type MediaItem } from "../library";
 import { canEditInScreenNote } from "../api";
-import { ChevronLeft, FilmIcon, PencilIcon, FitIcon, HeartIcon, InfoIcon, TrashIcon, ZoomInIcon, ZoomOutIcon } from "./Icons";
+import { ChevronLeft, ContractIcon, ExpandIcon, FilmIcon, PencilIcon, FitIcon, HeartIcon, InfoIcon, TrashIcon, ZoomInIcon, ZoomOutIcon } from "./Icons";
 import { VideoPlayer } from "./VideoPlayer";
 
 interface ViewerProps {
@@ -36,6 +39,24 @@ const fadeChrome = "transition-opacity duration-[160ms] ease-out";
 
 export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, onEdit, infoOpen, onToggleInfo }: ViewerProps) {
   const item = items[index];
+  const [fullscreen, setFullscreen] = useState(false);
+  const [screenError, setScreenError] = useState("");
+  const [screen] = useState(() => mediaFullscreen(getCurrentWindow(), "windows", (active) => {
+    setFullscreen(active);
+    setScreenError("");
+  }, setScreenError));
+  useEffect(() => {
+    window.addEventListener("keydown", screen.onKey, true);
+    return () => {
+      window.removeEventListener("keydown", screen.onKey, true);
+      void screen.exit();
+    };
+  }, [screen]);
+  useEffect(() => {
+    if (!screenError) return;
+    const timer = window.setTimeout(() => setScreenError(""), 3000);
+    return () => window.clearTimeout(timer);
+  }, [screenError]);
   const [filmstrip, setFilmstrip] = useState(true);
   const [idle, setIdle] = useState(false);
   const idleTimer = useRef<number | undefined>(undefined);
@@ -46,7 +67,8 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, on
   const hasPrev = index > 0;
   const hasNext = index < items.length - 1;
 
-  const fitScale = box.width > 0 ? Math.min(1, (box.width - stagePadding) / item.width, (box.height - stagePadding) / item.height) : 1;
+  const padding = fullscreen ? 0 : stagePadding;
+  const fitScale = box.width > 0 ? Math.min(1, (box.width - padding) / item.width, (box.height - padding) / item.height) : 1;
   const scale = zoom === "fit" ? fitScale : zoom;
   const minZoom = Math.min(fitScale, 0.25);
   const setScale = (next: number) => {
@@ -88,19 +110,19 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, on
 
   useEffect(() => {
     strip.current?.querySelector<HTMLElement>('[aria-current="true"]')?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-  }, [index, filmstrip]);
+  }, [index, filmstrip, fullscreen]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.target as HTMLElement).closest("input, textarea, select")) return;
       const isImage = item.kind !== "video";
       wake();
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !event.repeat) onClose();
       else if (event.key === "ArrowLeft" && hasPrev) go(index - 1);
       else if (event.key === "ArrowRight" && hasNext) go(index + 1);
       else if (event.key === "f" || event.key === "F") onFavorite(item.id);
       else if (event.key === "Delete") onTrash?.(item.id);
-      else if (event.key === "i" || event.key === "I") onToggleInfo();
+      else if (!fullscreen && (event.key === "i" || event.key === "I")) onToggleInfo();
       else if (isImage && (event.key === "+" || event.key === "=")) stepZoom(1);
       else if (isImage && event.key === "-") stepZoom(-1);
       else if (isImage && event.key === "0") setZoom("fit");
@@ -110,12 +132,22 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, on
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const fullscreenButton = (
+    <button
+      type="button"
+      {...screen.button(fullscreen)}
+      className="grid size-8 place-items-center rounded-md text-white/90 hover:bg-white/15"
+    >
+      {fullscreen ? <ContractIcon /> : <ExpandIcon />}
+    </button>
+  );
   const percent = Math.round(scale * 100);
   const sliderFill = ((scale - 0.25) / (maxZoom - 0.25)) * 100;
 
   return (
     <motion.div
       role="dialog"
+      data-media-fullscreen={fullscreen || undefined}
       aria-modal="true"
       aria-label={`${item.name} 크게 보기`}
       initial={{ opacity: 0, scale: 0.97, filter: "blur(4px)" }}
@@ -167,16 +199,22 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, on
         </button>
       </header>
 
-      <div ref={stage} className="relative min-h-0 flex-1">
+      <div ref={stage} data-media-stage="" className="relative min-h-0 flex-1">
         {item.kind === "video" ? (
-          <VideoPlayer key={item.id} item={item} />
+          <VideoPlayer key={item.id} item={item} toggleFullscreen={screen.toggle} fullscreenButton={fullscreenButton} />
         ) : (
           <ImageStage key={item.id} item={item} scale={scale} box={box} onToggleZoom={() => (zoom === "fit" ? setScale(1) : setZoom("fit"))} onWheelZoom={stepZoom} />
         )}
+        {fullscreen && item.kind !== "video" && (
+          <div className={`absolute top-4 right-4 rounded-md bg-black/60 transition-opacity focus-within:opacity-100 ${idle ? "opacity-0" : ""}`}>
+            {fullscreenButton}
+          </div>
+        )}
+        {screenError && <p role="alert" className="absolute top-4 left-1/2 -translate-x-1/2 rounded-md bg-black/80 px-3 py-2 text-sm text-white">{screenError}</p>}
       </div>
 
       <AnimatePresence initial={false}>
-        {filmstrip && (
+        {filmstrip && !fullscreen && (
           <motion.div
             ref={strip}
             initial={{ height: 0, opacity: 0 }}
@@ -264,6 +302,7 @@ export function Viewer({ items, index, onIndex, onClose, onFavorite, onTrash, on
             <button type="button" aria-label="확대" onClick={() => stepZoom(1)} className="grid size-8 place-items-center rounded-md hover:bg-white/10">
               <ZoomInIcon size={17} />
             </button>
+            {!fullscreen && fullscreenButton}
           </div>
         )}
       </footer>

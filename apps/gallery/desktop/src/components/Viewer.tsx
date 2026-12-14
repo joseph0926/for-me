@@ -1,4 +1,8 @@
 // 크게 보기(r2): 위쪽 파일 이름과 동작, 이미지 확대와 끌어 옮기기, 아래 필름 띠와 크기, 배율 막대.
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { mediaFullscreen } from "../../../shared/fullscreen";
+import "../../../shared/fullscreen.css";
 import { AnimatePresence, motion } from "motion/react";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent as ReactPointerEvent } from "react";
 
@@ -8,7 +12,7 @@ import { formatBytes } from "../format";
 import type { MediaItem } from "../library";
 import { findPreview } from "../photoPreviews";
 import { Thumb } from "./Thumb";
-import { ChevronLeft, PencilIcon, FilmIcon, FitIcon, HeartIcon, InfoIcon, TrashIcon, ZoomInIcon, ZoomOutIcon } from "./Icons";
+import { ChevronLeft, ContractIcon, ExpandIcon, PencilIcon, FilmIcon, FitIcon, HeartIcon, InfoIcon, TrashIcon, ZoomInIcon, ZoomOutIcon } from "./Icons";
 import { VideoPlayer } from "./VideoPlayer";
 
 interface ViewerProps {
@@ -51,26 +55,47 @@ function nearbyPhotos(items: MediaItem[], index: number, previousId: string | nu
   return photos;
 }
 
+// 필름 띠의 버튼은 44px, 버튼 사이는 4px, 양쪽 여백은 12px이다.
+const stripStep = 48;
+const stripPadding = 12;
+
 export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onTrash, infoOpen, onToggleInfo }: ViewerProps) {
   const item = items[index];
   const [previousId, setPreviousId] = useState<string | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [screenError, setScreenError] = useState("");
+  const [screen] = useState(() => mediaFullscreen(getCurrentWindow(), "mac", (active) => {
+    setFullscreen(active);
+    setScreenError("");
+    // Mac에서 제목 막대를 숨기거나 복원하면 키 입력이 창으로 옮겨가 Esc가 웹 화면에 도착하지 않는다.
+    void getCurrentWebview().setFocus().catch(() => {
+      setScreenError("키보드 입력을 복구하지 못했습니다. 사진이나 동영상을 클릭해 주세요.");
+    });
+  }, setScreenError));
+  useEffect(() => {
+    window.addEventListener("keydown", screen.onKey, true);
+    return () => {
+      window.removeEventListener("keydown", screen.onKey, true);
+      void screen.exit();
+    };
+  }, [screen]);
+  useEffect(() => {
+    if (!screenError) return;
+    const timer = window.setTimeout(() => setScreenError(""), 3000);
+    return () => window.clearTimeout(timer);
+  }, [screenError]);
   const [filmstrip, setFilmstrip] = useState(true);
   const [zoom, setZoom] = useState<Zoom>("fit");
   const [box, setBox] = useState({ width: 0, height: 0 });
   const stage = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const [stripRange, setStripRange] = useState({ start: 0, end: 0 });
+  const [stripRange, setStripRange] = useState({ start: Math.max(0, index - 32), end: index + 33 });
   const attachStrip = useCallback((element: HTMLDivElement | null) => {
     strip.current = element;
     if (!element) return;
     const updateRange = () => {
-      const button = element.firstElementChild as HTMLElement | null;
-      if (!button) return;
-      const style = getComputedStyle(element);
-      const step = button.offsetWidth + parseFloat(style.columnGap);
-      if (!step) return;
-      // 양쪽 한 화면까지 미리 그리고, 먼 칸은 버튼만 남겨 바로 이동할 수 있게 한다.
-      const left = element.scrollLeft - parseFloat(style.paddingLeft);
+      const step = stripStep;
+      const left = element.scrollLeft - stripPadding;
       const width = element.clientWidth;
       const start = Math.max(0, Math.floor((left - width) / step));
       const end = Math.ceil((left + width * 2) / step);
@@ -128,7 +153,8 @@ export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onT
     },
   };
 
-  const fitScale = box.width > 0 ? Math.min(1, (box.width - stagePadding) / item.width, (box.height - stagePadding) / item.height) : 1;
+  const padding = fullscreen ? 0 : stagePadding;
+  const fitScale = box.width > 0 ? Math.min(1, (box.width - padding) / item.width, (box.height - padding) / item.height) : 1;
   const scale = zoom === "fit" ? fitScale : zoom;
   const minZoom = Math.min(fitScale, 0.25);
   const setScale = (next: number) => {
@@ -164,19 +190,24 @@ export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onT
   }, []);
 
   useEffect(() => {
-    strip.current?.querySelector<HTMLElement>('[aria-current="true"]')?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-  }, [index, filmstrip]);
+    const stripElement = strip.current;
+    if (stripElement) {
+      const left = index * stripStep + stripPadding + 22 - stripElement.clientWidth / 2;
+      const far = Math.abs(stripElement.scrollLeft - left) > stripElement.clientWidth;
+      stripElement.scrollTo({ left, behavior: far ? "instant" : "smooth" });
+    }
+  }, [index, filmstrip, fullscreen]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.target as HTMLElement).closest("input, textarea, select")) return;
       const isImage = item.kind !== "video";
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !event.repeat) onClose();
       else if (event.key === "ArrowLeft" && hasPrev) go(index - 1);
       else if (event.key === "ArrowRight" && hasNext) go(index + 1);
       else if (event.key === "f" || event.key === "F") onFavorite?.(item.id);
       else if (event.key === "Delete") onTrash?.(item.id);
-      else if (event.key === "i" || event.key === "I") onToggleInfo?.();
+      else if (!fullscreen && (event.key === "i" || event.key === "I")) onToggleInfo?.();
       else if (isImage && (event.key === "+" || event.key === "=")) stepZoom(1);
       else if (isImage && event.key === "-") stepZoom(-1);
       else if (isImage && event.key === "0") setZoom("fit");
@@ -186,12 +217,22 @@ export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onT
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const fullscreenButton = (
+    <button
+      type="button"
+      {...screen.button(fullscreen)}
+      className="grid size-8 place-items-center rounded-md text-white/90 hover:bg-white/15"
+    >
+      {fullscreen ? <ContractIcon /> : <ExpandIcon />}
+    </button>
+  );
   const percent = Math.round(scale * 100);
   const sliderFill = ((scale - 0.25) / (maxZoom - 0.25)) * 100;
 
   return (
     <motion.div
       role="dialog"
+      data-media-fullscreen={fullscreen || undefined}
       aria-modal="true"
       aria-label={`${item.name} 크게 보기`}
       initial={{ opacity: 0, scale: 0.97, filter: "blur(4px)" }}
@@ -234,19 +275,25 @@ export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onT
         {/* 닫기는 왼쪽 "목록" 하나로 한다. 오른쪽 끝에 같은 일을 하는 X가 따로 있었다. */}
       </motion.header>
 
-      <div ref={stage} className="relative min-h-0 flex-1">
-        {item.kind === "video" && <VideoPlayer key={item.src} item={item} />}
+      <div ref={stage} data-media-stage="" className="relative min-h-0 flex-1">
+        {item.kind === "video" && <VideoPlayer key={item.src} item={item} toggleFullscreen={screen.toggle} fullscreenButton={fullscreenButton} />}
         {nearbyPhotos(items, index, previousId).map((photo) => (
           <Activity key={photo.src} mode={photo.id === item.id ? "visible" : "hidden"}>
             <ImageStage item={photo} scale={scale} box={box} onToggleZoom={() => (zoom === "fit" ? setScale(1) : setZoom("fit"))} onWheelZoom={zoomBy} />
           </Activity>
         ))}
         {/* 앞뒤 이동은 아래 필름 띠와 ←, →가 맡는다(tastepin 크게 보기: 아래 필름 띠). 사진 양옆에 떠 있던 둥근 화살표는 뺐다. */}
+        {fullscreen && item.kind !== "video" && (
+          <div className={`absolute top-4 right-4 rounded-md bg-black/60 transition-opacity focus-within:opacity-100 ${idle ? "opacity-0" : ""}`}>
+            {fullscreenButton}
+          </div>
+        )}
+        {screenError && <p role="alert" className="absolute top-4 left-1/2 -translate-x-1/2 rounded-md bg-black/80 px-3 py-2 text-sm text-white">{screenError}</p>}
       </div>
 
       {/* 필름 띠는 높이 56px에 44px 정사각 썸네일을 늘어놓고 지금 항목을 흰 테두리로 표시한다(tastepin 크게 보기 값). */}
       <AnimatePresence initial={false}>
-        {filmstrip && (
+        {filmstrip && !fullscreen && (
           <motion.div
             initial={{ height: 0 }}
             animate={{ height: 56 }}
@@ -257,25 +304,29 @@ export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onT
           <motion.div
             ref={attachStrip}
             {...chromeProps}
-            className="flex h-14 items-center gap-1 overflow-x-auto px-3 thin-scroll"
+            className="h-14 overflow-x-auto px-3 thin-scroll"
             aria-label="필름 띠"
           >
-            {items.map((other, i) => (
-              <button
-                key={other.id}
-                type="button"
-                aria-label={other.name}
-                aria-current={i === index ? "true" : undefined}
-                onClick={() => go(i)}
-                className={`relative size-11 shrink-0 overflow-hidden rounded-[3px] transition-opacity ${
-                  i === index ? "opacity-100 outline-2 -outline-offset-2 outline-white" : "opacity-55 hover:opacity-90"
-                }`}
-              >
-                {i >= stripRange.start && i < stripRange.end && (
-                  <Thumb item={other} className="pointer-events-none size-full object-cover" />
-                )}
-              </button>
-            ))}
+            <div className="relative h-full" style={{ width: items.length * stripStep - 4 }}>
+              {items.slice(stripRange.start, stripRange.end).map((other, offset) => {
+                const i = stripRange.start + offset;
+                return (
+                  <button
+                    key={other.id}
+                    type="button"
+                    aria-label={other.name}
+                    aria-current={i === index ? "true" : undefined}
+                    onClick={() => go(i)}
+                    style={{ left: i * stripStep, top: 6 }}
+                    className={`absolute size-11 overflow-hidden rounded-[3px] transition-opacity ${
+                      i === index ? "opacity-100 outline-2 -outline-offset-2 outline-white" : "opacity-55 hover:opacity-90"
+                    }`}
+                  >
+                    <Thumb item={other} className="pointer-events-none size-full object-cover" />
+                  </button>
+                );
+              })}
+            </div>
           </motion.div>
           </motion.div>
         )}
@@ -291,9 +342,11 @@ export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onT
         >
           <FilmIcon size={18} />
         </button>
-        <span className="ml-1 hidden tabular-nums sm:inline">
-          {item.width} x {item.height}px
-        </span>
+        {item.width > 0 && item.height > 0 && (
+          <span className="ml-1 hidden tabular-nums sm:inline">
+            {item.width} x {item.height}px
+          </span>
+        )}
         {/* 형식은 위 막대의 파일 이름 확장자가 이미 보여 주어 고정폭 글자 칩을 따로 두지 않는다. */}
         <span className="ml-3 hidden tabular-nums sm:inline">{formatBytes(item.bytes)}</span>
 
@@ -339,6 +392,7 @@ export function Viewer({ items, index, onIndex, onClose, onEdit, onFavorite, onT
             <button type="button" aria-label="확대" onClick={() => stepZoom(1)} className="grid size-8 place-items-center rounded-md hover:bg-white/10">
               <ZoomInIcon size={17} />
             </button>
+            {!fullscreen && fullscreenButton}
           </div>
         )}
       </motion.footer>
