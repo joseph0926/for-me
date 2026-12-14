@@ -1,6 +1,6 @@
 [package]
 name = "gallery"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2021"
 
 [lib]
@@ -35,6 +35,7 @@ windows = { version = "0.62", features = [
   "Win32_UI_Shell_PropertiesSystem",
   "Win32_UI_WindowsAndMessaging",
   "Win32_Storage_EnhancedStorage",
+  "Win32_Storage_FileSystem",
 ] }
 
 [profile.release]
