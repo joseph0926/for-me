@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { checkPnpmInstall, checkProduct, products, parseAdbDevices, parseDumpsysVersion } from "./build-status.mjs";
+import { checkDocVersions, unregisteredApps, checkPnpmInstall, checkProduct, products, parseAdbDevices, parseDumpsysVersion } from "./build-status.mjs";
 
 let root;
 beforeEach(() => { root = mkdtempSync(join(tmpdir(), "build-status-")); });
@@ -112,6 +112,48 @@ test("문서의 현재 버전은 다른 운영체제 전용 제품도 점검한�
   const result = checkProduct(root, { ...documented, os: "darwin" }, noDevices, "win32");
   assert.match(result.note, /macOS 전용/);
   assert.deepEqual(result.checks.map((check) => [check.kind, check.state]), [["docs", "old"]]);
+});
+
+// 커밋 전 검사는 작업 폴더가 아니라 커밋할 내용을 읽으므로, 파일 읽기를 바꿔 끼워 대조한다.
+test("커밋할 내용의 문서 현재 버전만 대조하고, 문장 형식이 바뀌면 없음, 옆 저장소 제품은 빼고 본다", () => {
+  const gallery = {
+    id: "g",
+    name: "갤러리",
+    dir: "apps/gallery/windows",
+    version: { file: "tauri.conf.json", jsonKey: "version" },
+    docVersion: { file: "../README.md", pattern: /현재 버전은 [^\n]*Windows (\d+\.\d+\.\d+)/ },
+  };
+  const other = { ...gallery, id: "o", dir: "../other" };
+  const read = (files) => (path) => files[path] ?? null;
+  const config = { "apps/gallery/windows/tauri.conf.json": JSON.stringify({ version: "0.3.0" }) };
+
+  const same = checkDocVersions([gallery, other], read({ ...config, "apps/gallery/README.md": "현재 버전은 Android 0.7.1, Windows 0.3.0입니다." }));
+  assert.deepEqual(same.map((product) => [product.id, product.checks[0].state]), [["g", "ok"]]);
+
+  const [old] = checkDocVersions([gallery], read({ ...config, "apps/gallery/README.md": "현재 버전은 Android 0.7.1, Windows 0.2.2입니다." }));
+  assert.equal(old.checks[0].state, "old");
+  assert.match(old.checks[0].detail, /문서는 0\.2\.2, 소스는 0\.3\.0/);
+
+  // 2026-12-14 갤러리 README가 "현재 소스 버전은"으로 바뀌어 대조할 문장이 사라진 경우.
+  const [reworded] = checkDocVersions([gallery], read({ ...config, "apps/gallery/README.md": "현재 소스 버전은 Android 0.7.1, Windows 0.3.0입니다." }));
+  assert.equal(reworded.checks[0].state, "missing");
+});
+
+test("apps 아래 앱 폴더 가운데 제품 목록에 없는 것만 미등록으로 알리고, 플랫폼 하위 폴더는 그 앱으로 센다", () => {
+  const productList = [
+    { id: "gallery", dir: "apps/gallery" },
+    { id: "gallery-windows", dir: "apps/gallery/windows" },
+    { id: "today-ref", dir: "../today-ref" },
+  ];
+  assert.deepEqual(unregisteredApps(productList, ["gallery", "gallery", "new-app", "today-ref"]), ["new-app", "today-ref"]);
+  assert.deepEqual(unregisteredApps([{ id: "windows-only", dir: "apps/gallery/windows" }], ["gallery"]), []);
+  assert.deepEqual(unregisteredApps(productList, []), []);
+});
+
+test("실제 제품 목록은 저장소의 apps 아래 앱 폴더를 모두 등록한다", () => {
+  const apps = join(dirname(import.meta.dirname), "apps");
+  const folders = readdirSync(apps, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith(".")).map((entry) => entry.name);
+  assert.deepEqual(unregisteredApps(products, folders), []);
 });
 
 test("pnpm 설치 뒤 lockfile이 바뀌었거나 설치하지 않았으면 알린다", () => {
@@ -307,6 +349,27 @@ test("Mac 설치본의 실행 파일이 빌드 결과와 같으면 최신, 다�
   assert.equal(changed.cause, "content");
 });
 
+test("Mac 앱 빌드 결과는 번들 버전을 소스와 대조하고, 빌드 뒤 바뀐 소스가 있으면 오래됨이다", () => {
+  const product = { ...macLike(), installs: [], sources: ["src"], builds: [{ label: "릴리스 앱", kind: "app", path: "target.noindex/App.app" }] };
+  file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
+  file("app/src/main.ts", "code", 5);
+  prepareApp("app/target.noindex/App.app", "exe", 10);
+  const [ok] = checkProduct(root, product, macProbes(), "darwin").checks;
+  assert.equal(ok.state, "ok");
+  assert.match(ok.detail, /^0\.6\.0, /);
+
+  const [byVersion] = checkProduct(root, product, macProbes({ version: "0.5.0" }), "darwin").checks;
+  assert.equal(byVersion.cause, "version");
+
+  file("app/src/main.ts", "changed", 12);
+  const [bySource] = checkProduct(root, product, macProbes(), "darwin").checks;
+  assert.equal(bySource.cause, "source");
+
+  rmSync(join(root, "app/target.noindex"), { recursive: true });
+  const [missing] = checkProduct(root, product, macProbes(), "darwin").checks;
+  assert.equal(missing.state, "missing");
+});
+
 test("앱 검색이 한글 이름을 자모로 나눠 돌려줘도 같은 설치본으로 본다", () => {
   file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
   prepareApp("Applications/한글.app", "exe", 10);
@@ -340,6 +403,21 @@ test("앱 검색에 설치본이 나오지 않으면 미확인이고, 설치본�
   prepareApp("Applications/App.app", "exe", 10);
   const [, search] = checkProduct(root, macLike(), macProbes({ found: [] }), "darwin").checks;
   assert.equal(search.state, "unchecked");
+});
+
+test("설치 경로에 없어도 같은 앱이 다른 곳에 있으면 옛 이름이나 옮겨진 설치본으로 오래됨이고, 빌드 결과만 있으면 없음이다", () => {
+  file("app/tauri.conf.json", JSON.stringify({ version: "0.6.0" }), 0);
+  const oldName = join(root, "Applications/Old Name.app");
+  const [moved] = checkProduct(root, macLike(), macProbes({ found: [oldName] }), "darwin").checks;
+  assert.equal(moved.state, "old");
+  assert.equal(moved.cause, "elsewhere");
+  assert.match(moved.detail, /Old Name\.app/);
+
+  const build = join(realpathSync(root), "app/target.noindex/App.app");
+  const [buildOnly] = checkProduct(root, macLike(), macProbes({ found: [build] }), "darwin").checks;
+  assert.equal(buildOnly.state, "missing");
+  const [failed] = checkProduct(root, macLike(), { ...macProbes(), spotlight: () => { throw new Error("mdfind"); } }, "darwin").checks;
+  assert.equal(failed.state, "missing");
 });
 
 test("macOS 전용 설치본은 Windows에서 점검하지 않는다", () => {

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { noAndroidDevice } from "./build-status.mjs";
-import { compareSnapshots, parseSnapshot, planProduct } from "./build-sync.mjs";
+import { noAndroidDevice, sha256 } from "./build-status.mjs";
+import { applyMacApp, compareSnapshots, parseSnapshot, planProduct } from "./build-sync.mjs";
 
 let root;
 beforeEach(() => { root = mkdtempSync(join(tmpdir(), "build-sync-")); });
@@ -108,6 +108,150 @@ test("Windows 설치본은 복사나 설치 파일 실행을 직접 할 일로 �
     [stale],
   );
   assert.match(installer.manual[0], /파일 탐색기에서 .*Note_0\.7\.1_x64-setup\.exe를 직접 실행/);
+});
+
+function macApp(dir = "mac") {
+  return {
+    id: "mac",
+    name: "Mac 앱",
+    dir,
+    builds: [{ label: "릴리스 앱", kind: "app", path: "out/App.app" }],
+    rebuild: { program: "bash", args: ["build.sh"] },
+    installs: [{
+      kind: "app",
+      label: "Mac 설치본",
+      path: join(root, "Applications/App.app"),
+      bundleId: "dev.example",
+      sameAs: "out/App.app",
+      via: "replace",
+      data: [join(root, "Library/dev.example")],
+    }],
+  };
+}
+
+test("백업 후 바꾸는 Mac 앱은 버전이 다르거나 다시 빌드하면 설치 단계를 넣고, 설치되지 않았으면 새로 설치하지 않는다", () => {
+  const staleApp = { kind: "build", label: "릴리스 앱", state: "old", cause: "version", detail: "0.5.0, 소스는 0.6.0" };
+  const stale = { kind: "install", label: "Mac 설치본", state: "old", cause: "version", detail: "0.5.0, 소스는 0.6.0" };
+  const okInstall = { ...stale, state: "ok", cause: undefined, detail: "0.6.0" };
+
+  assert.deepEqual(plan(macApp(), [staleApp, stale]).steps.map((step) => step.type), ["build", "mac"]);
+  // 설치본 버전이 같아도 다시 빌드하면 내용이 달라질 수 있어 설치 단계를 넣는다(적용할 때 번들 내용으로 정한다).
+  assert.deepEqual(plan(macApp(), [staleApp, okInstall]).steps.map((step) => step.type), ["build", "mac"]);
+
+  const missing = plan(macApp(), [staleApp, { kind: "install", label: "Mac 설치본", state: "missing", detail: "설치본 없음" }]);
+  assert.deepEqual(missing.steps.map((step) => step.type), ["build"]);
+  assert.ok(missing.skipped.some((text) => text.includes("새로 설치하지 않습니다")));
+
+  const moved = plan(macApp(), [staleApp, { kind: "install", label: "Mac 설치본", state: "old", cause: "elsewhere", detail: "옛 이름 설치본" }]);
+  assert.deepEqual(moved.steps.map((step) => step.type), ["build"]);
+  assert.ok(moved.manual.some((text) => text.startsWith("Mac 설치본: 옛 이름 설치본")));
+
+  const duplicate = { kind: "install", label: "앱 검색", state: "old", cause: "duplicate", detail: "설치본 밖에 같은 앱 1개" };
+  const withCopy = plan(macApp(), [okInstall, duplicate]);
+  assert.deepEqual(withCopy.steps, []);
+  assert.ok(withCopy.manual.some((text) => text.startsWith("앱 검색:")));
+
+  // via가 없는 Mac 앱은 지금처럼 사람이 맞춘다.
+  const manualApp = { ...macApp(), rebuild: undefined, installs: [{ ...macApp().installs[0], via: undefined }] };
+  const manual = plan(manualApp, [stale]);
+  assert.deepEqual(manual.steps, []);
+  assert.match(manual.manual[0], /macOS 앱 설치본 관리 절차대로/);
+});
+
+// 앱 번들을 흉내 낸다. Info.plist 대신 appInfo가 읽는 info.json을 둔다.
+function writeApp(path, { version, executable, extra = {} }) {
+  const files = { "Contents/info.json": JSON.stringify({ bundleId: "dev.example", version, executable: "app" }), "Contents/MacOS/app": executable, ...extra };
+  for (const [name, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(path, name)), { recursive: true });
+    writeFileSync(join(path, name), content);
+  }
+}
+
+// 백업, 휴지통, 복사를 임시 폴더 안에서 하는 가짜 운영체제 명령. 무엇을 불렀는지 calls에 남긴다.
+function fakeMac({ running = false, archivedSha, afterCopy } = {}) {
+  const calls = [];
+  const archives = new Map();
+  return {
+    calls,
+    running: () => running,
+    verifySignature: () => true,
+    archive(appPath, zipPath) {
+      calls.push("archive");
+      archives.set(zipPath, readFileSync(join(appPath, "Contents/MacOS/app")));
+      writeFileSync(zipPath, "zip");
+    },
+    archivedSha: (zipPath) => archivedSha ?? sha256(archives.get(zipPath)),
+    trash(path) {
+      calls.push("trash");
+      mkdirSync(join(root, "Trash"), { recursive: true });
+      renameSync(path, join(root, "Trash", "App.app"));
+    },
+    copy(from, to) {
+      calls.push("copy");
+      cpSync(from, to, { recursive: true });
+      afterCopy?.();
+    },
+  };
+}
+
+function macContext(mac) {
+  const probes = { appInfo: (appPath) => JSON.parse(readFileSync(join(appPath, "Contents/info.json"), "utf8")) };
+  return { probes, mac, backupRoot: join(root, "backups") };
+}
+
+function prepareMac() {
+  writeApp(join(root, "mac/out/App.app"), { version: "0.6.0", executable: "new", extra: { "Contents/Resources/icon": "icon" } });
+  writeApp(join(root, "Applications/App.app"), { version: "0.5.0", executable: "old" });
+  mkdirSync(join(root, "Library/dev.example"), { recursive: true });
+  writeFileSync(join(root, "Library/dev.example/library.json"), "{\"folders\":[]}");
+}
+
+function applyMac(mac) {
+  const product = macApp();
+  const result = { id: product.id, name: product.name, dir: product.dir, version: "0.6.0", checks: [], note: null };
+  return applyMacApp({ type: "mac", install: product.installs[0] }, { product, result }, join(root, "mac"), macContext(mac));
+}
+
+test("Mac 앱은 기존 앱을 백업하고 휴지통으로 옮긴 뒤 바꾸고, 앱 데이터가 그대로면 보존으로 판정한다", () => {
+  prepareMac();
+  const mac = fakeMac();
+  const result = applyMac(mac);
+  assert.equal(result.ok, true, result.report.join("\n"));
+  assert.deepEqual(mac.calls, ["archive", "trash", "copy"]);
+  assert.equal(readFileSync(join(root, "Applications/App.app/Contents/MacOS/app"), "utf8"), "new");
+  assert.equal(readFileSync(join(root, "Trash/App.app/Contents/MacOS/app"), "utf8"), "old");
+  assert.ok(existsSync(join(root, "backups/mac", `App-0.5.0-${sha256("old").slice(0, 8)}.zip`)));
+  assert.ok(result.report.some((line) => line.includes("0.5.0 → 0.6.0")));
+  assert.ok(result.report.some((line) => line.includes("보존: 앱 데이터 파일 1개")));
+
+  // 다시 실행하면 번들 내용이 같아 아무것도 하지 않는다.
+  const again = fakeMac();
+  assert.equal(applyMac(again).ok, true);
+  assert.deepEqual(again.calls, []);
+});
+
+test("Mac 앱이 실행 중이거나 백업이 설치본과 다르면 설치본을 그대로 둔다", () => {
+  prepareMac();
+  const running = fakeMac({ running: true });
+  const busy = applyMac(running);
+  assert.equal(busy.ok, false);
+  assert.match(busy.report.at(-1), /실행 중이라 바꾸지 않음/);
+  assert.deepEqual(running.calls, []);
+
+  const badBackup = fakeMac({ archivedSha: "different" });
+  const unproven = applyMac(badBackup);
+  assert.equal(unproven.ok, false);
+  assert.match(unproven.report.at(-1), /백업 .*설치본과 달라 바꾸지 않음/);
+  assert.deepEqual(badBackup.calls, ["archive"]);
+  assert.equal(readFileSync(join(root, "Applications/App.app/Contents/MacOS/app"), "utf8"), "old");
+});
+
+test("Mac 앱을 바꾸는 사이 앱 데이터 파일이 바뀌거나 사라지면 보존 실패다", () => {
+  prepareMac();
+  const mac = fakeMac({ afterCopy: () => rmSync(join(root, "Library/dev.example/library.json")) });
+  const result = applyMac(mac);
+  assert.equal(result.ok, false);
+  assert.ok(result.report.some((line) => /보존 실패: 파일 .*library\.json: 사라짐/.test(line)));
 });
 
 // 업데이트 설치 전후의 기기 출력. dumpsys는 사용자마다 권한과 최초 설치 시각을 낸다.
