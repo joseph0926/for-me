@@ -5,10 +5,10 @@ use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use walkdir::WalkDir;
 
-#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Image,
@@ -27,7 +27,7 @@ pub fn kind_of(path: &Path) -> Option<Kind> {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FileInfo {
     pub path: PathBuf,
     pub root: String,
@@ -74,14 +74,29 @@ pub struct ScanResult {
     pub warnings: Vec<String>,
 }
 
-// 이전 스캔에서 크기와 수정 시각이 같은 파일은 다시 읽지 않는다.
+// 이전 스캔에서 크기, 수정 시각, 생성 시각과 보관함 폴더가 같은 파일은 다시 읽지 않는다.
+// 읽은 정보는 파일에도 남겨 다음 실행에서 쓴다. 켤 때마다 동영상 셸 속성과 EXIF를 다시 읽으면
+// 사진 1,000장과 동영상 100개에서 약 0.85초가 걸렸다(docs/verification.md의 2026-12-14 시작 시간 구간).
 #[derive(Default)]
 pub struct Scanner {
     cache: HashMap<PathBuf, FileInfo>,
+    // 없으면 메모리에만 둔다.
+    saved_file: Option<PathBuf>,
+    loaded: bool,
 }
 
 impl Scanner {
+    // read_info가 읽는 항목이나 그 해석이 바뀌면 파일 이름의 번호를 올려 예전 정보를 버린다.
+    pub fn with_saved_file(file: PathBuf) -> Self {
+        Self { cache: HashMap::new(), saved_file: Some(file), loaded: false }
+    }
+
     pub fn scan(&mut self, roots: &[String]) -> ScanResult {
+        if !self.loaded {
+            self.loaded = true;
+            self.cache = self.saved_file.as_deref().map(load_saved).unwrap_or_default();
+        }
+        let mut read_any = false;
         let mut next = HashMap::new();
         let mut files = Vec::new();
         let mut warnings = Vec::new();
@@ -123,7 +138,10 @@ impl Scanner {
                 let info = match cached {
                     Some(info) => info,
                     None => match read_info(&path, root, kind, &meta) {
-                        Some(info) => info,
+                        Some(info) => {
+                            read_any = true;
+                            info
+                        }
                         // 쓰는 중이거나 깨진 파일은 건너뛰고, 다 쓰여 바뀌면 폴더 감시가 다시 훑게 한다.
                         None => {
                             unreadable += 1;
@@ -139,12 +157,35 @@ impl Scanner {
             }
         }
 
+        // 새로 읽은 것이 없으면 next는 cache의 일부라, 개수가 같을 때만 내용도 같다.
+        let changed = read_any || next.len() != self.cache.len();
         self.cache = next;
+        if changed {
+            if let Some(file) = &self.saved_file {
+                save(file, &self.cache);
+            }
+        }
         ScanResult { files, warnings }
     }
 
     pub fn forget(&mut self, path: &Path) {
         self.cache.remove(path);
+    }
+}
+
+// 다시 만들 수 있는 정보다. 없거나 깨졌으면 처음부터 읽는다.
+fn load_saved(file: &Path) -> HashMap<PathBuf, FileInfo> {
+    let Ok(raw) = fs::read(file) else { return HashMap::new() };
+    let Ok(saved) = serde_json::from_slice::<Vec<FileInfo>>(&raw) else { return HashMap::new() };
+    saved.into_iter().filter(|info| info.width > 0 && info.height > 0).map(|info| (info.path.clone(), info)).collect()
+}
+
+// 쓰지 못해도 보관함은 그대로 열고, 다음 실행에서 다시 읽는다.
+fn save(file: &Path, cache: &HashMap<PathBuf, FileInfo>) {
+    let Ok(bytes) = serde_json::to_vec(&cache.values().collect::<Vec<_>>()) else { return };
+    let temp = file.with_extension(format!("json.{}.tmp", std::process::id()));
+    if fs::write(&temp, bytes).is_ok() && fs::rename(&temp, file).is_err() {
+        let _ = fs::remove_file(&temp);
     }
 }
 
@@ -304,5 +345,76 @@ pub fn move_file(path: &Path, dest_dir: &Path) -> Result<PathBuf, String> {
             Ok(target)
         }
         Err(error) => Err(error.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "gallery-{name}-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::create_dir_all(dir.join("photos")).unwrap();
+        dir
+    }
+
+    // 크기와 시각은 그대로 두고 내용만 읽을 수 없게 바꾼다. 다시 읽으면 실패하므로 저장한 정보를 썼는지 드러난다.
+    fn break_keeping_stamp(path: &Path) {
+        let modified = fs::metadata(path).unwrap().modified().unwrap();
+        let len = fs::metadata(path).unwrap().len() as usize;
+        let file = fs::OpenOptions::new().write(true).open(path).unwrap();
+        std::io::Write::write_all(&mut &file, &vec![0u8; len]).unwrap();
+        file.set_modified(modified).unwrap();
+    }
+
+    #[test]
+    fn next_launch_reuses_saved_info_until_the_file_changes() {
+        let dir = temp_dir("scan-info");
+        let root = dir.join("photos").to_string_lossy().to_string();
+        let saved = dir.join("scan-info-v1.json");
+        let photo = dir.join("photos").join("a.png");
+        fs::copy("icons/gallery/32x32.png", &photo).unwrap();
+
+        let first = Scanner::with_saved_file(saved.clone()).scan(&[root.clone()]);
+        assert_eq!(first.files.len(), 1);
+        assert_eq!((first.files[0].width, first.files[0].height), (32, 32));
+
+        break_keeping_stamp(&photo);
+        let reopened = Scanner::with_saved_file(saved.clone()).scan(&[root.clone()]);
+        assert_eq!(reopened.files.len(), 1, "{:?}", reopened.warnings);
+        assert_eq!(reopened.files[0].width, 32);
+        // 저장한 정보가 없으면 같은 파일을 읽지 못한다.
+        assert!(Scanner::default().scan(&[root.clone()]).files.is_empty());
+
+        // 크기가 바뀐 파일은 다시 읽는다.
+        fs::copy("icons/gallery/128x128.png", &photo).unwrap();
+        let replaced = Scanner::with_saved_file(saved.clone()).scan(&[root.clone()]);
+        assert_eq!(replaced.files[0].width, 128);
+        assert_eq!(Scanner::with_saved_file(saved.clone()).scan(&[root.clone()]).files[0].width, 128);
+
+        // 지운 파일은 저장한 정보에서도 빠진다.
+        fs::remove_file(&photo).unwrap();
+        assert!(Scanner::with_saved_file(saved.clone()).scan(&[root.clone()]).files.is_empty());
+        assert!(load_saved(&saved).is_empty());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn broken_saved_info_is_rebuilt_without_losing_the_scan() {
+        let dir = temp_dir("scan-info-broken");
+        let root = dir.join("photos").to_string_lossy().to_string();
+        let saved = dir.join("scan-info-v1.json");
+        fs::copy("icons/gallery/32x32.png", dir.join("photos").join("a.png")).unwrap();
+        fs::write(&saved, b"{").unwrap();
+
+        let result = Scanner::with_saved_file(saved.clone()).scan(&[root]);
+        assert_eq!(result.files.len(), 1);
+        assert!(result.warnings.is_empty());
+        assert_eq!(load_saved(&saved).len(), 1);
+        fs::remove_dir_all(dir).unwrap();
     }
 }

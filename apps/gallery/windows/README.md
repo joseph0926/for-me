@@ -47,6 +47,7 @@ Tauri 2(Rust와 시스템 WebView2) 위에 React, TypeScript, Tailwind로 화면
 | 더한 폴더와 숨긴 폴더(`hiddenRoots`), 이름, 메모, 태그, 별점, 즐겨찾기, 색 태그, 휴지통 표시 | `%APPDATA%\local.gallery.desktop\library.json` |
 | 창 크기와 최대화, 전체 화면 여부 | `%APPDATA%\local.gallery.desktop\window.json` |
 | 썸네일과 대표 색 캐시(지워도 다시 만듦) | `%LOCALAPPDATA%\local.gallery.desktop\thumbs\` |
+| 파일마다 읽은 크기, 촬영 시각, 동영상 길이(0.3.1부터, 지워도 다시 읽음). 크기, 수정 시각, 생성 시각이 같은 파일은 다음 실행에서 다시 읽지 않음 | `%LOCALAPPDATA%\local.gallery.desktop\scan-info-v1.json` |
 
 보관함 파일을 읽지 못하면 기존 내용을 보호하기 위해 저장을 멈춥니다. 파일 상태와 읽기 권한을 확인한 뒤 앱을 다시 실행하세요.
 

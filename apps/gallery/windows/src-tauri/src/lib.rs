@@ -440,7 +440,8 @@ pub fn run() {
         .setup(move |app| {
             let handle = app.handle().clone();
             let data_dir = app.path().app_data_dir()?;
-            let cache_dir = app.path().app_local_data_dir()?.join("thumbs");
+            let local_dir = app.path().app_local_data_dir()?;
+            let cache_dir = local_dir.join("thumbs");
             let (store, warning) = Store::load(data_dir.join("library.json"));
             for root in store.roots() {
                 app.asset_protocol_scope().allow_directory(root, true)?;
@@ -449,7 +450,7 @@ pub fn run() {
             let (sender, receiver) = mpsc::channel();
             let state = AppState {
                 store: Mutex::new(store),
-                scanner: Mutex::new(Scanner::default()),
+                scanner: Mutex::new(Scanner::with_saved_file(local_dir.join("scan-info-v1.json"))),
                 index: RwLock::new(HashMap::new()),
                 thumbs: Thumbs::start(handle.clone(), cache_dir),
                 watcher: Mutex::new(None),
