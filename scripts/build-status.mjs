@@ -197,7 +197,7 @@ export const products = [
   },
   {
     id: "agent-workspace",
-    name: "Agent Workspace",
+    name: "Linemark",
     dir: "apps/agent-workspace",
     version: { file: "src-tauri/tauri.conf.json", jsonKey: "version" },
     os: "darwin",
@@ -205,9 +205,9 @@ export const products = [
       {
         kind: "app",
         label: "Mac 설치본",
-        path: "/Applications/Agent Workspace.app",
+        path: "/Applications/Linemark.app",
         bundleId: "dev.forme.agentworkspace",
-        sameAs: "src-tauri/target/release/bundle/macos/Agent Workspace.app",
+        sameAs: "src-tauri/target/release/bundle/macos/Linemark.app",
       },
     ],
     pnpm: ["."],
@@ -498,13 +498,16 @@ function checkAppSearch(install, path, build, probes) {
   } catch {
     return { label, state: "unchecked", detail: `${install.bundleId} 앱 검색 조회 실패` };
   }
-  const copies = found.filter((candidate) => candidate !== path);
+  // Spotlight가 한글을 자모로 나눠 반환할 수 있어 경로를 비교할 때만 같은 형태로 맞춘다.
+  const installedPath = path.normalize("NFC");
+  const matchesInstall = (candidate) => candidate.normalize("NFC") === installedPath;
+  const copies = found.filter((candidate) => !matchesInstall(candidate));
   const buildIndexed = existsSync(build) && !build.split(sep).some((part) => part.endsWith(".noindex"));
-  if (buildIndexed && !copies.includes(build)) copies.push(build);
+  if (buildIndexed && !copies.some((copy) => copy.normalize("NFC") === build.normalize("NFC"))) copies.push(build);
   if (copies.length > 0) {
     return { label, state: "old", cause: "duplicate", detail: `설치본 밖에 같은 앱 ${copies.length}개: ${copies.join(", ")}` };
   }
-  if (!found.includes(path)) return { label, state: "unchecked", detail: "검색 결과에 설치본이 없음. 색인 반영 전이거나 Spotlight가 꺼져 있음" };
+  if (!found.some(matchesInstall)) return { label, state: "unchecked", detail: "검색 결과에 설치본이 없음. 색인 반영 전이거나 Spotlight가 꺼져 있음" };
   return { label, state: "ok", detail: "설치본 한 곳만 나옴" };
 }
 
