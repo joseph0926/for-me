@@ -1,0 +1,15 @@
+build,stage,library,run,spawnToNavigation,navigationToRequest,loadLibrary,loadLibraryRepeat,responseToFirstCell,firstCellToFirstImage,spawnToFirstCell,spawnToFirstImage
+windows-0.3.0,cold,all,1,201,78.6,3457.6,11.8,20.1,42.6,3757,3800
+windows-0.3.0,cold,all,2,194,83.6,3510.7,11.1,19.7,31.4,3808,3839
+windows-0.3.0,cold,all,3,188,84.8,3447.5,11.1,19.8,31.7,3740,3772
+windows-0.3.0,warm,all,1,191,84.7,879.9,11.2,21.4,14.3,1177,1191
+windows-0.3.0,warm,all,2,181,81.6,860,12.4,18.9,14.4,1142,1156
+windows-0.3.0,warm,all,3,182,80.6,846.3,11.4,18.6,13.2,1128,1141
+windows-0.3.0,warm,all,4,183,100.5,854.2,11,19.1,14.6,1157,1171
+windows-0.3.0,warm,all,5,184,79.9,846.3,11,18.8,14.3,1129,1143
+windows-0.3.0,warm,photos,1,182,85.3,252.7,10.7,14.2,18.8,534,553
+windows-0.3.0,warm,photos,2,189,77.5,268.5,10.6,14.1,12.4,549,562
+windows-0.3.0,warm,photos,3,187,78.9,287.7,10.3,14.6,19,568,587
+windows-0.3.0,warm,videos,1,183,82.6,606.3,3,108.8,10.7,981,991
+windows-0.3.0,warm,videos,2,190,76.2,603.3,3.1,110.9,15.7,980,996
+windows-0.3.0,warm,videos,3,187,81.1,602.9,2.9,109.6,12.1,981,993
