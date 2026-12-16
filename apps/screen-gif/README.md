@@ -62,6 +62,12 @@ macOS에서는 처음 녹화할 때 화면 기록 권한을 요청합니다. `pn
 pnpm tauri build --debug --no-bundle
 ```
 
+macOS 앱은 다음 명령으로 만듭니다. Windows 설치 파일은 만들 때 도구를 내려받아야 해서 `bundle.active`를 꺼 두었으므로, 이 명령에서만 켜고 로컬 실행용 임시 서명을 붙입니다. 결과는 `target/release/bundle/macos/screen-gif.app`이고, `/Applications/screen-gif.app`에는 [설치본 관리 절차](../../docs/development.md#macos-앱-설치본-관리)대로 설치합니다.
+
+```bash
+pnpm tauri build --bundles app --config '{"bundle":{"active":true,"macOS":{"signingIdentity":"-"}}}' -- --locked
+```
+
 ## 자동 검사
 
 `apps/screen-gif` 폴더에서 실행합니다.
