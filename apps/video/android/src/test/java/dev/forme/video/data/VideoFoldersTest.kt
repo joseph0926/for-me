@@ -107,18 +107,56 @@ class VideoFoldersTest {
         assertNull(folders.latestVideoIn(DocumentsContract.buildTreeDocumentUri("test.folders", "opaque:empty"), recent))
     }
 
+    @Test fun upgradeKeepsTheOldDisplayOrderAndAppendsNewFoldersOnlyOnce() {
+        val two = DocumentsContract.buildTreeDocumentUri("test.folders", "two")
+        val ten = DocumentsContract.buildTreeDocumentUri("test.folders", "ten")
+        context.getSharedPreferences("video_folder_names", Context.MODE_PRIVATE).edit()
+            .putString(two.toString(), "series2").putString(ten.toString(), "Series10").apply()
+        val folders = VideoFolders(context)
+        assertEquals(FolderSort.ADDED, folders.sort)
+        assertEquals(listOf(ten, two), folders.sortedRoots().map { it.first })
+        folders.add(tree)
+        folders.updateTitle(tree, "A")
+        folders.add(ten)
+        assertEquals(listOf(ten, two, tree), folders.sortedRoots().map { it.first })
+        folders.chooseSort(FolderSort.NAME)
+        val reopened = VideoFolders(context)
+        assertEquals(FolderSort.NAME, reopened.sort)
+        assertEquals(listOf(tree, two, ten), reopened.sortedRoots().map { it.first })
+        reopened.chooseSort(FolderSort.ADDED)
+        assertEquals(listOf(ten, two, tree), VideoFolders(context).sortedRoots().map { it.first })
+        reopened.removeRoot(ten)
+        reopened.add(ten)
+        assertEquals(listOf(two, tree, ten), VideoFolders(context).sortedRoots().map { it.first })
+    }
+
+    @Test fun numberedFilesAndSubfoldersShareNaturalOrderAndNextSkipsSubfolders() {
+        provider.numbered = true
+        val entries = readVideoFolder(context.contentResolver, tree, "opaque:child").entries
+        assertEquals(listOf("series2", "Series10", "part2_02.mp4", "Part2_10.mp4", "part10_1.mp4",
+            "Part100000000000000000000_1.mp4"), entries.map { it.title })
+        val queue = folderQueue(tree, "opaque:child", entries, "first")
+        assertEquals("Part2_10.mp4", queue.next?.title)
+        assertEquals("part10_1.mp4", queue.advanced().next?.title)
+    }
+
     @Test fun rootsAreSortedByNameThenAddress() {
         val folders = VideoFolders(context)
         val b = DocumentsContract.buildTreeDocumentUri("test.folders", "b")
         val a = DocumentsContract.buildTreeDocumentUri("test.folders", "a")
-        folders.roots[b] = "movies"
-        folders.roots[tree] = "Anime"
-        folders.roots[a] = "movies"
+        folders.add(b)
+        folders.updateTitle(b, "movies")
+        folders.add(tree)
+        folders.updateTitle(tree, "Anime")
+        folders.add(a)
+        folders.updateTitle(a, "MOVIES")
+        folders.chooseSort(FolderSort.NAME)
         assertEquals(listOf(tree, a, b), folders.sortedRoots().map { it.first })
     }
 }
 
 private class FolderProvider : ContentProvider() {
+    var numbered = false
     var denied = false
     var invalidListing = false
     var exists = true
@@ -132,6 +170,15 @@ private class FolderProvider : ContentProvider() {
         if (!exists) return cursor
         if (uri.lastPathSegment == "children") {
             if (invalidListing) throw IllegalStateException("Folder listing unavailable")
+            if (numbered) {
+                cursor.addRow(arrayOf("long", "Part100000000000000000000_1.mp4", "video/mp4"))
+                cursor.addRow(arrayOf("third", "part10_1.mp4", "video/mp4"))
+                cursor.addRow(arrayOf("second", "Part2_10.mp4", "video/mp4"))
+                cursor.addRow(arrayOf("first", "part2_02.mp4", "video/mp4"))
+                cursor.addRow(arrayOf("s10", "Series10", Document.MIME_TYPE_DIR))
+                cursor.addRow(arrayOf("s2", "series2", Document.MIME_TYPE_DIR))
+                return cursor
+            }
             cursor.addRow(arrayOf("v1", "stream", "video/mp4"))
             cursor.addRow(arrayOf("s1", "자막.srt", "application/octet-stream"))
             cursor.addRow(arrayOf("s2", "Clip.smi", "application/smil"))
