@@ -102,6 +102,8 @@
     <string name="folder">폴더</string>
     <string name="folder_video">영상</string>
     <string name="folder_videos">폴더별 영상</string>
+    <string name="folder_sort_added">추가한 순</string>
+    <string name="folder_sort_name">이름순</string>
     <string name="add_folder">폴더 추가</string>
     <string name="folder_back">이전 목록</string>
     <string name="refresh_folder">새로고침</string>
