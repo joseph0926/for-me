@@ -4,8 +4,23 @@ import { test } from "node:test";
 import { seal, unseal } from "./phone-keys.mjs";
 import { macCommand } from "./phone-setup.mjs";
 import {
-  checkCandidate, grants, installChecked, main, parseSigner, preservation, selectPhone,
+  checkCandidate, grants, installChecked, main, parseSigner, preservation, selectApps, selectPhone,
 } from "./phone-update.mjs";
+
+test("금연은 장면과 같은 키로 관리하고 금연만 선택할 수 있다", () => {
+  const all = selectApps([], () => true);
+  const [quit] = selectApps(["quit-smoking"], () => true);
+  assert.equal(quit?.packageId, "io.github.joseph0926.quitsmoking");
+  assert.deepEqual(all.filter(app => app.product.id === "quit-smoking"), [quit]);
+  assert.equal(quit.group, all.find(app => app.product.id === "video").group);
+  assert.match(quit.group.label, /금연/);
+  assert.equal(quit.build.path, "app/build/outputs/apk/debug");
+});
+
+test("금연 저장소가 없어도 기존 네 앱은 일괄 업데이트 대상에 남는다", () => {
+  const ids = selectApps([], () => false).map(app => app.product.id);
+  assert.deepEqual(ids.sort(), ["english", "gallery", "music", "video"]);
+});
 
 test("실제 폰 한 대를 고르고 연결이 모호하거나 허용되지 않았을 때 막는다", () => {
   const line = "List of devices attached\nemulator-5554\tdevice\n";
