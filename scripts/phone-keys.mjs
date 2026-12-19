@@ -8,7 +8,7 @@ import { sha256 } from "./build-status.mjs";
 
 // S25 설치본에서 확인한 공개 인증서 지문. 개인 키와 별개다.
 export const groups = [
-  { ids: ["video", "gallery", "music"], label: "장면, 갤러리, 음악", fingerprint: "28b1814c915f87156a509fa4e6507cbb4a8d97ec8855d191e1f54953ea249fa0" },
+  { ids: ["video", "gallery", "music", "quit-smoking"], label: "장면, 갤러리, 음악, 금연", fingerprint: "28b1814c915f87156a509fa4e6507cbb4a8d97ec8855d191e1f54953ea249fa0" },
   { ids: ["english"], label: "영어", fingerprint: "e4641a27b410f82807359f0ae7e3c2cb4035175290691a661afc254dc77607b8" },
 ];
 export const keyDir = join(homedir(), ".for-me", "phone");

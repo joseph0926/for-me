@@ -1,6 +1,6 @@
 // 연결한 휴대폰 한 대만 다룬다. 인자 없이는 설치 파일을 만들거나 설치하지 않는다.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -11,13 +11,30 @@ import { adbShell, compareSnapshots, findAapt, snapshot } from "./build-sync.mjs
 import { availableKeys, groups, javaTool } from "./phone-keys.mjs";
 
 const root = resolve(import.meta.dirname, "..");
+// 별도 저장소의 금연 앱은 폰에서만 관리하고 가상 기기 자동 설치 목록에는 넣지 않는다.
+const phoneProducts = [...products, {
+  id: "quit-smoking",
+  name: "금연",
+  dir: "../quit-smoking",
+  version: { file: "app/build.gradle.kts", pattern: /val appVersion = "([^"]+)"/ },
+  sources: ["app/src", "app/schemas", "app/build.gradle.kts", "build.gradle.kts", "settings.gradle.kts",
+    "gradle.properties", "gradle", "gradlew", "gradlew.bat"],
+  builds: [{ label: "디버그 APK", kind: "apk", path: "app/build/outputs/apk/debug" }],
+  rebuild: { args: ["--no-daemon", ":app:testDebugUnitTest", ":app:assembleDebug", ":app:lintDebug"] },
+  installs: [{ kind: "android", packageId: "io.github.joseph0926.quitsmoking", apk: "app/build/outputs/apk/debug" }],
+}];
 const apps = groups.flatMap(group => group.ids.map(id => {
-  const product = products.find(item => item.id === id);
+  const product = phoneProducts.find(item => item.id === id);
   const install = product.installs.find(item => item.kind === "android");
   const build = product.builds.find(item => item.kind === "apk" &&
     (id === "video" ? item.path.endsWith("/release") : item.path === install.apk));
   return { product, build, packageId: install.packageId, group };
 }));
+
+export function selectApps(ids, hasFolder = existsSync) {
+  if (ids.length) return apps.filter(app => ids.includes(app.product.id));
+  return apps.filter(({ product }) => !product.dir.startsWith("../") || hasFolder(join(root, product.dir)));
+}
 
 function run(program, args, message, options = {}) {
   const result = spawnSync(program, args, {
@@ -99,8 +116,9 @@ export function buildApk(app, folder) {
     console.log("  빌드와 자동 검사 중입니다.");
     const windows = process.platform === "win32";
     const args = [...product.rebuild.args, "-Pandroid.builder.sdkDownload=false"];
-    const program = windows ? process.env.ComSpec : "./gradlew";
-    run(program, windows ? ["/d", "/c", ".\\gradlew.bat", ...args] : args,
+    // 금연 저장소의 gradlew에는 실행 권한이 없어 Mac에서도 셸로 읽어 실행한다.
+    const program = windows ? process.env.ComSpec : "/bin/sh";
+    run(program, windows ? ["/d", "/c", ".\\gradlew.bat", ...args] : ["./gradlew", ...args],
       "빌드 또는 자동 검사 실패. 앱 폴더의 Gradle 검사 결과를 확인하세요.", {
         cwd: folder, timeout: 1200000, env: { ...process.env, ANDROID_HOME: androidSdkRoot() },
       });
@@ -221,7 +239,8 @@ function updateOne(app, ctx, dir) {
 export async function main(args) {
   const [mode = "--check", ...ids] = args;
   if (!["--check", "--prepare", "--apply"].includes(mode) || ids.some(id => !apps.some(a => a.product.id === id))) {
-    throw Error("사용법  node scripts/phone-update.mjs [--check | --prepare | --apply] [video gallery music english]");
+    throw Error("사용법  node scripts/phone-update.mjs [--check | --prepare | --apply] [" +
+      apps.map(app => app.product.id).join(" ") + "]");
   }
   const sdk = tools();
   const device = phone(sdk.adb);
@@ -236,7 +255,7 @@ export async function main(args) {
     const ctx = { sdk, device, keys: availableKeys(), action: mode.slice(2) };
     let failed = 0;
     let updated = 0;
-    for (const app of apps.filter(a => !ids.length || ids.includes(a.product.id))) {
+    for (const app of selectApps(ids)) {
       console.log("\n" + app.product.name);
       const dir = mkdtempSync(join(tmpdir(), "forme-update-"));
       try {
