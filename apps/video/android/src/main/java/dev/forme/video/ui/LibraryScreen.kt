@@ -135,7 +135,7 @@ internal fun LibraryScreen(records: List<PlaybackRecord>, openFile: () -> Unit,
                 if (library) {
                     when (libraryTab) {
                         LibraryTab.Folders -> item {
-                            LibraryFolders(folders.sortedRoots(), remove = folders::removeRoot, open = { openTree = it }, add = { folderPicker.launch(null) })
+                            LibraryFolders(folders, open = { openTree = it }, add = { folderPicker.launch(null) })
                         }
                         LibraryTab.Recent -> {
                             // 검색은 최근 본 영상만 거르므로 이 탭에만 둔다.
@@ -360,12 +360,17 @@ private fun LibraryTabItem(label: String, count: String?, selected: Boolean,
  * 추가 행은 폴더가 있든 없든 목록 끝의 같은 자리에 둔다.
  */
 @Composable
-private fun LibraryFolders(roots: List<Pair<Uri, String>>, remove: (Uri) -> Unit, open: (Uri) -> Unit, add: () -> Unit) {
+private fun LibraryFolders(folders: VideoFolders, open: (Uri) -> Unit, add: () -> Unit) {
     Column(Modifier.padding(top = 8.dp)) {
+        val roots = folders.sortedRoots()
+        if (roots.size > 1) {
+            FolderSortControl(folders.sort, folders::chooseSort,
+                Modifier.align(Alignment.End).padding(horizontal = 24.dp, vertical = 4.dp))
+        }
         roots.forEach { (tree, title) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { FolderRow(title, isFolder = true) { open(tree) } }
-                TextButton(onClick = { remove(tree) }) { Text("폴더 빼기") }
+                TextButton(onClick = { folders.removeRoot(tree) }) { Text("폴더 빼기") }
             }
         }
         // 폴더 행과 같은 자리와 모양에 폴더 모양 아이콘을 두어, 영상 열기와 다른 동작으로 읽히게 한다.
