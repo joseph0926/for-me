@@ -1,0 +1,40 @@
+{
+  "viewports": [
+    {"name":"desktop","width":1440,"height":900},
+    {"name":"phone","width":390,"height":844}
+  ],
+  "states": [
+    {"id":"apps","label":"앱 목록과 백업","path":"/","steps":[
+      {"expect":{"selector":"#apps [aria-current]"}},
+      {"expect":{"selector":"#add-app"}},
+      {"expect":{"selector":"#restore-backup"}}
+    ]},
+    {"id":"filter","label":"검색 결과가 없는 경우","path":"/","steps":[
+      {"expect":{"selector":"#apps [aria-current]"}},
+      {"fill":{"selector":"#search"},"value":"기록없음검사용9538"},
+      {"expect":{"selector":"#timeline .empty"}},
+      {"wait":300}
+    ]},
+    {"id":"clear","label":"검색어만 해제하고 휴지통 유지","path":"/","reducedMotion":true,"steps":[
+      {"expect":{"selector":"#apps [aria-current]"}},
+      {"click":{"selector":"#trash-filter"}},
+      {"fill":{"selector":"#search"},"value":"기록없음검사용9538"},
+      {"expect":{"selector":"#result-count[data-count='0']"}},
+      {"click":{"role":"button","name":"검색어 기록없음검사용9538 조건 해제"}},
+      {"expect":{"selector":"#conditions button"},"absent":true},
+      {"expect":{"selector":"#trash-filter:checked"}}
+    ]},
+    {"id":"record","label":"기록 입력과 닫기","path":"/","guard":true,"steps":[
+      {"expect":{"selector":"#apps [aria-current]"}},
+      {"click":{"selector":"#quick-record"}},
+      {"expect":{"selector":"#record-dialog[open] textarea[name=body]"}},
+      {"press":"Escape"},
+      {"expect":{"selector":"#record-dialog"},"absent":true}
+    ]},
+    {"id":"edit-app","label":"앱 정보 수정","path":"/","guard":true,"steps":[
+      {"click":{"selector":"#edit-app"}},
+      {"expect":{"selector":"#app-dialog[open] input[name=name]"}},
+      {"wait":250}
+    ]}
+  ]
+}
