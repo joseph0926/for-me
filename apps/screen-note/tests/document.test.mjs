@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { currentMarks, hitMark, imagePoint, moveMark, recolorMark, selection, visibleRegion } from "../src/document.ts";
+import { currentMarks, dragPoint, hitMark, imagePoint, moveMark, recolorMark, selection, visibleRegion } from "../src/document.ts";
 
 test("연속 자르기 뒤 역방향으로 끌어도 원본 좌표에서 가릴 영역을 구한다", () => {
   const original = { x: 0, y: 0, width: 4000, height: 3000 };
@@ -100,4 +100,13 @@ test("색을 고르는 동안 이어진 색 변경은 되돌리기 한 번으로
   assert.deepEqual(currentMarks(edits.slice(0, -1)).get(2), moved);
 
   assert.deepEqual(recolorMark(recolorMark(created, 1, "#ff0000"), 1, "#191b20"), created);
+});
+
+test("옮기거나 키울 때 이미지 끝인 화면 끝 너머로는 자르지 않고, 확대해 이미지가 남은 쪽은 화면 끝에서 자른다", () => {
+  const image = { x: 0, y: 0, width: 1000, height: 800 };
+  const display = { x: 100, y: 50, width: 500, height: 400 };
+  assert.deepEqual(dragPoint({ x: 700, y: -50 }, display, image, image), { x: 1200, y: -200 });
+  const zoomed = { x: 0, y: 200, width: 500, height: 400 };
+  assert.deepEqual(dragPoint({ x: 700, y: 500 }, display, zoomed, image), { x: 500, y: 600 });
+  assert.deepEqual(dragPoint({ x: 0, y: 0 }, display, zoomed, image), { x: -100, y: 200 });
 });
