@@ -17,11 +17,18 @@ function localDate(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
+let noticeTimer;
 function notice(message, error = false) {
-  $('#notice').hidden = false;
-  $('#notice').className = `notice${error ? ' error' : ''}`;
-  $('#notice').textContent = message;
+  const box = $('#notice');
+  clearTimeout(noticeTimer);
+  box.classList.toggle('error', error);
+  $('#dismiss-notice').hidden = !error;
+  box.hidden = false;
+  $('#notice-message').textContent = message;
+  if (!error) noticeTimer = setTimeout(() => { box.hidden = true; }, 2400);
 }
+
+$('#dismiss-notice').addEventListener('click', () => { $('#notice').hidden = true; });
 
 function saved(key) {
   try { return JSON.parse(localStorage.getItem(key) || 'null'); }
@@ -37,6 +44,7 @@ async function load() {
   const response = await fetch('/api/state');
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error);
+  if (state && payload.token === token && payload.state.revision < state.revision) return;
   ({ state, token, connections: links } = payload);
   if (!state.apps.some(app => app.id === selected)) selected = state.apps[0]?.id ?? '';
   render();
@@ -78,14 +86,17 @@ function periodStart() {
 function recordsForApp() { return state.records.filter(record => record.appId === selected); }
 
 function render() {
+  const focusedApp = document.activeElement.dataset.app;
   $('#apps').innerHTML = state.apps.map(app => {
     const records = state.records.filter(record => record.appId === app.id && !record.deleted);
     const last = records.map(record => record.occurredOn).sort().at(-1);
     const open = records.filter(record => record.kind === 'request' && record.stage !== 'done').length;
     return `<button class="${app.id === selected ? 'active' : ''}" data-app="${escape(app.id)}" ${app.id === selected ? 'aria-current="page"' : ''}><span class="app-monogram">${escape(app.name.slice(0, 1))}</span><span class="app-nav-copy"><span>${escape(app.name)}</span><small>${statusNames[app.status]} / ${last ? last.slice(5) : '미기록'}${open ? ` / 요청 ${open}` : ''}</small></span></button>`;
   }).join('');
+  if (focusedApp) $(`[data-app="${focusedApp}"]`)?.focus({ preventScroll: true });
   const app = state.apps.find(item => item.id === selected);
-  if (!app) { $('#app-title').textContent = '첫 앱을 등록하세요'; $('#overview').innerHTML = ''; $('#timeline').innerHTML = ''; return; }
+  $('.journal-section').hidden = !app;
+  if (!app) { $('#app-title').textContent = '첫 앱을 등록하세요'; $('#app-subtitle').textContent = ''; $('#overview').innerHTML = ''; $('#timeline').innerHTML = ''; return; }
   $('#app-title').textContent = app.name;
   $('#app-subtitle').textContent = `${app.platform || '플랫폼 미입력'} / ${statusNames[app.status]}`;
   const records = recordsForApp().filter(record => !record.deleted).sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.createdAt.localeCompare(a.createdAt));
@@ -123,11 +134,67 @@ function isDescendant(record, id) {
   return false;
 }
 
+function showResultCount(count, trash) {
+  const output = $('#result-count');
+  const label = trash ? '휴지통' : '결과';
+  const previous = output.dataset.count;
+  const next = String(count);
+  if (previous === next && output.dataset.label === label) return;
+  output.dataset.count = next;
+  output.dataset.label = label;
+  const spoken = document.createElement('span');
+  spoken.className = 'spoken';
+  spoken.textContent = next;
+  const digits = document.createElement('span');
+  digits.className = 'digits';
+  digits.setAttribute('aria-hidden', 'true');
+  for (const [index, digit] of [...next].entries()) {
+    const old = previous?.at(index - next.length);
+    const place = document.createElement('span');
+    place.dataset.digit = digit;
+    if (previous && old !== digit) {
+      place.dataset.old = old ?? '';
+      place.className = count > Number(previous) ? 'rise' : 'fall';
+    }
+    digits.append(place);
+  }
+  output.replaceChildren(label + ' ', spoken, digits, '건');
+}
+
+function showConditions() {
+  const buttons = [];
+  for (const id of ['kind-filter', 'period', 'search']) {
+    const control = $('#' + id);
+    if (!control.value || (id === 'period' && control.value === 'all')) continue;
+    const value = control.selectedOptions?.[0]?.textContent ?? control.value;
+    const button = document.createElement('button');
+    button.type = 'button';
+    const name = id === 'search' ? '검색어' : id === 'period' ? '기간' : '종류';
+    button.setAttribute('aria-label', `${name} ${value} 조건 해제`);
+    const text = document.createElement('span');
+    text.textContent = value;
+    button.append(text, '×');
+    button.addEventListener('click', () => {
+      control.value = id === 'period' ? 'all' : '';
+      renderTimeline();
+      control.focus({ preventScroll: true });
+    });
+    buttons.push(button);
+  }
+  $('#conditions').replaceChildren(...buttons);
+  return buttons.length;
+}
+
 function renderTimeline() {
+  if (!state) return;
   const from = periodStart();
   const to = $('#period').value === 'all' ? '9999-12-31' : localDate();
   const search = $('#search').value.toLocaleLowerCase();
-  const periodRecords = recordsForApp().filter(record => !record.deleted && record.occurredOn >= from && record.occurredOn <= to);
+  const kind = $('#kind-filter').value;
+  const trash = $('#trash-filter').checked;
+  const appRecords = recordsForApp();
+  const inPeriod = appRecords.filter(record => record.occurredOn >= from && record.occurredOn <= to);
+  const periodRecords = inPeriod.filter(record => !record.deleted);
   const useRecords = periodRecords.filter(record => record.kind === 'use' && record.context === 'daily');
   const days = new Set(useRecords.map(record => record.occurredOn)).size;
   const sums = ['measured', 'estimate'].map(measurement => {
@@ -138,14 +205,19 @@ function renderTimeline() {
     return parts.length ? `${measurement === 'measured' ? '실측' : '추정'} ${parts.join(' / ')}` : '';
   }).filter(Boolean);
   const effort = periodRecords.filter(record => record.effortMinutes !== null);
-  const unresolved = recordsForApp().filter(record => !record.deleted && record.kind === 'request' && record.stage !== 'done').length;
-  $('#summary').textContent = `기간 내 기록 ${periodRecords.length}건 / 실사용 기록이 있는 날 ${days}일 / 완료되지 않은 요청 ${unresolved}건${sums.length ? ' / ' + sums.join(' / ') : ''}${effort.length ? ' / 기록된 유지보수 시간 ' + effort.reduce((total, record) => total + record.effortMinutes, 0) + '분' : ''}`;
+  const unresolved = appRecords.filter(record => !record.deleted && record.kind === 'request' && record.stage !== 'done').length;
+  const periodTotal = kind || search || trash ? `기간 내 기록 ${periodRecords.length}건 / ` : '';
+  $('#summary').textContent = `${periodTotal}실사용 기록이 있는 날 ${days}일 / 전체 미완료 요청 ${unresolved}건${sums.length ? ' / ' + sums.join(' / ') : ''}${effort.length ? ' / 기록된 유지보수 시간 ' + effort.reduce((total, record) => total + record.effortMinutes, 0) + '분' : ''}`;
   $('#export').href = `/api/export?${new URLSearchParams({ appId: selected, from, to })}`;
-  const records = recordsForApp().filter(record => record.deleted === $('#trash-filter').checked && record.occurredOn >= from && record.occurredOn <= to
-    && (!$('#kind-filter').value || record.kind === $('#kind-filter').value)
+  const matches = inPeriod.filter(record => (!kind || record.kind === kind)
     && (!search || [record.title, record.body, record.version, record.device, record.details].join(' ').toLocaleLowerCase().includes(search)))
     .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.createdAt.localeCompare(a.createdAt));
-  $('#timeline').innerHTML = records.length ? records.map(recordCard).join('') : `<div class="empty"><div class="empty-symbol">↗</div><h3>${$('#trash-filter').checked ? '휴지통에 기록이 없습니다' : '아직 이 범위의 기록이 없습니다'}</h3><p>사용한 순간이나 바꾸고 싶은 점을 한 줄로 남겨 보세요.<br>개발 AI가 남긴 기록도 이곳에 이어집니다.</p><button class="text-link" data-new="use">첫 기록 남기기 →</button></div>`;
+  const records = matches.filter(record => record.deleted === trash);
+  $('#trash-count').textContent = matches.filter(record => record.deleted).length;
+  showResultCount(records.length, trash);
+  const filtered = showConditions();
+  const empty = filtered ? '조건에 맞는 기록이 없습니다' : trash ? '휴지통에 기록이 없습니다' : '아직 기록이 없습니다';
+  $('#timeline').innerHTML = records.length ? records.map(recordCard).join('') : `<div class="empty"><h3>${empty}</h3><button class="text-link" data-new="use">${filtered || trash ? '기록 남기기' : '첫 기록 남기기'} →</button></div>`;
 }
 
 function recordCard(record) {
@@ -237,6 +309,7 @@ form.addEventListener('submit', async event => {
     await command(editingId ? 'record.update' : 'record.create', editingId ? { id: editingId, patch: data } : data, formRevision);
     localStorage.removeItem(draftKey);
     $('#record-dialog').close();
+    if (editingId) ($(`[data-edit="${CSS.escape(editingId)}"]`) ?? $('#search')).focus({ preventScroll: true });
     notice('기록을 저장했습니다.');
   } catch (error) {
     $('#form-error').textContent = error.message;
@@ -289,7 +362,22 @@ document.addEventListener('click', async event => {
 });
 $('#quick-record').addEventListener('click', () => openRecord('use', '', null, true));
 $('#add-app').addEventListener('click', () => openApp());
-$('#refresh').addEventListener('click', () => load().then(() => notice('최신 기록을 불러왔습니다.')).catch(error => notice(error.message, true)));
+$('#refresh').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  $('#refresh-label').textContent = '불러오는 중';
+  try {
+    await load();
+    notice('최신 기록을 불러왔습니다.');
+  } catch (error) {
+    notice(error.message, true);
+  } finally {
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+    $('#refresh-label').textContent = '새로고침';
+  }
+});
 for (const id of ['kind-filter', 'period', 'trash-filter']) $('#' + id).addEventListener('change', renderTimeline);
 $('#search').addEventListener('input', renderTimeline);
 $('#discard-draft').addEventListener('click', () => {
