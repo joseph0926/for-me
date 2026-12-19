@@ -24,6 +24,8 @@
     <string name="start_over">처음부터</string>
     <string name="replay">처음부터 다시 보기</string>
     <string name="next_video">다음 영상: %1$s</string>
+    <string name="seek_flash_start">영상 처음</string>
+    <string name="seek_flash_end">영상 끝</string>
     <string name="seek_flash_seconds">%1$d초</string>
     <string name="speed_faster">재생 속도 올리기</string>
     <string name="speed_slower">재생 속도 내리기</string>
@@ -33,6 +35,8 @@
     <string name="home">홈</string>
     <string name="recently_watched">최근 본 영상</string>
     <string name="library_count">%1$d편</string>
+    <string name="search_count">%1$d/%2$d편</string>
+    <string name="clear_search">검색어 지우기</string>
     <string name="search_videos">영상 제목 검색</string>
     <string name="continue_watching">계속 시청하기</string>
     <string name="your_last_scene">마지막으로 보던 장면</string>

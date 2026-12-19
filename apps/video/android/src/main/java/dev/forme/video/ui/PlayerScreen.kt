@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
@@ -251,8 +252,9 @@ internal fun PlayerScreen(
                         resumePosition = null
                         val direction = if (zone == TapZone.Left) -1 else 1
                         playback.previewSeek(current.positionMs + direction * SEEK_STEP_SECONDS * 1_000L)
+                        val movedMs = abs(playback.state.positionMs - current.positionMs)
                         playback.finishSeek()
-                        seekFlash = nextSeekFlash(seekFlash, zone)
+                        seekFlash = nextSeekFlash(seekFlash, zone, movedMs)
                     }
                 }
                 val handleTap by rememberUpdatedState { zone: TapZone ->
@@ -320,9 +322,9 @@ internal fun PlayerScreen(
                             if (active) {
                                 change.consume()
                                 distancePx += amount
-                                val target = dragSeekTarget(startMs, distancePx, size.width.toFloat(), playback.state.durationMs)
-                                dragSeek = DragSeek(startMs, target)
-                                playback.dragSeek(target)
+                                val drag = dragSeekAt(startMs, distancePx, size.width.toFloat(), playback.state.durationMs)
+                                dragSeek = drag
+                                playback.dragSeek(drag.targetMs)
                             }
                         }
                     }
@@ -459,7 +461,7 @@ internal fun PlayerScreen(
                         // 숨은 동안 재생 시간 변경으로 슬라이더와 시간 문구를 매번 갱신하지 않는다.
                         val barPosition = if (controlsVisible) state.positionMs else remember(playback) { state.positionMs }
                         SeekBar(
-                            positionMs = barPosition,
+                            positionMs = dragSeek?.targetMs ?: barPosition,
                             durationMs = state.durationMs,
                             enabled = state.seekable && state.durationMs > 0 && state.error == null,
                             onSeek = { positionMs, tapped ->
@@ -582,13 +584,20 @@ private class PendingTap {
 private fun DragSeekLabel(drag: DragSeek, modifier: Modifier) {
     val deltaMs = drag.targetMs - drag.startMs
     val sign = if (deltaMs < 0) "-" else "+"
-    Column(modifier.clearAndSetSemantics {}
-        .background(Color.Black.copy(alpha = 0.6f), MaterialTheme.shapes.small)
-        .padding(horizontal = 18.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(formatTime(drag.targetMs), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
-        Text(sign + formatTime(abs(deltaMs)), color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"))
+    // 처음에서는 바탕이 눌리고 끝에서는 늘어난다. 숫자의 위치와 폭은 그대로 둔다.
+    val stretch = 12.dp * drag.resistance
+    Box(modifier.clearAndSetSemantics {}) {
+        Box(Modifier.matchParentSize().graphicsLayer {
+            val extra = stretch.toPx()
+            scaleX = 1f + extra / size.width.coerceAtLeast(1f)
+            translationX = extra / 2
+        }.background(Color.Black.copy(alpha = 0.6f), MaterialTheme.shapes.small))
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(formatTime(drag.targetMs), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
+            Text(sign + formatTime(abs(deltaMs)), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"))
+        }
     }
 }
 
@@ -618,7 +627,10 @@ private fun SeekFlashIndicator(flash: SeekFlash?, videoAspect: Float?, modifier:
                     ) {
                         Icon(painterResource(if (left) R.drawable.ic_skip_back else R.drawable.ic_skip_forward), null,
                             Modifier.size(26.dp))
-                        Text(stringResource(R.string.seek_flash_seconds, shown.totalSeconds),
+                        val label = if (shown.totalSeconds == null) {
+                            stringResource(if (left) R.string.seek_flash_start else R.string.seek_flash_end)
+                        } else stringResource(R.string.seek_flash_seconds, shown.totalSeconds)
+                        Text(label,
                             style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"))
                     }
                 }
