@@ -32,6 +32,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -116,7 +120,10 @@ internal fun LibraryScreen(records: List<PlaybackRecord>, openFile: () -> Unit,
                     }
                 }
             }
-            if (library) LibraryTabs(libraryTab, records.size) { libraryTab = it }
+            if (library) {
+                val matches = visible.size.takeIf { query.isNotEmpty() }
+                LibraryTabs(libraryTab, records.size, matches) { libraryTab = it }
+            }
             val listStateForScreen = when {
                 !library -> listState
                 libraryTab == LibraryTab.Folders -> folderTabState
@@ -307,33 +314,44 @@ internal enum class LibraryTab { Folders, Recent }
  * 최근 본 영상 탭에는 기록 수를 흐리게 붙인다.
  */
 @Composable
-private fun LibraryTabs(selected: LibraryTab, recentCount: Int, select: (LibraryTab) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        LibraryTabItem(stringResource(R.string.folder), null, selected == LibraryTab.Folders) {
+private fun LibraryTabs(selected: LibraryTab, recentCount: Int, matches: Int?, select: (LibraryTab) -> Unit) {
+    val count = if (matches == null) stringResource(R.string.library_count, recentCount)
+        else stringResource(R.string.search_count, matches, recentCount)
+    val recent = selected == LibraryTab.Recent
+    val progress by animateFloatAsState(if (recent) 1f else 0f,
+        tween(220, easing = VideoEasing), label = "libraryTab")
+    var folderWidth by remember { mutableIntStateOf(0) }
+    val indicator = MaterialTheme.colorScheme.onSurface
+    val inset = 12.dp
+    // 목록은 즉시 바꾸고, 하나의 밑줄만 두 탭의 실제 글자 폭 사이에서 옮긴다.
+    Row(Modifier.padding(horizontal = inset).drawBehind {
+        if (folderWidth == 0) return@drawBehind
+        val start = folderWidth * progress + inset.toPx()
+        val end = folderWidth + (size.width - folderWidth) * progress - inset.toPx()
+        val left = if (layoutDirection == LayoutDirection.Rtl) size.width - end else start
+        val thickness = 2.dp.toPx()
+        drawRect(indicator, Offset(left, size.height - thickness), Size(end - start, thickness))
+    }, verticalAlignment = Alignment.Bottom) {
+        LibraryTabItem(stringResource(R.string.folder), null, !recent,
+            Modifier.onSizeChanged { folderWidth = it.width }) {
             select(LibraryTab.Folders)
         }
-        LibraryTabItem(stringResource(R.string.recently_watched), stringResource(R.string.library_count, recentCount),
-            selected == LibraryTab.Recent) {
+        LibraryTabItem(stringResource(R.string.recently_watched), count, recent) {
             select(LibraryTab.Recent)
         }
     }
 }
 
 @Composable
-private fun LibraryTabItem(label: String, count: String?, selected: Boolean, onClick: () -> Unit) {
+private fun LibraryTabItem(label: String, count: String?, selected: Boolean,
+    modifier: Modifier = Modifier, onClick: () -> Unit) {
     val color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.selectable(selected = selected, role = Role.Tab, onClick = onClick)
-        .padding(horizontal = 12.dp).width(IntrinsicSize.Max).heightIn(min = 48.dp),
-        verticalArrangement = Arrangement.Bottom) {
-        Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(label, style = MaterialTheme.typography.titleMedium, color = color)
-            if (count != null) Text(count, style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        // 글자 폭만큼 밑줄을 그어 어느 탭인지 색에만 기대지 않게 한다.
-        Box(Modifier.fillMaxWidth().height(2.dp)
-            .background(if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent))
+    Row(modifier.selectable(selected = selected, role = Role.Tab, onClick = onClick)
+        .heightIn(min = 48.dp).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.titleMedium, color = color)
+        if (count != null) Text(count, style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -429,6 +447,14 @@ private fun SearchField(query: String, modifier: Modifier, changeQuery: (String)
             interactionSource = interactionSource,
             // 입력란 이름은 위 설명으로 전하므로, 입력하면 사라지는 안내 글자는 읽기 도구에 다시 알리지 않는다.
             placeholder = { Text(label, Modifier.clearAndSetSemantics { }) },
+            trailingIcon = if (query.isEmpty()) null else {
+                {
+                    VideoIconButton({ changeQuery("") }, Modifier.size(48.dp)) {
+                        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.clear_search),
+                            Modifier.rotate(45f))
+                    }
+                }
+            },
             colors = colors,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             container = {
