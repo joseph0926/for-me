@@ -114,6 +114,7 @@ class VlcPlayback(
     private var ended = false
     private var lastSaveAtMs = 0L
     private var seekIssuedFor: Long? = null
+    private var pausedNearEnd = false
     private val smoothSeeking = useSmoothSeeking(Build.MANUFACTURER, Build.MODEL)
     private var tapLookup: Job? = null
     private val frameReader = Mutex()
@@ -315,7 +316,10 @@ class VlcPlayback(
             setMedia(active)
             needsInitialStart = false
         }
-        if (wantsToPlay()) seekClock.start(SystemClock.elapsedRealtime())
+        if (wantsToPlay()) {
+            pausedNearEnd = false
+            seekClock.start(SystemClock.elapsedRealtime())
+        }
         if (ended) {
             restartMedia(active)
         } else {
@@ -417,10 +421,21 @@ class VlcPlayback(
         heldDragTargetMs = null
     }
 
+    // 60초 시험 영상에서 59초와 끝으로 이동한 뒤에 재현됐다. 영상마다 경계가 같다고 볼 수는 없다.
+    private fun inLastSecond(positionMs: Long): Boolean =
+        positionMs > 0 && progress.durationMs > 0 && progress.durationMs - positionMs <= 1_000
+
     private fun applySeek() {
         if (closed || !visible || progress.pendingSeekMs == null) return
         val active = player ?: return
-        if (ended) restartMedia(active) else restorePosition()
+        // 일시정지한 채 끝에 도달한 뒤에는 위치를 바꿔도 마지막 화면이 남을 수 있다.
+        // 마지막 1초 안에서 계속 끄는 동안은 다시 열지 않고, 벗어날 때 한 번만 복구한다.
+        val leavingEnd = pausedNearEnd && !wantsToPlay() && !inLastSecond(progress.positionMs)
+        if (ended || leavingEnd) {
+            restartMedia(active)
+        } else {
+            restorePosition()
+        }
     }
 
     private fun setMedia(active: MediaPlayer) {
@@ -451,6 +466,7 @@ class VlcPlayback(
     }
 
     private fun restartMedia(active: MediaPlayer) {
+        pausedNearEnd = false
         // 종료된 입력과 출력 화면을 다시 연결하되 사용자가 고른 위치는 유지한다.
         active.setEventListener(null)
         active.stop()
@@ -510,7 +526,10 @@ class VlcPlayback(
         val target = progress.pendingSeekMs ?: return
         val active = player ?: return
         if (active.isSeekable && seekIssuedFor != target) {
-            if (active.setTime(target, progress.pendingFastSeek) >= 0) seekIssuedFor = target
+            if (active.setTime(target, progress.pendingFastSeek) >= 0) {
+                seekIssuedFor = target
+                pausedNearEnd = !wantsToPlay() && inLastSecond(target)
+            }
         }
     }
 
