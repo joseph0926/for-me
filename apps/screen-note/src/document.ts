@@ -38,6 +38,22 @@ export function imagePoint(client: Point, display: Region, view: Region): Point 
   };
 }
 
+// 표시를 옮기거나 키울 때의 포인터 위치. 화면 끝이 이미지 끝이면 그 너머로 끌어도 자르지 않아,
+// 손잡이를 잡은 자리와 상관없이 표시가 끝까지 닿고 끝 너머로 민 거리도 남는다.
+// 확대해 화면 밖에 이미지가 더 있는 쪽은 imagePoint처럼 화면 끝에서 멈춘다.
+export function dragPoint(client: Point, display: Region, visible: Region, image: Region): Point {
+  function along(offset: number, size: number, start: number, span: number, edge: number, edgeSpan: number) {
+    const value = start + (offset / size) * span;
+    const low = start > edge ? start : -Infinity;
+    const high = start + span < edge + edgeSpan ? start + span : Infinity;
+    return Math.min(high, Math.max(low, value));
+  }
+  return {
+    x: along(client.x - display.x, display.width, visible.x, visible.width, image.x, image.width),
+    y: along(client.y - display.y, display.height, visible.y, visible.height, image.y, image.height),
+  };
+}
+
 export function selection(start: Point, end: Point): Region {
   const x = Math.floor(Math.min(start.x, end.x));
   const y = Math.floor(Math.min(start.y, end.y));

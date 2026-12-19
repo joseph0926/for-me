@@ -9,11 +9,14 @@ import { StudioHeader, ToolRail, undoShortcut, useEditorShortcuts } from "./Stud
 import { saveCopy } from "./save";
 import { copyImage } from "./copy";
 import type { CopyResult } from "./copy";
-import { currentMarks, hitMark, imagePoint, moveMark, recolorMark, selection, toolNames, visibleRegion } from "./document";
+import { currentMarks, dragPoint, hitMark, imagePoint, moveMark, recolorMark, selection, toolNames, visibleRegion } from "./document";
 import type { BoxTool, Edit, Mark, Memo, PenStyle, Point, Region, Tool } from "./document";
-import { layoutMemo, MarkOutline, MarkShape, PenPath } from "./Marks";
+import { layoutMemo, MarkOutline, MarkShape, memoSizeLimit, PenPath } from "./Marks";
 import { MarkColors, MarkSettings, PenSettings } from "./MarkSettings";
 import { SelectionBar } from "./SelectionBar";
+import { EdgeBands, UndoFlash } from "./Feedback";
+import { allSides, edgeStops, moveRequest, resizeRequest } from "./limits";
+import type { EdgeStop } from "./limits";
 
 import { appendSamples, finishStroke } from "./pen";
 import { hitHandle, outlineBounds, resizeMark } from "./resize";
@@ -38,6 +41,24 @@ function transformedMark(drag: Drag | null, view: Region) {
   if (drag?.tool === "move") return moveMark(drag.original, drag.start, drag.end, view);
   return null;
 }
+
+// 옮기거나 크기를 바꾸다 이미지 끝에 막힌 쪽
+function dragStops(drag: Drag | null, changed: Mark | null, view: Region): EdgeStop[] {
+  if (!changed) return [];
+  if (drag?.tool === "move") return edgeStops(moveRequest(drag.original.area, drag.start, drag.end), changed.area, view, allSides);
+  if (drag?.tool === "resize") {
+    const { requested, sides } = resizeRequest(drag.original, drag.corner, drag.start, drag.end);
+    return edgeStops(requested, changed.area, view, sides);
+  }
+  return [];
+}
+
+// 막대가 사라지는 시간. style.css의 edge-release와 같다.
+const edgeReleaseMs = 260;
+// 되돌린 자리 테두리가 보이는 시간. style.css의 undo-flash와 같다.
+const undoFlashMs = 900;
+
+type Notice = { text: string; restore?: boolean };
 
 function boxColor(tool: "cover" | "highlight") {
   return tool === "cover" ? "#191b20" : "#ee5319";
@@ -75,11 +96,21 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
   }
   const [penStyle, setPenStyle] = useState<PenStyle>({ color: "#ee5319", strokeWidth: 4 });
   const [memo, setMemo] = useState<{ point: Point; text: string; id?: number } | null>(null);
-  const [message, setMessage] = useState("");
-  const [exporting, setExporting] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  // 손을 뗀 뒤 사라지는 동안 보일 끝 막대와, 되돌린 표시의 자리. serial은 같은 자리를 다시 보일 때 움직임을 새로 시작한다.
+  const [releasedStops, setReleasedStops] = useState<{ stops: EdgeStop[]; serial: number } | null>(null);
+  const [undoFlash, setUndoFlash] = useState<{ id: number; serial: number } | null>(null);
+  const serial = useRef(0);
+  const [exporting, setExporting] = useState<"copy" | "save" | null>(null);
   const marks = useRef<Konva.Group>(null);
   const view = visibleRegion(edits, { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight });
   const viewport = useImageViewport(view, !editing, Boolean(memo || exporting || drag));
+  const memoText = selected?.tool === "memo" ? selected.text : null;
+  const memoBold = selected?.tool === "memo" && selected.bold;
+  const { width: viewWidth, height: viewHeight } = view;
+  const memoLimit = useMemo(() => memoText === null ? 4096
+    : memoSizeLimit({ text: memoText, bold: memoBold }, { width: viewWidth, height: viewHeight }),
+  [memoText, memoBold, viewWidth, viewHeight]);
   const { workspace, space, scale, left, top } = viewport;
   // 보이는 부분만 캔버스로 그려 확대해도 픽셀 저장소가 창보다 커지지 않게 한다.
   const width = Math.min(space.width, viewport.width);
@@ -92,6 +123,8 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
   const transform = { scaleX: scale, scaleY: scale, x: -visible.x * scale, y: -visible.y * scale };
   const boxPreview = drag?.tool === "box" ? selection(drag.start, drag.end) : null;
   const transformed = transformedMark(drag, view);
+  const activeStops = dragStops(drag, transformed, view);
+  const flashMark = undoFlash ? items.get(undoFlash.id) : undefined;
   const outline = transformed ?? selected;
   const bounds = outline && scale > 0 ? outlineBounds(outline, scale) : null;
 
@@ -100,18 +133,34 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
   }, [edits, memo, onEdited]);
 
   useEffect(() => {
-    if (message !== copyMessages.copied) return;
-    const timer = window.setTimeout(() => setMessage(""), 4000);
+    if (notice?.text !== copyMessages.copied) return;
+    const timer = window.setTimeout(() => setNotice(null), 4000);
     return () => window.clearTimeout(timer);
-  }, [message]);
+  }, [notice]);
 
-  function pointer(event: ReactPointerEvent<HTMLDivElement>) {
-    return imagePoint({ x: event.clientX, y: event.clientY }, event.currentTarget.getBoundingClientRect(), visible);
+  useEffect(() => {
+    if (!releasedStops) return;
+    const timer = window.setTimeout(() => setReleasedStops(null), edgeReleaseMs);
+    return () => window.clearTimeout(timer);
+  }, [releasedStops]);
+
+  useEffect(() => {
+    if (!undoFlash) return;
+    const timer = window.setTimeout(() => setUndoFlash(null), undoFlashMs);
+    return () => window.clearTimeout(timer);
+  }, [undoFlash]);
+
+  // 옮기기와 크기 조절은 이미지 끝 너머까지 포인터를 따라가고, 나머지는 보이는 영역 안으로 자른다.
+  function pointer(event: ReactPointerEvent<HTMLDivElement>, drag?: Drag | null) {
+    const client = { x: event.clientX, y: event.clientY };
+    const display = event.currentTarget.getBoundingClientRect();
+    if (drag?.tool === "move" || drag?.tool === "resize") return dragPoint(client, display, visible, view);
+    return imagePoint(client, display, visible);
   }
 
   function begin(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || !event.isPrimary || activeDrag.current || memo || exporting) return;
-    setMessage("");
+    setNotice(null);
     const point = pointer(event);
     if (tool === "select") {
       const corner = hitHandle(selected, point, scale, view);
@@ -138,7 +187,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
 
   function track(event: ReactPointerEvent<HTMLDivElement>) {
     const current = activeDrag.current;
-    const end = pointer(event);
+    const end = pointer(event, current);
     if (!current) {
       if (tool !== "select") return;
       const corner = hitHandle(selected, end, scale, view);
@@ -164,12 +213,12 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
 
   function storeMark(id: number, mark: Mark) {
     setEdits(history => [...history, { tool: "mark", id, mark }]);
-    setMessage("");
+    setNotice(null);
   }
 
   function recolor(id: number, color: string) {
     setEdits(history => recolorMark(history, id, color));
-    setMessage("");
+    setNotice(null);
   }
 
   function addMark(mark: Mark) {
@@ -182,7 +231,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
   function finish(event: ReactPointerEvent<HTMLDivElement>) {
     const drag = activeDrag.current;
     if (!drag || drag.pointer !== event.pointerId) return;
-    const end = pointer(event);
+    const end = pointer(event, drag);
     setDrag(null);
     if (drag.tool === "pen") {
       const stroke = finishStroke(appendSamples(drag.points, [end]), drag.style);
@@ -190,8 +239,11 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
       return;
     }
     if (drag.tool !== "box") {
-      const changed = transformedMark({ ...drag, end }, view);
+      const released = { ...drag, end };
+      const changed = transformedMark(released, view);
       if (changed && changed !== drag.original) storeMark(drag.id, changed);
+      const stops = dragStops(released, changed, view);
+      if (stops.length) setReleasedStops({ stops, serial: ++serial.current });
       return;
     }
     // 누르기만 했을 때 소수점 좌표가 한 픽셀의 선택으로 반올림되는 것을 막는다.
@@ -224,18 +276,18 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
 
   async function exportImage(action: "copy" | "save") {
     if (!marks.current || exporting) return;
-    setExporting(true);
-    setMessage("");
+    setExporting(action);
+    setNotice(null);
     try {
       const message = action === "save"
         ? await saveCopy(image, marks.current, view, name)
         : copyMessages[await copyImage(image, marks.current, view)];
-      setMessage(message);
+      setNotice({ text: message });
     } catch (error) {
       const reason = typeof error === "string" ? error : "이미지를 만들 수 없습니다. 영역을 줄인 뒤 다시 시도하세요.";
-      setMessage(`복사본을 저장하지 못했습니다. ${reason}`);
+      setNotice({ text: `복사본을 저장하지 못했습니다. ${reason}` });
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   }
 
@@ -244,13 +296,19 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
     setDrag(null);
     setSelectedId(null);
     setTool(value);
-    setMessage("");
+    setNotice(null);
   }
   function undo() {
-    if (edits.at(-1)?.tool === "crop") viewport.reset();
+    const last = edits.at(-1);
+    if (last?.tool === "crop") viewport.reset();
     setEdits(history => history.slice(0, -1));
     setSelectedId(null);
-    setMessage("");
+    setNotice(null);
+    setUndoFlash(null);
+    // 되돌린 뒤에도 남는 표시만 자리를 보인다. 만든 표시를 되돌리면 사라지고, 자르기를 되돌리면 화면 전체가 바뀐다.
+    if (last && last.tool !== "crop" && currentMarks(edits.slice(0, -1)).has(last.id)) {
+      setUndoFlash({ id: last.id, serial: ++serial.current });
+    }
   }
   useEditorShortcuts(!editing || toolBusy || !!drag, selectTool, edits.length ? undo : undefined);
 
@@ -260,7 +318,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
         <button type="button" className={editing ? "mode-button" : "mode-button primary"} disabled={toolBusy || !!drag}
           onClick={() => {
             setSelectedId(null);
-            setMessage("");
+            setNotice(null);
             setEditing(!editing);
           }}>
           <Icon name={editing ? "picture" : "pen"} />{editing ? "보기로" : "편집"}
@@ -269,10 +327,10 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
           <button className="undo" title={`되돌리기 (${undoShortcut.label})`} aria-label="되돌리기"
             aria-keyshortcuts={undoShortcut.aria} disabled={!edits.length || toolBusy || !!drag}
             onClick={undo}><Icon name="undo" /></button>
-          <button disabled={toolBusy || !!drag} onClick={() => exportImage("copy")}><Icon name="copy" />이미지 복사</button>
-          <button className="primary" disabled={toolBusy || !!drag} onClick={() => exportImage("save")}>
-            <Icon name="save" />복사본 저장
-          </button>
+          <ExportButton icon="copy" label="이미지 복사" busyLabel="복사하는 중" busy={exporting === "copy"}
+            disabled={toolBusy || !!drag} onClick={() => exportImage("copy")} />
+          <ExportButton icon="save" label="복사본 저장" busyLabel="저장하는 중" busy={exporting === "save"} primary
+            disabled={toolBusy || !!drag} onClick={() => exportImage("save")} />
         </>}
       </StudioHeader>
       {editing && <>
@@ -320,6 +378,15 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
                 {boxPreview && drag?.tool === "box" && drag.box === "crop" && (
                   <CropPreview area={boxPreview} view={visible} scale={scale} />
                 )}
+                {editing && activeStops.length > 0 && (
+                  <EdgeBands stops={activeStops} released={false} visible={visible} scale={scale} />
+                )}
+                {editing && !drag && releasedStops && (
+                  <EdgeBands key={releasedStops.serial} stops={releasedStops.stops} released visible={visible} scale={scale} />
+                )}
+                {editing && undoFlash && flashMark && (
+                  <UndoFlash key={undoFlash.serial} mark={flashMark} visible={visible} scale={scale} />
+                )}
               </div>
             </div>
           )}
@@ -336,7 +403,7 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
                   else storeMark(selectedId, { ...selected, ...style });
                 }} />
               ) : (
-                <MarkSettings mark={selected} disabled={toolBusy || !!drag}
+                <MarkSettings mark={selected} memoSizeLimit={memoLimit} disabled={toolBusy || !!drag}
                   onColor={color => recolor(selectedId, color)}
                   onBold={() => { if (selected.tool === "memo") updateMemo({ bold: !selected.bold }); }}
                   onSize={fontSize => updateMemo({ fontSize })}
@@ -347,7 +414,8 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
               <button type="button" className="remove-mark" disabled={toolBusy || !!drag} onClick={() => {
                 setEdits(history => [...history, { tool: "remove", id: selectedId }]);
                 setSelectedId(null);
-                setMessage("");
+                // 다음 편집이 알림을 닫으므로, 알림의 되돌리기는 언제나 이 지우기를 되돌린다.
+                setNotice({ text: "표시를 지웠습니다.", restore: true });
               }}>지우기</button>
             </SelectionBar>
           )}
@@ -381,8 +449,34 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
         <span className="dimensions">{view.width} × {view.height} px</span>
         <ZoomControls viewport={viewport} disabled={toolBusy || !!drag} />
       </footer>
-      {message && <div role="status" className="notice">{message}</div>}
+      {notice && (
+        <div role="status" className={notice.restore ? "notice restore" : "notice"}>
+          <span>{notice.text}</span>
+          {notice.restore && editing && (
+            <button type="button" title={`되돌리기 (${undoShortcut.label})`} aria-keyshortcuts={undoShortcut.aria}
+              disabled={toolBusy || !!drag} onClick={undo}><Icon name="undo" />되돌리기</button>
+          )}
+        </div>
+      )}
     </section>
+  );
+}
+
+// 진행률을 알 수 없는 PNG 생성 동안 누른 버튼에 대기 고리와 진행 문구를 보인다.
+// 짧게 끝나는 복사에서 깜박이지 않도록 보이는 시점은 style.css의 지연이 정한다.
+function ExportButton({ icon, label, busyLabel, busy, primary, disabled, onClick }: {
+  icon: "copy" | "save"; label: string; busyLabel: string; busy: boolean;
+  primary?: boolean; disabled: boolean; onClick: () => void;
+}) {
+  return (
+    <button type="button" className={primary ? "export primary" : "export"} disabled={disabled}
+      aria-busy={busy || undefined} onClick={onClick}>
+      <span className="export-icon"><Icon name={icon} /><span className="busy-ring" aria-hidden="true" /></span>
+      <span className="export-label">
+        <span aria-hidden={busy || undefined}>{label}</span>
+        <span aria-hidden={!busy || undefined}>{busyLabel}</span>
+      </span>
+    </button>
   );
 }
 

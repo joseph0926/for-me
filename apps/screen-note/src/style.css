@@ -265,6 +265,8 @@ kbd:last-child { margin-right: 4px; }
 .actions { gap: 8px; justify-content: end; }
 .notice, .error, .replacement { padding: 10px 16px; }
 .notice { position: absolute; right: 12px; bottom: 43px; z-index: 2; max-width: min(400px, 85%); border-radius: 6px; background: var(--paper); box-shadow: 0 2px 15px #0004; }
+.notice.restore { display: flex; align-items: center; gap: 12px; padding-block: 6px; padding-right: 8px; }
+.notice.restore button { padding: 5px 9px; border: 1px solid var(--line); }
 .error { background: #ffeadc; color: #783a20; }
 .replacement { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #e3eccf; }
 .replacement span { overflow-wrap: anywhere; }
@@ -298,6 +300,104 @@ kbd:last-child { margin-right: 4px; }
 .zoom-controls .fit-scale { min-width: 4ch; text-align: center; }
 .header-actions .mode-button.primary { background: var(--accent); color: var(--ink); }
 .header-actions .mode-button.primary:hover { background: #cee57a; }
+
+/* 범위를 넘은 크기는 칸 아래에 이유를 띄운다. 막대의 배치는 그대로 둔다.
+   선택 막대는 좁은 창에서 스크롤하려고 넘침을 자르므로 이유가 떠 있는 동안만 연다. */
+.pixel-size { position: relative; }
+.selection-bar:has(.size-problem) { overflow: visible; }
+.mark-settings .pixel-size input[aria-invalid=true] { border-color: #b4532a; box-shadow: 0 0 0 1px #b4532a; }
+.size-problem {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 3;
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #ffeadc;
+  color: #783a20;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: keep-all;
+  box-shadow: 0 2px 10px #0003;
+}
+
+/* 내보내는 동안 누른 버튼만 진행 중으로 보이고 폭은 두 문구 중 긴 쪽에 맞춰 유지한다. */
+.export-icon, .export-label { display: inline-grid; }
+.export-icon > *, .export-label > * { grid-area: 1 / 1; }
+.export-icon { place-items: center; }
+.export-label > :last-child { visibility: hidden; }
+.busy-ring {
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  opacity: 0;
+}
+.header-actions .export[aria-busy=true]:disabled { color: var(--ink); cursor: progress; }
+.header-actions .export.primary[aria-busy=true]:disabled { color: white; opacity: 1; }
+.export[aria-busy=true] .busy-ring { opacity: 1; }
+.export[aria-busy=true] .export-icon svg,
+.export[aria-busy=true] .export-label > :first-child { visibility: hidden; }
+.export[aria-busy=true] .export-label > :last-child { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  /* 0.3초 안에 끝나는 복사에서는 바뀌지 않게 늦게 보인다. */
+  .export[aria-busy=true] .busy-ring {
+    animation: busy-in 160ms 300ms cubic-bezier(.215, .61, .355, 1) backwards, busy-spin 720ms 300ms linear infinite;
+  }
+  .export[aria-busy=true] .export-icon svg { animation: busy-leave 100ms 300ms ease-out backwards; }
+  .export[aria-busy=true] .export-label > :first-child { animation: label-leave 100ms 300ms ease-out backwards; }
+  .export[aria-busy=true] .export-label > :last-child {
+    animation: label-enter 160ms 340ms cubic-bezier(.215, .61, .355, 1) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* 움직임 없이 같은 시점에 바꾸고 고리는 돌리지 않는다. 문구가 진행 중임을 알린다. */
+  .export[aria-busy=true] .busy-ring,
+  .export[aria-busy=true] .export-label > :last-child { animation: busy-in 1ms 300ms backwards; }
+  .export[aria-busy=true] .export-icon svg,
+  .export[aria-busy=true] .export-label > :first-child { animation: busy-leave 1ms 300ms backwards; }
+}
+/* backwards 채움으로 지연하는 동안 from 상태를 유지하고, 끝나면 각 규칙의 바뀐 상태가 남는다. */
+@keyframes busy-in { from { opacity: 0; } }
+@keyframes busy-leave { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
+@keyframes busy-spin { to { rotate: 360deg; } }
+@keyframes label-enter { from { opacity: 0; transform: translateY(6px); } }
+@keyframes label-leave {
+  from { opacity: 1; visibility: visible; transform: none; }
+  to { opacity: 0; visibility: hidden; transform: translateY(-6px); }
+}
 @media (max-width: 700px) {
   .studio.view-studio { grid-template-rows: 50px minmax(0,1fr) 28px; }
 }
+
+/* 이미지 끝에 막힌 쪽의 막대와 되돌린 표시의 자리. 선택 테두리와 같은 파란색을 쓴다.
+   두께는 Feedback.tsx가 민 거리로 정하고, 손을 떼면 0.26초에 끝 쪽으로 줄며 사라진다. */
+.edge-band, .undo-flash { position: absolute; pointer-events: none; }
+.edge-band { background: #3575cb; opacity: .9; }
+.edge-band[data-side=left] { transform-origin: left; }
+.edge-band[data-side=right] { transform-origin: right; }
+.edge-band[data-side=top] { transform-origin: top; }
+.edge-band[data-side=bottom] { transform-origin: bottom; }
+.undo-flash { border: 2px solid #3575cb; border-radius: 2px; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .edge-band[data-released][data-side=left], .edge-band[data-released][data-side=right] {
+    animation: edge-release-x 260ms ease-out forwards;
+  }
+  .edge-band[data-released][data-side=top], .edge-band[data-released][data-side=bottom] {
+    animation: edge-release-y 260ms ease-out forwards;
+  }
+  .undo-flash { animation: undo-flash 900ms cubic-bezier(.215, .61, .355, 1) forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* 줄어드는 움직임 없이 손을 떼면 바로 지우고, 되돌린 자리는 깜박이지 않고 같은 시간 동안 보인다. */
+  .edge-band[data-released] { visibility: hidden; }
+  .undo-flash { opacity: 1; }
+}
+@keyframes edge-release-x { to { opacity: 0; transform: scaleX(0); } }
+@keyframes edge-release-y { to { opacity: 0; transform: scaleY(0); } }
+/* 220ms에 나타나 머문 뒤 220ms에 사라진다. */
+@keyframes undo-flash { 0% { opacity: 0; } 24%, 76% { opacity: 1; } 100% { opacity: 0; } }
