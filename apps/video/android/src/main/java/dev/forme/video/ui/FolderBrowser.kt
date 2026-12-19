@@ -60,7 +60,7 @@ internal fun FolderBrowser(folders: VideoFolders, initialTree: Uri, removal: Vid
     val directoryId = path.lastOrNull() ?: rootId
     Column(modifier.fillMaxSize()) {
         key(current, directoryId) {
-            val fallbackTitle = if (path.isEmpty()) folders.roots[current].orEmpty() else stringResource(R.string.folder)
+            val fallbackTitle = if (path.isEmpty()) folders.titleOf(current).orEmpty() else stringResource(R.string.folder)
             DirectoryContents(current, directoryId, fallbackTitle, removal, findRecord, back,
                 rename = { if (path.isEmpty()) folders.updateTitle(current, it) },
                 reselect = { picker.launch(current) },

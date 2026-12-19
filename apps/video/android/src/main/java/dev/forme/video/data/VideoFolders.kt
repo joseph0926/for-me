@@ -8,7 +8,10 @@ import android.net.Uri
 import android.os.Process
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import dev.forme.video.R
@@ -117,19 +120,51 @@ private fun queryChildren(resolver: ContentResolver, tree: Uri, directoryId: Str
     }
 }
 
+internal enum class FolderSort { ADDED, NAME }
+
+private data class RegisteredFolder(val title: String, val position: Long)
+
 internal class VideoFolders(private val context: Context) {
     private val names = context.getSharedPreferences("video_folder_names", Context.MODE_PRIVATE)
     private val videoAccess = context.getSharedPreferences("video_folder_access", Context.MODE_PRIVATE)
     private val temporaryVideoAccess = ConcurrentHashMap<Uri, Uri>()
-    val roots = mutableStateMapOf<Uri, String>().apply {
-        names.all.forEach { (uri, name) -> if (name is String) put(uri.toUri(), name) }
+    private val roots = mutableStateMapOf<Uri, RegisteredFolder>()
+    private var lastPosition = 0L
+    var sort by mutableStateOf(if (names.getBoolean("byName", false)) FolderSort.NAME else FolderSort.ADDED)
+        private set
+
+    init {
+        // 이전 버전은 순서를 저장하지 않았다. 당시 보인 이름과 주소 순서를 처음 한 번 고정한다.
+        val saved = names.all
+        val folders = saved.mapNotNull { (uri, value) -> (value as? String)?.let { uri to it } }
+            .sortedWith(compareBy({ it.second.lowercase() }, { it.first }))
+        lastPosition = folders.maxOfOrNull { (uri, _) -> saved["position:$uri"] as? Long ?: 0L } ?: 0L
+        names.edit {
+            for ((uri, title) in folders) {
+                val position = saved["position:$uri"] as? Long ?: (++lastPosition).also {
+                    putLong("position:$uri", it)
+                }
+                roots[uri.toUri()] = RegisteredFolder(title, position)
+            }
+        }
     }
 
+    fun chooseSort(value: FolderSort) {
+        if (sort == value) return
+        sort = value
+        names.edit { putBoolean("byName", value == FolderSort.NAME) }
+    }
+
+    fun titleOf(tree: Uri): String? = roots[tree]?.title
+
     fun add(tree: Uri) {
-        val name = roots.getOrPut(tree) { context.getString(R.string.folder) }
+        val folder = roots.getOrPut(tree) { RegisteredFolder(context.getString(R.string.folder), ++lastPosition) }
         try {
             keepDocumentAccess(context, tree)
-            names.edit { putString(tree.toString(), name) }
+            names.edit {
+                putString(tree.toString(), folder.title)
+                putLong("position:$tree", folder.position)
+            }
         } catch (_: SecurityException) {
             // 이번 실행에서 받은 읽기 권한으로 목록을 연다.
         }
@@ -137,7 +172,10 @@ internal class VideoFolders(private val context: Context) {
 
     fun removeRoot(tree: Uri) {
         roots.remove(tree)
-        names.edit { remove(tree.toString()) }
+        names.edit {
+            remove(tree.toString())
+            remove("position:$tree")
+        }
         releaseDocumentAccess(context, tree)
     }
 
@@ -150,9 +188,14 @@ internal class VideoFolders(private val context: Context) {
     fun folderAddress(document: Uri): Uri? =
         temporaryVideoAccess[document] ?: videoAccess.getString(document.toString(), null)?.toUri()
 
-    /** 폴더 목록과 홈 바로가기가 같은 순서로 보이도록 이름, 주소 순으로 정렬한다. */
-    fun sortedRoots(): List<Pair<Uri, String>> =
-        roots.entries.sortedWith(compareBy({ it.value.lowercase() }, { it.key.toString() })).map { it.key to it.value }
+    /** 홈 바로가기와 보관함은 같은 선택을 따른다. */
+    fun sortedRoots(): List<Pair<Uri, String>> {
+        val order: Comparator<Map.Entry<Uri, RegisteredFolder>> = when (sort) {
+            FolderSort.ADDED -> compareBy { it.value.position }
+            FolderSort.NAME -> compareBy(videoNameOrder) { it.value.title }
+        }
+        return roots.entries.sortedWith(order.thenBy { it.key.toString() }).map { it.key to it.value.title }
+    }
 
     /**
      * [records](최근 순) 중 [tree] 폴더나 그 하위 폴더에서 연 영상의 주소를 처음 하나 돌려준다.
@@ -168,8 +211,9 @@ internal class VideoFolders(private val context: Context) {
     }
 
     fun updateTitle(tree: Uri, title: String) {
-        if (roots[tree] == title) return
-        roots[tree] = title
+        val folder = roots[tree] ?: return
+        if (folder.title == title) return
+        roots[tree] = folder.copy(title = title)
         if (names.contains(tree.toString())) names.edit { putString(tree.toString(), title) }
     }
 
@@ -221,7 +265,7 @@ internal fun readVideoFolder(resolver: ContentResolver, tree: Uri, directoryId: 
         val hiddenMedia = tree.authority == "com.android.externalstorage.documents" && pendingMediaName.matches(it.title)
         !hiddenMedia && (it.isFolder || isVideoFile(it.title, it.mime))
     }
-    val entries = children.entries.sortedWith(compareByDescending<FolderEntry> { it.isFolder }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
+    val entries = children.entries.sortedWith(compareByDescending<FolderEntry> { it.isFolder }.thenBy(videoNameOrder) { it.title }
             .thenBy { it.id })
     return FolderListing(title, entries, children.loading, temporaryAccess = !resolver.hasPersistentRead(tree))
 }
