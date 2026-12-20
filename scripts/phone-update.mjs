@@ -34,11 +34,14 @@ const phoneProducts = [...products, {
   rebuild: { args: ["--no-daemon", ":app:checkWeb", ":app:assemblePersonal"] },
   installs: [{ kind: "android", packageId: "kr.gyeol.lab", apk: "app/build/outputs/apk/personal" }],
 }];
+// 폰에는 릴리스를 설치한다. 디버그 빌드는 누른 뒤 첫 반응과 실행이 느리다(각 앱 docs/performance.md의 디버그와 릴리스 비교).
+// 여기에 없는 앱은 폰용 빌드가 하나뿐이라 가상 기기에 설치하는 것과 같은 APK를 쓴다.
+const releaseOnPhone = new Set(["video", "gallery", "music", "english"]);
 const apps = groups.flatMap(group => group.ids.map(id => {
   const product = phoneProducts.find(item => item.id === id);
   const install = product.installs.find(item => item.kind === "android");
   const build = product.builds.find(item => item.kind === "apk" &&
-    (id === "video" ? item.path.endsWith("/release") : item.path === install.apk));
+    (releaseOnPhone.has(id) ? item.path.endsWith("/release") : item.path === install.apk));
   return { product, build, packageId: install.packageId, group };
 }));
 
@@ -96,12 +99,17 @@ export function parseSigner(text) {
   return digests[0];
 }
 
-export function inspectApk(sdk, file) {
+function readBadging(sdk, file) {
   const badging = run(sdk.aapt, ["dump", "badging", file], "APK 정보를 읽지 못했습니다.");
   const match = badging.match(/^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'/m);
   if (!match) throw Error("APK의 앱 이름이나 버전을 확인할 수 없습니다.");
+  return { pkg: match[1], code: Number(match[2]), version: match[3] };
+}
+
+export function inspectApk(sdk, file) {
+  const badging = readBadging(sdk, file);
   const cert = run(javaTool("java"), ["-jar", sdk.signer, "verify", "--print-certs", file], "APK 서명 검증 실패");
-  return { pkg: match[1], code: Number(match[2]), version: match[3], fingerprint: parseSigner(cert), hash: sha256(readFileSync(file)) };
+  return { ...badging, fingerprint: parseSigner(cert), hash: sha256(readFileSync(file)) };
 }
 
 function installed(sdk, device, pkg, dir) {
@@ -206,7 +214,8 @@ function prepareSignedCopy(app, dir, sdk, key, version, old) {
   const apk = buildApk(app, join(root, app.product.dir));
   const input = join(dir, "build.apk");
   copyFileSync(apk, input);
-  const info = inspectApk(sdk, input);
+  // 갤러리, 음악, 영어의 릴리스는 서명 없이 빌드된다. 인증서는 아래에서 서명한 사본으로 검증한다.
+  const info = readBadging(sdk, input);
   if (info.pkg !== app.packageId || info.version !== version || (old && info.code <= old.code)) {
     throw Error("앱 식별자나 버전이 맞지 않거나 폰이 더 최신입니다.");
   }
