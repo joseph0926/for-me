@@ -11,7 +11,7 @@ import { adbShell, compareSnapshots, findAapt, snapshot } from "./build-sync.mjs
 import { availableKeys, groups, javaTool } from "./phone-keys.mjs";
 
 const root = resolve(import.meta.dirname, "..");
-// 별도 저장소의 금연 앱은 폰에서만 관리하고 가상 기기 자동 설치 목록에는 넣지 않는다.
+// 별도 저장소의 앱은 폰에서만 관리하고 가상 기기 자동 설치 목록에는 넣지 않는다.
 const phoneProducts = [...products, {
   id: "quit-smoking",
   name: "금연",
@@ -22,6 +22,17 @@ const phoneProducts = [...products, {
   builds: [{ label: "디버그 APK", kind: "apk", path: "app/build/outputs/apk/debug" }],
   rebuild: { args: ["--no-daemon", ":app:testDebugUnitTest", ":app:assembleDebug", ":app:lintDebug"] },
   installs: [{ kind: "android", packageId: "io.github.joseph0926.quitsmoking", apk: "app/build/outputs/apk/debug" }],
+}, {
+  id: "cognition",
+  name: "인지 측정실",
+  dir: "../study/cognition/android",
+  version: { file: "../package.json", jsonKey: "version" },
+  sources: ["app/src", "app/build.gradle", "settings.gradle", "gradle", "gradlew", "gradlew.bat",
+    "../web", "../package.json", "../pnpm-lock.yaml", "../tsconfig.json", "../vite.config.ts",
+    "../storage.ts", "../scripts/version-check.ts", "../tests"],
+  builds: [{ label: "개인용 APK", kind: "apk", path: "app/build/outputs/apk/personal" }],
+  rebuild: { args: ["--no-daemon", ":app:checkWeb", ":app:assemblePersonal"] },
+  installs: [{ kind: "android", packageId: "kr.gyeol.lab", apk: "app/build/outputs/apk/personal" }],
 }];
 const apps = groups.flatMap(group => group.ids.map(id => {
   const product = phoneProducts.find(item => item.id === id);
@@ -190,6 +201,33 @@ export function installChecked(old, next, io) {
   return preservation(before, after);
 }
 
+// 처음 설치할 때와 덮어 설치할 때 모두 등록된 인증서로 임시 사본만 서명한다.
+function prepareSignedCopy(app, dir, sdk, key, version, old) {
+  const apk = buildApk(app, join(root, app.product.dir));
+  const input = join(dir, "build.apk");
+  copyFileSync(apk, input);
+  const info = inspectApk(sdk, input);
+  if (info.pkg !== app.packageId || info.version !== version || (old && info.code <= old.code)) {
+    throw Error("앱 식별자나 버전이 맞지 않거나 폰이 더 최신입니다.");
+  }
+  const file = join(dir, "update.apk");
+  const next = signCopy(sdk, input, file, key);
+  if (next.pkg !== app.packageId || next.version !== version || next.code !== info.code ||
+      next.fingerprint !== app.group.fingerprint) throw Error("서명한 사본의 앱, 버전 또는 인증서 불일치");
+  if (old) checkCandidate(old, next, version);
+  return { file, next };
+}
+
+export function prepareFirstInstall(id, dir) {
+  const [app] = selectApps([id]);
+  if (!app) throw Error("폰 앱 설정에 등록되지 않은 앱입니다.");
+  const key = availableKeys().get(app.group.fingerprint);
+  if (!key) throw Error(app.group.label + " 키 미등록. 폰 앱 설정에서 가져오세요.");
+  const version = readSourceVersion(join(root, app.product.dir), app.product.version);
+  if (!version) throw Error("소스 버전 미확인");
+  return prepareSignedCopy(app, dir, tools(), key, version);
+}
+
 function updateOne(app, ctx, dir) {
   const { product, packageId, group } = app;
   const { sdk, device, keys, action } = ctx;
@@ -204,16 +242,7 @@ function updateOne(app, ctx, dir) {
   if (!key) throw Error(group.label + " 키 미등록. 폰 앱 설정에서 가져오세요.");
   const versions = old.version + " → " + version;
   if (action === "check") return { message: versions + " 키 일치, 설치 전" };
-  const apk = buildApk(app, folder);
-  const input = join(dir, "build.apk");
-  copyFileSync(apk, input);
-  const info = inspectApk(sdk, input);
-  if (info.pkg !== packageId || info.version !== version || info.code <= old.code) {
-    throw Error("앱 식별자나 버전이 맞지 않거나 폰이 더 최신입니다.");
-  }
-  const file = join(dir, "update.apk");
-  const next = signCopy(sdk, input, file, key);
-  checkCandidate(old, next, version);
+  const { file, next } = prepareSignedCopy(app, dir, sdk, key, version, old);
   const read = () => capture(sdk, device, packageId);
   if (action === "prepare") {
     const before = read();
