@@ -1,0 +1,26 @@
+action,run,kept,value_ms,detail
+startup_totaltime,1,no,1317,
+startup_totaltime,2,yes,1265,
+startup_totaltime,3,yes,1215,
+startup_totaltime,4,yes,1280,
+startup_totaltime,5,yes,1268,
+startup_totaltime,6,yes,1247,
+startup_totaltime,7,yes,1292,
+startup_totaltime,8,yes,1322,
+next_question,1,no,540.4,first_frame_ms=90.5 settled=True
+next_question,2,yes,558.7,first_frame_ms=107.0 settled=True
+next_question,3,yes,569.8,first_frame_ms=93.8 settled=True
+next_question,4,yes,530.2,first_frame_ms=77.8 settled=True
+next_question,5,yes,529.7,first_frame_ms=105.6 settled=True
+next_question,6,yes,540.8,first_frame_ms=91.9 settled=True
+next_question,7,yes,511.8,first_frame_ms=93.2 settled=True
+next_question,8,yes,512.6,first_frame_ms=79.0 settled=True
+next_question,9,yes,526.5,first_frame_ms=107.7 settled=True
+sentence_sound,1,no,21.0,"createTrack_l, logcat ms resolution"
+sentence_sound,2,yes,21.0,"createTrack_l, logcat ms resolution"
+sentence_sound,3,yes,23.0,"createTrack_l, logcat ms resolution"
+sentence_sound,4,yes,27.0,"createTrack_l, logcat ms resolution"
+sentence_sound,5,yes,21.0,"createTrack_l, logcat ms resolution"
+sentence_sound,6,yes,24.0,"createTrack_l, logcat ms resolution"
+sentence_sound,7,yes,23.0,"createTrack_l, logcat ms resolution"
+sentence_sound,8,yes,22.0,"createTrack_l, logcat ms resolution"

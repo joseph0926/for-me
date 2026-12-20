@@ -267,6 +267,8 @@ Node와 pnpm을 실행하는 도구는 머신마다 다릅니다. 그 머신이 
 - **변화 판정.** 새 값의 범위가 앞 줄의 범위와 겹치면 변화로 적지 않습니다. 2026-12-07 장면 0.8.1의 10초 이동은 같은 빌드인데도 묶음별 중앙값이 425, 309, 276.5ms로 흩어졌습니다.
 - **보존.** 새 값은 같은 동작의 앞 줄 위에 더하고 앞 줄은 지우지 않습니다. 잰 적 없는 동작은 값에 미측정이라고 쓰고, 처음 재는 일은 이 문서 끝의 할 일에 둡니다.
 - **Android 앱 실행 시간.** 앱에 측정 코드를 넣지 않고 잽니다. `adb shell am force-stop <앱 식별자>` 뒤 3초를 쉬고 `adb shell am start -W -n <앱 식별자>/<시작 화면>`이 돌려주는 `TotalTime`을 읽습니다. 처음 1회를 버리고 7회를 잽니다(2026-12-08 Stillfold Android 0.5.2에서 쓴 절차). 이 값은 첫 화면이 뜰 때까지이고 목록 내용이 채워질 때까지가 아닙니다.
+- **Android 누르는 동작.** 앱에 측정 코드를 넣지 않고 `adb shell input tap`으로 누릅니다. 시작은 기기 로그(`logcat -v monotonic`)에서 adbd가 그 `input tap` 요청을 받은 시각입니다. 화면이 바뀌는 동작은 누르기 전에 `dumpsys gfxinfo <앱 식별자> reset`으로 프레임 기록을 비우고, 3초 뒤 `dumpsys gfxinfo <앱 식별자> framestats`의 마지막 프레임 완료 시각까지를 잽니다. 1초를 더 기다려 새 프레임이 없으면 멈춘 것으로 봅니다. 소리가 나는 동작은 같은 로그에서 Trackfold는 재생 상태가 `PLAYING`으로 바뀐 줄, 기기 음성(TTS)은 AudioFlinger가 소리 트랙을 만든 줄(`createTrack_l`)까지입니다. 귀에 들리기 시작한 시각이 아니라 재생이 시작된 시각이고, 로그는 1ms 단위입니다. 처음 1회를 버립니다. 버튼을 누를 때 화면이 바로 바뀌지 않는 앱이 있어 첫 프레임을 시작으로 쓰지 않습니다(2026-12-20 Lineglow 문장 듣기에서 음성 요청이 첫 프레임보다 13ms 먼저 남음).
+- **Android 스크롤.** 목록을 연 뒤 `adb shell input swipe`로 한 번 밀 때마다 프레임 기록을 비우고 2.5초 뒤 프레임을 읽습니다. 아래로 6번, 위로 6번을 두 차례 반복해 24번 밉니다. 프레임 완료 시각 사이 간격 가운데 200ms 미만인 것만 모아 중앙값, 95번째 값, 최댓값과 25ms를 넘은 비율을 적습니다. 같은 명령이 짧게 끝나 프레임이 열 장 안쪽인 회차도 그대로 셉니다.
 
 ## 구성을 늘리는 기준
 
@@ -281,3 +283,4 @@ Node와 pnpm을 실행하는 도구는 머신마다 다릅니다. 그 머신이 
 - [ ] **성능 측정표의 첫 측정값 재기.** 여섯 앱의 [성능 측정표](#성능-측정표)에서 미측정으로 남은 동작의 첫 값을 잽니다. 재는 방법이 정해지지 않은 동작은 동작과 방법부터 확정합니다. 잰 값은 각 앱의 `docs/performance.md`에 줄로 더합니다.
   - 2026-12-20 등록(사용자 요청 "for-me 공통 할일로 첫 측정값 재기 추가"). 남은 동작은 [Trackfold](../apps/music/docs/performance.md) 네 개, [Lineglow](../apps/english/docs/performance.md) 세 개, [Stillfold](../apps/gallery/docs/performance.md) Android 세 개, [Screen Note](../apps/screen-note/docs/performance.md) Windows 두 개, [screen-gif](../apps/screen-gif/docs/performance.md) Mac 두 개와 Windows의 MP4 녹화, [장면](../apps/video/docs/performance.md) 실제 휴대폰 두 개입니다.
   - Trackfold는 시험 음원의 곡 수와 형식을, Lineglow는 학습 기록이 쌓인 시험 데이터를, Stillfold Android는 시험 사진 구성을 먼저 정합니다. screen-gif는 화면이 계속 바뀌는 같은 시험 화면을 정하고 기기 사양을 함께 적습니다. Screen Note Windows는 Mac과 같은 두 해상도의 사진으로 잽니다.
+  - 2026-12-20 Windows에서 진행(사용자 요청 "mac앱을 제외한 앱들과 윈도우 앱 측정", 모호한 선택은 AI 권장으로 정함). Android 가상 기기 `Medium_Phone_API_37.0`으로 Trackfold 네 개, Lineglow 세 개, Stillfold Android 세 개를 쟀습니다. 시험 자료는 Trackfold 30초 MP3 300곡 한 폴더, Stillfold 4000×3000 JPEG 1,000장 네 폴더, Lineglow 가상 기기에 남아 있던 학습 기록(답 59개, 세션 11개)입니다. 재는 방법은 [성능 측정표](#성능-측정표)의 Android 두 항목에 더했습니다. Screen Note Windows 두 개도 쟀습니다. 남은 동작은 screen-gif Windows의 MP4 녹화와 Mac 두 개, 장면 실제 휴대폰 두 개입니다. screen-gif는 시험 화면(FFmpeg `testsrc2` 1280×720, 초당 60장)을 띄웠지만 트레이의 숨김 아이콘 목록이 자동 조작으로 열리지 않아 녹화를 시작하지 못했습니다. 장면은 연결된 휴대폰이 없었습니다.

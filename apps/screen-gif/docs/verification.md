@@ -4,6 +4,10 @@
 
 녹화 창의 생성, 닫기와 숨김을 바꾸면 같은 앱에서 취소와 정지를 번갈아 실행한 뒤 다음 녹화를 열어, 선택 창과 조작 막대가 실제로 보이는지 확인합니다.
 
+## 2026-12-20 Windows 0.2.0 릴리스 다시 빌드와 설치본 교체
+
+`node scripts/build-status.mjs`에서 릴리스 실행 파일이 2026-12-16의 빌드 설정 변경(`tauri.conf.json`의 빌드 전 명령을 Corepack으로 실행) 뒤로 뒤처져 있었다. `node scripts/build-sync.mjs screen-gif --apply`로 다시 빌드했다(`pnpm tauri build --no-bundle`). 새 릴리스 실행 파일은 0.2.0, SHA-256 `9441bbf40e412fa5e8803655d999d87f51ebc36ddb555e1236723c04ee784bfe`다. 앱이 꺼진 상태에서 Claude 데스크톱 앱 밖의 PowerShell로 `%LOCALAPPDATA%\Programs\screen-gif\screen-gif.exe`에 복사했고 해시가 같았다. 이 설치본을 켜서 프로세스가 뜨는 것까지 봤고, 트레이 메뉴와 녹화는 확인하지 못했다([성능 측정표](performance.md)의 MP4 녹화 시도). 저장 폴더 `~/.screen-gif`에 새 파일은 생기지 않았다.
+
 ## 2026-12-15 macOS 0.2.0 설치
 
 macOS 27.2.1, Apple Silicon에서 0.1.0 설치본을 압축해 복원한 사본과 원본이 같은지 확인한 뒤 0.2.0으로 교체했습니다. 녹화 파일 10개를 포함해 `~/.screen-gif`의 파일 11개가 설치 전과 실행 검사 후에 이름과 내용이 같았습니다.

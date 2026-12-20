@@ -1,0 +1,33 @@
+action,run,kept,value_ms,detail
+window_shown,1,no,1172,"visible, titled, uncloaked top-level window"
+window_shown,2,yes,16,"visible, titled, uncloaked top-level window"
+window_shown,3,yes,17.8,"visible, titled, uncloaked top-level window"
+window_shown,4,yes,16.7,"visible, titled, uncloaked top-level window"
+window_shown,5,yes,18.5,"visible, titled, uncloaked top-level window"
+window_shown,6,yes,17.8,"visible, titled, uncloaked top-level window"
+window_shown,7,yes,18.7,"visible, titled, uncloaked top-level window"
+window_shown,8,yes,19.8,"visible, titled, uncloaked top-level window"
+window_shown,9,yes,19.2,"visible, titled, uncloaked top-level window"
+window_shown,10,yes,17.4,"visible, titled, uncloaked top-level window"
+first_contentful_paint,1,no,408.0,navigation_start_ms=208.0
+first_contentful_paint,2,yes,402.1,navigation_start_ms=230.1
+first_contentful_paint,3,yes,405.0,navigation_start_ms=205.0
+first_contentful_paint,4,yes,415.5,navigation_start_ms=211.5
+first_contentful_paint,5,yes,404.3,navigation_start_ms=204.3
+first_contentful_paint,6,yes,406.0,navigation_start_ms=210.0
+first_contentful_paint,7,yes,402.9,navigation_start_ms=206.9
+first_contentful_paint,8,yes,430.1,navigation_start_ms=206.1
+first_contentful_paint,9,yes,395.1,navigation_start_ms=207.1
+first_contentful_paint,10,yes,455.5,navigation_start_ms=231.5
+copy_png_1536x1024,1,no,33.6,png_bytes=773782 notice=복사했습니다.
+copy_png_1536x1024,2,yes,34.2,png_bytes=773782 notice=복사했습니다.
+copy_png_1536x1024,3,yes,35.8,png_bytes=773782 notice=복사했습니다.
+copy_png_1536x1024,4,yes,35.3,png_bytes=773782 notice=복사했습니다.
+copy_png_1536x1024,5,yes,33.9,png_bytes=773782 notice=복사했습니다.
+copy_png_1536x1024,6,yes,33.3,png_bytes=773782 notice=복사했습니다.
+copy_png_6000x4000,1,no,514.8,png_bytes=11318007 notice=복사했습니다.
+copy_png_6000x4000,2,yes,503.4,png_bytes=11318007 notice=복사했습니다.
+copy_png_6000x4000,3,yes,495.5,png_bytes=11318007 notice=복사했습니다.
+copy_png_6000x4000,4,yes,535.4,png_bytes=11318007 notice=복사했습니다.
+copy_png_6000x4000,5,yes,502.6,png_bytes=11318007 notice=복사했습니다.
+copy_png_6000x4000,6,yes,519.8,png_bytes=11318007 notice=복사했습니다.

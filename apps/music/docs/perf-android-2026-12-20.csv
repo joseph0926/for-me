@@ -1,0 +1,49 @@
+action,run,kept,value_ms,detail
+startup_totaltime,1,no,1982,
+startup_totaltime,2,yes,1945,
+startup_totaltime,3,yes,1929,
+startup_totaltime,4,yes,1963,
+startup_totaltime,5,yes,1982,
+startup_totaltime,6,yes,1977,
+startup_totaltime,7,yes,1996,
+startup_totaltime,8,yes,1959,
+open_folder,1,no,431.9,first_frame_ms=196.2 frames=12 settled=True
+open_folder,2,yes,469.4,first_frame_ms=151.6 frames=14 settled=True
+open_folder,3,yes,449.4,first_frame_ms=171.6 frames=14 settled=True
+open_folder,4,yes,448.7,first_frame_ms=154.8 frames=15 settled=True
+open_folder,5,yes,406.8,first_frame_ms=164.2 frames=14 settled=True
+open_folder,6,yes,434.9,first_frame_ms=154.4 frames=14 settled=True
+open_folder,7,yes,438.6,first_frame_ms=163.1 frames=13 settled=True
+open_folder,8,yes,435.2,first_frame_ms=164.1 frames=10 settled=True
+play_sound,1,no,231.0,first_frame_ms=121.4 frames=26 settled=False
+play_sound,2,yes,221.0,first_frame_ms=122.8 frames=29 settled=False
+play_sound,3,yes,274.0,first_frame_ms=211.7 frames=24 settled=False
+play_sound,4,yes,198.0,first_frame_ms=134.0 frames=27 settled=False
+play_sound,5,yes,202.0,first_frame_ms=184.0 frames=27 settled=False
+play_sound,6,yes,272.0,first_frame_ms=130.7 frames=26 settled=False
+play_sound,7,yes,232.0,first_frame_ms=156.1 frames=23 settled=False
+play_sound,8,yes,218.0,first_frame_ms=117.7 frames=27 settled=False
+scroll_fling,1,yes,35.39,dir=down frames=5 gap_max_ms=46.0 work_median_ms=59.6
+scroll_fling,2,yes,15.98,dir=down frames=107 gap_max_ms=39.0 work_median_ms=30.3
+scroll_fling,3,yes,30.45,dir=down frames=6 gap_max_ms=31.8 work_median_ms=41.4
+scroll_fling,4,yes,23.27,dir=down frames=8 gap_max_ms=28.6 work_median_ms=41.1
+scroll_fling,5,yes,28.72,dir=down frames=8 gap_max_ms=46.1 work_median_ms=39.3
+scroll_fling,6,yes,16.06,dir=down frames=106 gap_max_ms=31.0 work_median_ms=29.3
+scroll_fling,7,yes,16.39,dir=up frames=105 gap_max_ms=41.8 work_median_ms=28.5
+scroll_fling,8,yes,15.84,dir=up frames=107 gap_max_ms=31.2 work_median_ms=28.4
+scroll_fling,9,yes,16.08,dir=up frames=45 gap_max_ms=36.5 work_median_ms=27.7
+scroll_fling,10,yes,16.1,dir=up frames=32 gap_max_ms=32.0 work_median_ms=25.3
+scroll_fling,11,yes,15.84,dir=up frames=31 gap_max_ms=31.1 work_median_ms=26.8
+scroll_fling,12,yes,15.9,dir=up frames=31 gap_max_ms=38.4 work_median_ms=25.8
+scroll_fling,13,yes,15.98,dir=down frames=104 gap_max_ms=36.4 work_median_ms=31.5
+scroll_fling,14,yes,27.22,dir=down frames=6 gap_max_ms=30.9 work_median_ms=35.9
+scroll_fling,15,yes,16.14,dir=down frames=106 gap_max_ms=47.7 work_median_ms=30.0
+scroll_fling,16,yes,15.77,dir=down frames=106 gap_max_ms=35.0 work_median_ms=29.2
+scroll_fling,17,yes,18.52,dir=down frames=8 gap_max_ms=29.5 work_median_ms=32.8
+scroll_fling,18,yes,15.98,dir=down frames=101 gap_max_ms=60.4 work_median_ms=32.9
+scroll_fling,19,yes,15.99,dir=up frames=100 gap_max_ms=35.7 work_median_ms=32.7
+scroll_fling,20,yes,16.21,dir=up frames=98 gap_max_ms=32.6 work_median_ms=40.0
+scroll_fling,21,yes,23.45,dir=up frames=8 gap_max_ms=29.5 work_median_ms=34.3
+scroll_fling,22,yes,18.53,dir=up frames=8 gap_max_ms=32.1 work_median_ms=38.1
+scroll_fling,23,yes,15.99,dir=up frames=101 gap_max_ms=34.6 work_median_ms=28.7
+scroll_fling,24,yes,15.85,dir=up frames=93 gap_max_ms=33.9 work_median_ms=27.5
