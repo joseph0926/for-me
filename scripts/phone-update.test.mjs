@@ -34,6 +34,12 @@ test("별도 저장소가 없어도 기존 네 앱은 일괄 업데이트 대상
   assert.deepEqual(ids.sort(), ["english", "gallery", "music", "video"]);
 });
 
+test("장면, 갤러리, 음악, 영어는 폰에 릴리스 APK를 설치한다", () => {
+  for (const id of ["video", "gallery", "music", "english"]) {
+    assert.equal(selectApps([id])[0].build.path, "android/build/outputs/apk/release", id);
+  }
+});
+
 test("실제 폰 한 대를 고르고 연결이 모호하거나 허용되지 않았을 때 막는다", () => {
   const line = "List of devices attached\nemulator-5554\tdevice\n";
   assert.equal(selectPhone(line + "phone\tdevice\r\n"), "phone");
