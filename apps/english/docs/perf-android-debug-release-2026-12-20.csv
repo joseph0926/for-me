@@ -1,0 +1,41 @@
+build,action,run,kept,value_ms,detail
+debug,startup_totaltime,1,no,527,
+debug,startup_totaltime,2,yes,383,
+debug,startup_totaltime,3,yes,890,
+debug,startup_totaltime,4,yes,478,
+debug,startup_totaltime,5,yes,549,
+debug,startup_totaltime,6,yes,616,
+debug,startup_totaltime,7,yes,762,
+debug,startup_totaltime,8,yes,1499,
+debug,open_words,1,no,871.6,first_frame_ms=439.4 span_ms=432.3 frames=16 settled=True
+debug,open_words,2,yes,598.1,first_frame_ms=165.3 span_ms=432.8 frames=16 settled=True
+debug,open_words,3,yes,632.1,first_frame_ms=148.8 span_ms=483.3 frames=16 settled=True
+debug,open_words,4,yes,675.5,first_frame_ms=203.7 span_ms=471.8 frames=14 settled=True
+debug,open_words,5,yes,536.2,first_frame_ms=102.7 span_ms=433.5 frames=15 settled=True
+debug,open_words,6,yes,545.7,first_frame_ms=77.5 span_ms=468.3 frames=16 settled=True
+debug,open_words,7,yes,761.5,first_frame_ms=250.8 span_ms=510.8 frames=14 settled=True
+debug,open_words,8,yes,539.0,first_frame_ms=105.6 span_ms=433.4 frames=16 settled=True
+release,startup_totaltime,1,no,335,
+release,startup_totaltime,2,yes,319,
+release,startup_totaltime,3,yes,319,
+release,startup_totaltime,4,yes,320,
+release,startup_totaltime,5,yes,316,
+release,startup_totaltime,6,yes,307,
+release,startup_totaltime,7,yes,301,
+release,startup_totaltime,8,yes,444,
+release,startup_totaltime,9,yes,337,
+release,startup_totaltime,10,yes,367,
+release,startup_totaltime,11,yes,318,
+release,startup_totaltime,12,yes,329,
+release,startup_totaltime,13,yes,302,
+release,startup_totaltime,14,yes,296,
+release,startup_totaltime,15,yes,312,
+release,startup_totaltime,16,yes,300,
+release,open_words,1,no,526.1,first_frame_ms=76.0 span_ms=450.2 frames=16 settled=True
+release,open_words,2,yes,508.3,first_frame_ms=58.1 span_ms=450.2 frames=16 settled=True
+release,open_words,3,yes,489.3,first_frame_ms=56.1 span_ms=433.2 frames=16 settled=True
+release,open_words,4,yes,486.6,first_frame_ms=52.7 span_ms=433.9 frames=16 settled=True
+release,open_words,5,yes,482.9,first_frame_ms=32.8 span_ms=450.0 frames=16 settled=True
+release,open_words,6,yes,493.9,first_frame_ms=61.0 span_ms=432.9 frames=16 settled=True
+release,open_words,7,yes,507.3,first_frame_ms=74.1 span_ms=433.3 frames=16 settled=True
+release,open_words,8,yes,498.1,first_frame_ms=48.0 span_ms=450.0 frames=16 settled=True
