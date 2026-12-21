@@ -258,7 +258,7 @@ Node와 pnpm을 실행하는 도구는 머신마다 다릅니다. 그 머신이 
 
 ## 성능 측정표
 
-사용자가 기다리는 동작이 있는 앱은 `apps/<앱>/docs/performance.md`에 그 동작에 걸린 시간을 빌드별로 모읍니다. 대상은 장면, Stillfold(Android, Mac, Windows), Screen Note, screen-gif, Trackfold, Lineglow입니다(2026-12-20 사용자 결정). 다른 앱은 느리다는 관찰이 생기면 더합니다.
+사용자가 기다리는 동작이 있는 앱은 `apps/<앱>/docs/performance.md`에 그 동작에 걸린 시간을 빌드별로 모읍니다. 대상은 장면, Stillfold(Android, Mac, Windows), Screen Note, Trackfold, Lineglow입니다(2026-12-20 사용자 결정). screen-gif는 2026-12-22 사용자 결정으로 뺐습니다. 다른 앱은 느리다는 관찰이 생기면 더합니다.
 
 - **다시 재는 때.** 표에 있는 동작이 지나는 코드를 바꾼 변경과 성능을 고치려는 변경에서만 다시 잽니다. 성능을 고치려는 변경은 고치기 전 값부터 잽니다. 그 밖의 변경과 버전 올리기에서는 재지 않습니다(2026-12-20 사용자 결정). 2026-12-14 Stillfold Windows는 고치기 전 빌드가 커밋으로 남지 않아 전후를 비교하지 못했습니다.
 - **동작.** 앱을 켜서 첫 내용이 보일 때까지, 항목 하나 열기, 대표 조작처럼 사용자가 기다리는 동작을 앱마다 3~5개 둡니다.
@@ -281,7 +281,8 @@ Node와 pnpm을 실행하는 도구는 머신마다 다릅니다. 그 머신이 
   - 2026-12-15 완료. 다른 Mac에서도 이 저장소의 `core.hooksPath`가 `.githooks`인 것을 확인했습니다. `git hook run`으로 커밋 전 검사는 커밋할 내용으로, push 전 검사는 최근 커밋 하나를 보낸다고 가정해 실행했습니다. 두 검사 모두 종료 코드 0으로 끝났습니다. 실제 커밋과 push는 하지 않았습니다.
 - [x] **Windows에서 Git 훅 켜기.** Windows의 저장소 루트에서 같은 명령을 실행하고 설정값을 확인합니다. Git은 훅을 Git Bash로 실행하므로, 그 환경에서 `node`를 찾는지 `git hook run pre-commit`으로 확인합니다. 찾지 못하면 훅이 커밋을 멈추고 그 이유를 알립니다.
   - 2026-12-14 완료(Windows 11 Home 26300). 저장소 설정의 `core.hooksPath`가 `.githooks`이고, Git Bash에서 `git hook run pre-commit`이 `node`를 찾아 종료 코드 0으로 끝났습니다. Git Bash 밖의 Git 클라이언트로 커밋할 때는 확인하지 않았습니다.
-- [ ] **성능 측정표의 첫 측정값 재기.** 여섯 앱의 [성능 측정표](#성능-측정표)에서 미측정으로 남은 동작의 첫 값을 잽니다. 재는 방법이 정해지지 않은 동작은 동작과 방법부터 확정합니다. 잰 값은 각 앱의 `docs/performance.md`에 줄로 더합니다.
+- [x] **성능 측정표의 첫 측정값 재기.** 여섯 앱의 [성능 측정표](#성능-측정표)에서 미측정으로 남은 동작의 첫 값을 잽니다. 재는 방법이 정해지지 않은 동작은 동작과 방법부터 확정합니다. 잰 값은 각 앱의 `docs/performance.md`에 줄로 더합니다.
   - 2026-12-20 등록(사용자 요청 "for-me 공통 할일로 첫 측정값 재기 추가"). 남은 동작은 [Trackfold](../apps/music/docs/performance.md) 네 개, [Lineglow](../apps/english/docs/performance.md) 세 개, [Stillfold](../apps/gallery/docs/performance.md) Android 세 개, [Screen Note](../apps/screen-note/docs/performance.md) Windows 두 개, [screen-gif](../apps/screen-gif/docs/performance.md) Mac 두 개와 Windows의 MP4 녹화, [장면](../apps/video/docs/performance.md) 실제 휴대폰 두 개입니다.
   - Trackfold는 시험 음원의 곡 수와 형식을, Lineglow는 학습 기록이 쌓인 시험 데이터를, Stillfold Android는 시험 사진 구성을 먼저 정합니다. screen-gif는 화면이 계속 바뀌는 같은 시험 화면을 정하고 기기 사양을 함께 적습니다. Screen Note Windows는 Mac과 같은 두 해상도의 사진으로 잽니다.
   - 2026-12-20 Windows에서 진행(사용자 요청 "mac앱을 제외한 앱들과 윈도우 앱 측정", 모호한 선택은 AI 권장으로 정함). Android 가상 기기 `Medium_Phone_API_37.0`으로 Trackfold 네 개, Lineglow 세 개, Stillfold Android 세 개를 쟀습니다. 시험 자료는 Trackfold 30초 MP3 300곡 한 폴더, Stillfold 4000×3000 JPEG 1,000장 네 폴더, Lineglow 가상 기기에 남아 있던 학습 기록(답 59개, 세션 11개)입니다. 재는 방법은 [성능 측정표](#성능-측정표)의 Android 두 항목에 더했습니다. Screen Note Windows 두 개도 쟀습니다. 남은 동작은 screen-gif Windows의 MP4 녹화와 Mac 두 개, 장면 실제 휴대폰 두 개입니다. screen-gif는 시험 화면(FFmpeg `testsrc2` 1280×720, 초당 60장)을 띄웠지만 트레이의 숨김 아이콘 목록이 자동 조작으로 열리지 않아 녹화를 시작하지 못했습니다. 장면은 연결된 휴대폰이 없었습니다.
+  - 2026-12-22 완료(사용자 결정). 남아 있던 다섯 동작은 재지 않고 측정 대상에서 뺐습니다. screen-gif는 앱 전체(Mac의 GIF와 MP4 녹화, Windows의 MP4 녹화)를, 장면은 실제 휴대폰의 재생바를 띄울 때 끊김과 설치 직후 첫 영상을 뺐습니다. 나머지 네 앱의 첫 값은 2026-12-20까지 채웠습니다.
