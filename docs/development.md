@@ -20,7 +20,6 @@ for-me/
 │   ├── screen-gif/         화면 녹화 GIF 생성기(Tauri 2, Rust, React)
 │   ├── termkeys/           터미널 줄 이동 단축키 도구(Swift, macOS)
 │   ├── screen-note/        개인용 이미지 편집기(Tauri 2, Rust, React, Konva)
-│   ├── agent-workspace/    에이전트가 남긴 읽을거리를 보여 주는 작은 창(Tauri 2, Rust, React, macOS)
 │   └── journal/            사용과 개발 기록 로컬 웹과 CLI(Node, 외부 패키지 없음)
 ├── scripts/                여러 앱을 함께 점검하는 스크립트(Node, 외부 패키지 없음)
 ├── docs/                   모든 앱에 공통인 개발 절차와 QA 절차
@@ -94,8 +93,8 @@ node scripts/build-status.mjs --docs
 - 의존성은 pnpm이 설치할 때 남기는 `node_modules/.pnpm/lock.yaml`과 `pnpm-lock.yaml`의 수정 시각을 비교합니다. pnpm은 한 번 설치할 때 두 파일을 순서 없이 쓰므로 `pnpm-lock.yaml`이 5초 안에서 늦은 것은 같은 설치로 봅니다. 두 파일은 내용이 원래 달라 내용으로는 비교하지 않습니다. pnpm은 설치할 것이 없으면 `node_modules/.pnpm/lock.yaml`을 다시 쓰지 않으므로, 시각 비교로 오래됨이 나오면 pnpm이 남긴 확인 기록을 한 번 더 봅니다. pnpm은 설치 상태를 확인할 때마다 그때 본 `pnpm-lock.yaml`의 수정 시각과 크기를 `node_modules/.pnpm-workspace-state-v1.json`의 `validation.files`에 적습니다([pnpm/pnpm#17030](https://github.com/pnpm/pnpm/pull/17030)). 이 기록이 지금 `pnpm-lock.yaml`과 같으면 최신으로 봅니다(2026-12-12 Windows 갤러리에서 lockfile의 pnpm 자체 항목만 바뀐 뒤 `pnpm install`을 해도 오래됨으로 남은 일 뒤에 더했습니다). 기록이 없는 pnpm이면 시각 비교만 씁니다. Cargo와 Gradle 의존성은 빌드할 때 받으므로 따로 보지 않습니다.
 - Windows 설치본은 실행 파일의 제품 버전과 SHA-256을 릴리스 빌드와 비교합니다. Screen Note와 Stillfold Windows(`apps/gallery/windows`, 설치 경로 `%LOCALAPPDATA%\Gallery`)는 설치 프로그램의 기본 경로, screen-gif는 실행 파일을 복사해 둔 `%LOCALAPPDATA%\Programs\screen-gif`를 봅니다.
 - Tauri 설치 파일은 실행 파일 안의 설치 형식 표시 `__TAURI_BUNDLE_TYPE_VAR_UNK`의 끝 세 글자를 바꿔 담습니다(NSIS는 `NSS`). 그래서 Screen Note처럼 설치 파일로 설치하는 제품은 `products`의 `tauriBundleType`에 그 값을 두고, 빌드 결과의 표시를 같은 값으로 바꾼 뒤 비교합니다. 실행 파일을 그대로 복사하는 screen-gif는 파일 전체를 비교합니다. Tauri 릴리스 빌드는 같은 소스로 다시 만들어도 실행 파일 내용이 달라지므로(2026-12-11 Stillfold Windows에서 `package.json`의 pnpm 버전만 바꿔 다시 빌드했을 때 확인), 다시 빌드한 뒤에는 버전이 같아도 설치본을 다시 설치해야 최신으로 나옵니다.
-- Android는 `adb devices`로 연결된 기기와 가상 기기마다 설치된 `versionName`을 읽습니다. adb 서버가 꺼져 있으면 이 명령이 서버를 켭니다. 기기 하나의 설치 버전 조회가 실패하면 그 기기를 미확인으로 표시하고 다음 기기를 점검합니다.
-- macOS 설치본은 [앞 절](#macos-앱-설치본-관리)의 확인을 자동으로 합니다. 앱 번들의 `Info.plist`에서 번들 식별자와 버전을 읽어 소스와 비교하고, 빌드 결과 번들(`products`의 `sameAs`)이 있으면 두 번들의 실행 파일 SHA-256을 비교합니다. 설치 뒤 빌드 결과를 휴지통에 옮겼으면 실행 파일은 비교하지 않습니다. 측정용 빌드처럼 설치하지 않을 빌드가 그 자리에 남아 있어도 실행 파일이 다르다고 나오므로, 오래됨이면 그 빌드가 무엇인지 앱의 검증 기록에서 먼저 확인합니다. 이어서 `mdfind`로 같은 번들 식별자의 앱을 찾아 설치본 한 곳만 나오는지 봅니다. 설치 경로에 앱이 없어도 같은 번들 식별자의 앱이 다른 곳(빌드 결과 번들 제외)에 있으면 없음이 아니라 오래됨(`elsewhere`)입니다. 앱 이름이 바뀐 뒤 옛 이름으로 남은 설치본을 설치하지 않은 머신과 구분하려는 것입니다(2026-12-14 Agent Workspace가 Linemark로 바뀐 뒤 개인 Mac의 `/Applications/Agent Workspace.app`이 없음으로만 나와 거울에 오르지 않은 일). 빌드 결과가 `.noindex` 밖에 있으면 색인 전이라도 사본으로 셉니다. 대상은 Linemark, Screen Note, screen-gif, Stillfold Mac(`apps/gallery/desktop`), TermKeys입니다. Stillfold Mac은 빌드 결과 번들도 산출물(`kind: "app"`)로 점검해 번들 버전과 빌드 뒤 소스 변경을 봅니다.
+- Android는 `adb devices`로 연결된 기기와 가상 기기마다 설치된 `versionName`을 읽습니다. adb 서버가 꺼져 있으면 이 명령이 서버를 켜므로, 점검 전에 꺼져 있었고 연결된 기기가 없으면 점검을 마치며 끕니다. 기기 하나의 설치 버전 조회가 실패하면 그 기기를 미확인으로 표시하고 다음 기기를 점검합니다.
+- macOS 설치본은 [앞 절](#macos-앱-설치본-관리)의 확인을 자동으로 합니다. 앱 번들의 `Info.plist`에서 번들 식별자와 버전을 읽어 소스와 비교하고, 빌드 결과 번들(`products`의 `sameAs`)이 있으면 두 번들의 실행 파일 SHA-256을 비교합니다. 설치 뒤 빌드 결과를 휴지통에 옮겼으면 실행 파일은 비교하지 않습니다. 측정용 빌드처럼 설치하지 않을 빌드가 그 자리에 남아 있어도 실행 파일이 다르다고 나오므로, 오래됨이면 그 빌드가 무엇인지 앱의 검증 기록에서 먼저 확인합니다. 이어서 `mdfind`로 같은 번들 식별자의 앱을 찾아 설치본 한 곳만 나오는지 봅니다. 설치 경로에 앱이 없어도 같은 번들 식별자의 앱이 다른 곳(빌드 결과 번들 제외)에 있으면 없음이 아니라 오래됨(`elsewhere`)입니다. 앱 이름이 바뀐 뒤 옛 이름으로 남은 설치본을 설치하지 않은 머신과 구분하려는 것입니다(2026-12-14 Agent Workspace가 Linemark로 바뀐 뒤 개인 Mac의 `/Applications/Agent Workspace.app`이 없음으로만 나와 거울에 오르지 않은 일). 빌드 결과가 `.noindex` 밖에 있으면 색인 전이라도 사본으로 셉니다. 대상은 Screen Note, screen-gif, Stillfold Mac(`apps/gallery/desktop`), TermKeys입니다. Stillfold Mac은 빌드 결과 번들도 산출물(`kind: "app"`)로 점검해 번들 버전과 빌드 뒤 소스 변경을 봅니다.
 - Windows에서는 Windows 설치본만, macOS에서는 macOS 설치본만 점검합니다. TermKeys와 Stillfold Mac은 Windows에서, Stillfold Windows는 macOS에서 점검하지 않습니다. 개발 서버로 여는 폰 원격 설정 가이드는 의존성만 점검합니다.
 - 테스트는 `node --test scripts/*.test.mjs`입니다.
 
@@ -151,7 +150,7 @@ USB로 폰 한 대를 연결한 뒤 바탕화면의 **폰 앱 업데이트**를 
 - 도구와 라이브러리 버전(AGP, Kotlin, Gradle, Room, pnpm, Rust 등)은 숫자 대신 그 값을 정하는 파일을 가리킵니다. 최소, 대상, 컴파일 SDK를 적은 Android 절의 한 문장은 지원 범위 설명이라 문서에 둡니다.
 - `node scripts/build-status.mjs`가 `products`의 `docVersion`으로 그 문장을 찾아 소스 버전과 대조합니다. 다르면 오래됨, 문장을 찾지 못하면 없음입니다. 문서는 Git으로 공유하므로 다른 운영체제 전용 제품도 점검합니다. 거울은 이 점검을 할 일로 만들지 않습니다. `--docs`를 붙이면 이 대조와 등록하지 않은 앱 폴더 확인만 합니다.
 - 커밋 전 검사 `.githooks/pre-commit`이 커밋할 내용(Git 색인)에서 같은 대조(`--docs --staged`)를 하고, 오래됨이나 없음이면 커밋을 멈춥니다. 커밋할 내용에 `products`에 없는 `apps/` 아래 앱 폴더가 있어도 멈춥니다([앱 추가](#앱-추가) 5단계). 버전을 올린 커밋과 문서 커밋이 따로 나가거나, 문장 표현이 바뀌어 대조할 곳이 사라지는 일을 커밋할 때 막습니다(2026-12-14 갤러리 README가 `현재 소스 버전은`으로 바뀌어 세 플랫폼 모두 없음으로 남은 일 뒤에 더했습니다). Git은 저장소의 훅을 자동으로 켜지 않으므로, 이 저장소를 쓰는 머신마다 저장소 루트에서 `git config core.hooksPath .githooks`를 한 번 실행합니다. 켰는지는 `git config --get core.hooksPath`로 봅니다.
-- README에 현재 버전 문장이 없는 앱(screen-gif, Screen Note, TermKeys, 기록 도구, 폰 원격 설정 가이드)은 대조하지 않습니다. Linemark는 README가 현재 버전을 적고 있어 2026-12-14부터 대조합니다. 이 앱 README에 현재 버전을 쓰게 되면 `docVersion`도 함께 더합니다.
+- README에 현재 버전 문장이 없는 앱(screen-gif, Screen Note, TermKeys, 기록 도구, 폰 원격 설정 가이드)은 대조하지 않습니다. 이 앱 README에 현재 버전을 쓰게 되면 `docVersion`도 함께 더합니다.
 
 ### 버전 올리기
 

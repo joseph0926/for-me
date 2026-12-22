@@ -5,13 +5,14 @@
 // products가, 절차와 승인 경계는 docs/development.md의 "빌드와 설치본 맞추기"가 소유한다.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
-import { connect } from "node:net";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import {
+  adbDeviceStates,
   adbName,
+  adbServerRunning,
   androidSdkRoot,
   checkProduct,
   expandPath,
@@ -22,6 +23,7 @@ import {
   readArtifact,
   sha256,
   stateLabels,
+  stopIdleAdbServer,
   systemProbes,
 } from "./build-status.mjs";
 
@@ -262,11 +264,6 @@ function installedApkSha(adb, serial, packageId) {
   return adbShell(adb, serial, `sha256sum '${path}'`).split(/\s+/)[0] || null;
 }
 
-// adb에 보이는 기기와 상태. offline처럼 아직 연결 중인 기기도 들어 있다.
-function adbDeviceStates(adb) {
-  const output = execFileSync(adb, ["devices"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10000 });
-  return output.split(/\r?\n/).slice(1).map((line) => line.trim().split(/\s+/)).filter(([serial, state]) => serial && state);
-}
 
 function adbDevices(adb) {
   return adbDeviceStates(adb).filter(([, state]) => state === "device").map(([serial]) => serial);
@@ -281,20 +278,6 @@ function avdName(adb, serial) {
   } catch {
     return null;
   }
-}
-
-// adb 서버가 이미 떠 있는지. 떠 있지 않았으면 이 스크립트가 켠 것이므로 끝날 때 끈다.
-function adbServerRunning() {
-  return new Promise((done) => {
-    const socket = connect({ host: "127.0.0.1", port: 5037 });
-    const finish = (running) => {
-      socket.destroy();
-      done(running);
-    };
-    socket.setTimeout(1000, () => finish(false));
-    socket.once("connect", () => finish(true));
-    socket.once("error", () => finish(false));
-  });
 }
 
 function listAvds(sdkRoot, platform) {
@@ -742,14 +725,8 @@ async function main(args) {
     }
   } finally {
     await ctx.emulator.shutdown();
-    // 실행 전에 꺼져 있던 adb 서버는 끈다. 그 사이 다른 프로그램이 기기를 붙였으면 그쪽이 쓰고 있으므로 둔다.
-    if (adb && !adbWasRunning) {
-      try {
-        if (adbDeviceStates(adb).length === 0) execFileSync(adb, ["kill-server"], { stdio: "ignore", timeout: 10000 });
-        else console.log("\n다른 기기가 adb에 연결돼 있어 adb 서버를 그대로 둡니다");
-      } catch {
-        // adb 서버가 이미 꺼졌으면 할 일이 없다.
-      }
+    if (!adbWasRunning && stopIdleAdbServer(adb) === "in-use") {
+      console.log("\n다른 기기가 adb에 연결돼 있어 adb 서버를 그대로 둡니다");
     }
   }
   return exitCode;

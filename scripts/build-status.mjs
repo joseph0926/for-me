@@ -6,6 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { connect } from "node:net";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -226,24 +227,6 @@ export const products = [
         bundleId: "dev.forme.screennote",
         sameAs: "src-tauri/target/release/bundle/macos/Screen Note.app",
         os: "darwin",
-      },
-    ],
-    pnpm: ["."],
-  },
-  {
-    id: "agent-workspace",
-    name: "Linemark",
-    dir: "apps/agent-workspace",
-    version: { file: "src-tauri/tauri.conf.json", jsonKey: "version" },
-    docVersion: { file: "README.md", pattern: currentVersionSentence },
-    os: "darwin",
-    installs: [
-      {
-        kind: "app",
-        label: "Mac 설치본",
-        path: "/Applications/Linemark.app",
-        bundleId: "dev.forme.agentworkspace",
-        sameAs: "src-tauri/target/release/bundle/macos/Linemark.app",
       },
     ],
     pnpm: ["."],
@@ -822,6 +805,38 @@ function findAdb(platform) {
   return sdkRoot && join(sdkRoot, "platform-tools", adbName(platform));
 }
 
+// adb에 보이는 기기와 상태. offline처럼 아직 연결 중인 기기도 들어 있다.
+export function adbDeviceStates(adb) {
+  const output = execFileSync(adb, ["devices"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10000 });
+  return output.split(/\r?\n/).slice(1).map((line) => line.trim().split(/\s+/)).filter(([serial, state]) => serial && state);
+}
+
+// adb 서버가 이미 떠 있는지. 떠 있지 않았으면 부른 스크립트가 켠 것이므로 끝날 때 stopIdleAdbServer로 끈다.
+export function adbServerRunning() {
+  return new Promise((done) => {
+    const port = Number(process.env.ANDROID_ADB_SERVER_PORT) || 5037; // adb도 이 환경 변수를 따른다.
+    const socket = connect({ host: "127.0.0.1", port });
+    const finish = (running) => {
+      socket.destroy();
+      done(running);
+    };
+    socket.setTimeout(1000, () => finish(false));
+    socket.once("connect", () => finish(true));
+    socket.once("error", () => finish(false));
+  });
+}
+
+// 연결된 기기가 없으면 adb 서버를 끈다. 기기가 있으면 다른 프로그램이 쓰고 있을 수 있으므로 두고 "in-use"를 돌려준다.
+export function stopIdleAdbServer(adb) {
+  try {
+    if (adbDeviceStates(adb).length > 0) return "in-use";
+    execFileSync(adb, ["kill-server"], { stdio: "ignore", timeout: 10000 });
+    return "stopped";
+  } catch {
+    return "failed"; // 이미 꺼졌거나 adb가 응답하지 않는다. 점검이나 설치 결과를 바꾸지 않는다.
+  }
+}
+
 // 설치 경로의 %환경 변수%(Windows)와 앞머리 ~(홈 폴더)를 푼다. 환경 변수가 비어 있으면 null.
 export function expandPath(path) {
   if (path.startsWith("~/")) return join(homedir(), path.slice(2));
@@ -862,7 +877,7 @@ function printReport(node, results, platform) {
   console.log(lines.join("\n").trimEnd());
 }
 
-function main(args) {
+async function main(args) {
   const usage = "사용법: node scripts/build-status.mjs [--json] [--docs [--staged]]";
   const unknown = args.filter((arg) => !["--json", "--docs", "--staged"].includes(arg));
   if (unknown.length > 0) {
@@ -875,13 +890,24 @@ function main(args) {
   }
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   if (args.includes("--docs")) return mainDocs(root, args);
-  const probes = systemProbes();
   const node = checkNodeVersion(root);
-  const results = products.map((product) => checkProduct(root, product, probes));
+  const results = await checkProducts(root);
   if (args.includes("--json")) console.log(JSON.stringify({ node, products: results }, null, 2));
   else printReport(node, results, process.platform);
   const states = [node.state, ...results.flatMap((product) => product.checks.map((check) => check.state))];
   return states.some((state) => state === "old" || state === "missing") ? 1 : 0;
+}
+
+// 기기 조회가 adb 서버를 켜므로, 점검 전에 꺼져 있었으면 다시 끈다.
+async function checkProducts(root) {
+  const adb = findAdb(process.platform);
+  const adbWasRunning = adb ? await adbServerRunning() : true;
+  const probes = systemProbes();
+  try {
+    return products.map((product) => checkProduct(root, product, probes));
+  } finally {
+    if (!adbWasRunning) stopIdleAdbServer(adb);
+  }
 }
 
 function mainDocs(root, args) {
@@ -915,5 +941,5 @@ function mainDocs(root, args) {
 }
 
 if (import.meta.main) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }
