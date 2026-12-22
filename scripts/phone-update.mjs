@@ -22,17 +22,6 @@ const phoneProducts = [...products, {
   builds: [{ label: "디버그 APK", kind: "apk", path: "app/build/outputs/apk/debug" }],
   rebuild: { args: ["--no-daemon", ":app:testDebugUnitTest", ":app:assembleDebug", ":app:lintDebug"] },
   installs: [{ kind: "android", packageId: "io.github.joseph0926.quitsmoking", apk: "app/build/outputs/apk/debug" }],
-}, {
-  id: "cognition",
-  name: "인지 측정실",
-  dir: "../study/cognition/android",
-  version: { file: "../package.json", jsonKey: "version" },
-  sources: ["app/src", "app/build.gradle", "settings.gradle", "gradle", "gradlew", "gradlew.bat",
-    "../web", "../package.json", "../pnpm-lock.yaml", "../tsconfig.json", "../vite.config.ts",
-    "../storage.ts", "../scripts/version-check.ts", "../tests"],
-  builds: [{ label: "개인용 APK", kind: "apk", path: "app/build/outputs/apk/personal" }],
-  rebuild: { args: ["--no-daemon", ":app:checkWeb", ":app:assemblePersonal"] },
-  installs: [{ kind: "android", packageId: "kr.gyeol.lab", apk: "app/build/outputs/apk/personal" }],
 }];
 // 폰에는 릴리스를 설치한다. 디버그 빌드는 누른 뒤 첫 반응과 실행이 느리다(각 앱 docs/performance.md의 디버그와 릴리스 비교).
 // 여기에 없는 앱은 폰용 빌드가 하나뿐이라 가상 기기에 설치하는 것과 같은 APK를 쓴다.

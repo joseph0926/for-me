@@ -17,18 +17,6 @@ test("금연은 장면과 같은 키로 관리하고 금연만 선택할 수 있
   assert.equal(quit.build.path, "app/build/outputs/apk/debug");
 });
 
-test("인지 측정실은 영어와 같은 서명으로 개인용 APK만 업데이트한다", () => {
-  const [app] = selectApps(["cognition"]);
-  assert.equal(app.packageId, "kr.gyeol.lab");
-  assert.equal(app.group, selectApps(["english"])[0].group);
-  assert.match(app.group.label, /인지 측정실/);
-  assert.equal(app.build.path, "app/build/outputs/apk/personal");
-  assert.ok(app.product.sources.includes("../web"));
-  const installed = selectApps([], path => path.endsWith("android"));
-  assert.ok(installed.includes(app));
-  assert.ok(!installed.some(a => a.product.id === "quit-smoking"));
-});
-
 test("별도 저장소가 없어도 기존 네 앱은 일괄 업데이트 대상에 남는다", () => {
   const ids = selectApps([], () => false).map(app => app.product.id);
   assert.deepEqual(ids.sort(), ["english", "gallery", "music", "video"]);
