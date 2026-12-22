@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { test } from "node:test";
@@ -144,4 +146,39 @@ test("요청을 닫는 쓰기가 실패해도 후속 기록에는 문서에서 �
   assert.equal(result.failed.record.id, "r");
   assert.deepEqual(result.closed, []);
   assert.equal(notes[0].body, "apps/video/docs/scope.md:7에서 완료 표시(- [x])를 확인했다.");
+});
+
+// 거울이 이 점검을 자동으로 돌리므로, 점검이 켠 adb 서버를 남기지 않아야 하고 남이 켠 서버는 끄지 않아야 한다.
+test("점검은 자기가 켠 adb 서버만, 연결된 기기가 없을 때 끈다", { skip: process.platform === "win32" }, async (t) => {
+  const sdk = temporaryRoot(t);
+  const log = join(sdk, "adb.log");
+  mkdirSync(join(sdk, "platform-tools"));
+  writeFileSync(
+    join(sdk, "platform-tools", "adb"),
+    `#!/bin/sh\necho "$*" >> "${log}"\n[ "$1" = devices ] && printf 'List of devices attached\\n%s' "$FAKE_DEVICES"\nexit 0\n`,
+    { mode: 0o755 },
+  );
+  const listener = createServer((socket) => socket.destroy());
+  await new Promise((done) => listener.listen(0, "127.0.0.1", done));
+  t.after(() => listener.close());
+  const port = String(listener.address().port);
+  const run = async (devices) => {
+    rmSync(log, { force: true });
+    const env = { ...process.env, ANDROID_HOME: sdk, ANDROID_ADB_SERVER_PORT: port, FAKE_DEVICES: devices };
+    // 가짜 서버가 이 프로세스에서 연결을 받아야 하므로 spawnSync를 쓰지 않는다.
+    const child = spawn(process.execPath, [join(import.meta.dirname, "build-status.mjs"), "--json"], { env, stdio: ["ignore", "pipe", "ignore"] });
+    let output = "";
+    child.stdout.on("data", (chunk) => { output += chunk; });
+    await once(child, "close");
+    assert.ok(JSON.parse(output).products.length > 0);
+    return readFileSync(log, "utf8").split("\n").filter(Boolean);
+  };
+
+  const alreadyRunning = await run("");
+  assert.ok(alreadyRunning.includes("devices"));
+  assert.ok(!alreadyRunning.includes("kill-server"));
+
+  await new Promise((done) => listener.close(done));
+  assert.equal((await run("")).at(-1), "kill-server");
+  assert.ok(!(await run("emulator-5554\toffline\n")).includes("kill-server"));
 });
