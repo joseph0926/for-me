@@ -206,7 +206,12 @@ export function compareSnapshots(before, after) {
     if (gone.length > 0 || came.length > 0) changed.push(`${name}: ${gone.join(", ") || "없음"} → ${came.join(", ") || "없음"}`);
   };
   listDiff("최초 설치 시각", before.firstInstallTime, after.firstInstallTime);
-  listDiff("권한", before.permissions, after.permissions);
+  // 새 버전이 매니페스트에 더한 권한은 잃은 것이 아니다. 이전에 있던 권한은 허용 상태만 바뀌어도 변경으로 본다.
+  const permissionName = (item) => item.slice(0, item.lastIndexOf("="));
+  const knownPermissions = new Set(before.permissions.map(permissionName));
+  const isNewPermission = (item) => !knownPermissions.has(permissionName(item));
+  listDiff("권한", before.permissions, after.permissions.filter((item) => !isNewPermission(item)));
+  added.push(...after.permissions.filter(isNewPermission).map((item) => `권한 ${item}`));
   listDiff("특수 권한(appops)", before.appops, after.appops);
   if (before.files === null || after.files === null) {
     unverified.push("앱 데이터 파일: run-as로 읽지 못함(디버그 빌드가 아니거나 기기 조회 실패)");
@@ -484,7 +489,7 @@ async function applyAndroid(step, plan, productDir, ctx) {
       report.push(...diff.changed.map((text) => `  보존 실패: ${text}`));
     } else {
       const fileCount = before.files ? `앱 데이터 파일 ${Object.keys(before.files).length}개, ` : "";
-      report.push(`  보존: ${fileCount}권한, 특수 권한, 최초 설치 시각(${after.firstInstallTime.join(", ")})이 설치 전과 같음`);
+      report.push(`  보존: ${fileCount}기존 권한, 특수 권한, 최초 설치 시각(${after.firstInstallTime.join(", ")})이 설치 전과 같음`);
     }
     report.push(...diff.added.map((text) => `  새로 생김: ${text}`), ...diff.unverified.map((text) => `  미확인: ${text}`));
   }

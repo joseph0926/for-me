@@ -170,7 +170,7 @@ function capture(sdk, device, pkg) {
 }
 
 export function preservation(before, after) {
-  const { changed } = compareSnapshots(before, after);
+  const { changed, added } = compareSnapshots(before, after);
   if (before.grants && after.grants && before.grants.some(item => !after.grants.includes(item))) changed.push("파일 접근 권한");
   if (changed.length) {
     const fields = changed.map(change => change.startsWith("파일 ") && change !== "파일 접근 권한" ? "데이터 파일" : change.split(":")[0]);
@@ -178,7 +178,9 @@ export function preservation(before, after) {
   }
   const files = before.files && after.files ? "데이터 파일 " + Object.keys(before.files).length + "개 일치" : "데이터 파일 미확인";
   const access = before.grants && after.grants ? "저장된 파일 권한 " + before.grants.length + "개 유지" : "파일 권한 미확인";
-  return "최초 설치 시각과 권한 유지, " + files + ", " + access;
+  // 새로 생긴 파일은 이름이 개인 정보일 수 있어 알리지 않고, 앱이 선언한 권한만 알린다.
+  const newPermissions = added.filter(item => item.startsWith("권한 ")).map(item => ", 새 " + item).join("");
+  return "최초 설치 시각과 기존 권한 유지, " + files + ", " + access + newPermissions;
 }
 
 function currentHash(device, pkg) {
