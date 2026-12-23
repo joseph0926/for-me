@@ -114,6 +114,9 @@ interface LearningDao {
     @Query(PLANNING_SESSIONS)
     suspend fun currentPlanningSessions(): List<SessionRow>
 
+    @Query("SELECT finishedEpochDay FROM sessions WHERE finishedEpochDay IS NOT NULL")
+    suspend fun completedDays(): List<Long>
+
     @Query("SELECT answeredEpochDay AS epochDay, COUNT(*) AS count FROM answers WHERE scheduled = 1 GROUP BY answeredEpochDay")
     fun reviewedByDay(): Flow<List<DayCount>>
 

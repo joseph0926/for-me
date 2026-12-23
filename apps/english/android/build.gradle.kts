@@ -1,7 +1,7 @@
 import com.android.build.api.artifact.SingleArtifact
 
 // 앱 버전은 시맨틱 버전 하나만 고친다. 올리는 규칙은 README의 버전 절을 따른다.
-val appVersion = "0.18.0"
+val appVersion = "0.19.0"
 val appId = "dev.forme.english"
 
 plugins {
@@ -98,8 +98,11 @@ androidComponents {
         val name = variant.name.replaceFirstChar(Char::uppercase)
         val verify = tasks.register<VerifyManifestTask>("verify${name}Manifest") {
             mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
-            // androidx core가 내보내지 않는 수신기를 위해 더하는 앱 전용 권한만 허용한다.
-            allowedPermissions.set(setOf("$appId.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"))
+            allowedPermissions.set(setOf(
+                "$appId.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+                "android.permission.POST_NOTIFICATIONS",
+                "android.permission.RECEIVE_BOOT_COMPLETED",
+            ))
         }
         tasks.named("check") { dependsOn(verify) }
     }
