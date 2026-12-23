@@ -1,5 +1,7 @@
 package dev.forme.english
 
+import dev.forme.english.study.DailyAchievement
+import dev.forme.english.study.firstAchievement
 import dev.forme.english.study.practiceWords
 import android.app.Application
 import android.database.sqlite.SQLiteException
@@ -78,7 +80,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val packState = MutableStateFlow<PackState>(PackState.Loading)
     val pack: StateFlow<PackState> = packState.asStateFlow()
 
-    private val store = LearningStore(LearningDatabase.open(application))
+    private val database = LearningDatabase.open(application)
+    private val store = LearningStore(database)
+    private val achievementState = MutableStateFlow<DailyAchievement?>(null)
+    val achievement = achievementState.asStateFlow()
+    fun dismissAchievement() { achievementState.value = null }
+
     val records: StateFlow<LearningRecords?> = store.records.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val exportState = MutableStateFlow(ExportStatus.Idle)
@@ -161,10 +168,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var openingSession = false
     fun start(task: TodayTask, pack: Pack) {
         if (activeState.value != null || openingSession || !task.canStart) return
+        dismissAchievement()
         openingSession = true
         viewModelScope.launch {
             try {
                 lastSessionWrite?.join()
+                if (activeState.value != null) return@launch
                 val records = store.records.first()
                 val today = LocalDate.now()
                 val plan = todayPlan(pack, records, today)
@@ -284,14 +293,35 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         it.copy(state = next)
     }
 
-    /** 결과 화면의 확인. 복습은 마침만, 새 단어 익히기는 익힌 단어를 첫 간격에 넣고 마친다. */
-    fun finishWords() {
-        val run = activeState.value as? WordRun ?: return
+    private fun finish(run: ActiveSession, save: suspend (LocalDate, Int) -> Unit) {
         activeState.value = null
         pauseClock()
         val seconds = (elapsedMillis / 1000).toInt()
         lastSessionWrite = viewModelScope.launch {
             val today = LocalDate.now()
+            try {
+                save(today, seconds)
+            } catch (_: SQLiteException) {
+                activeState.value = run
+                android.widget.Toast.makeText(getApplication(), "완료를 저장하지 못했어요. 다시 확인해 주세요.", android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            Reminders(getApplication()).completed(today)
+            // 결과에서 곧바로 재연습을 골랐을 때는 문제 위에 축하를 띄우지 않는다.
+            val days = try {
+                database.dao().completedDays().map(LocalDate::ofEpochDay)
+            } catch (_: SQLiteException) {
+                return@launch
+            }
+            if (!openingSession) achievementState.value = firstAchievement(today, days)
+        }
+    }
+
+    /** 결과 화면의 확인. 복습은 마침만, 새 단어 익히기는 익힌 단어를 첫 간격에 넣고 마친다. */
+    fun finishWords() {
+        val run = activeState.value as? WordRun ?: return
+        if (!run.state.finished) return
+        finish(run) { today, seconds ->
             if (run.state.mode == SessionMode.Learn) {
                 store.finishLearning(run.sessionId, run.state.words.map { it.id }, run.state.recalledWordIds, now(), today, seconds)
             } else {
@@ -313,10 +343,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun finishReading() {
         val read = activeState.value as? ReadRun ?: return
         if (read.run.phase != ReadingPhase.Summary) return
-        activeState.value = null
-        val seconds = (elapsedMillis / 1000).toInt()
-        lastSessionWrite = viewModelScope.launch {
-            store.finishSession(read.sessionId, now(), LocalDate.now(), seconds, read.run.score, read.run.retryChangedDetail)
+        finish(read) { today, seconds ->
+            store.finishSession(read.sessionId, now(), today, seconds, read.run.score, read.run.retryChangedDetail)
         }
     }
 

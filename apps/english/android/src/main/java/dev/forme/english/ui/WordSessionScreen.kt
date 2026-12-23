@@ -1,5 +1,6 @@
 package dev.forme.english.ui
 
+import dev.forme.english.study.RecoveryDay
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -75,10 +76,10 @@ class WordSessionActions(
 )
 
 @Composable
-fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSessionActions) {
+fun WordSessionScreen(session: WordSession, speech: Speech, actions: WordSessionActions, recovery: RecoveryDay?) {
     if (session.finished) {
         BackHandler(onBack = actions.onFinish)
-        SessionSummary(session, actions)
+        SessionSummary(session, actions, recovery)
         return
     }
     val colors = EnglishTheme.colors
@@ -339,7 +340,7 @@ fun CloseConfirmSheet(title: String, detail: String, onStay: () -> Unit, onLeave
 }
 
 @Composable
-private fun SessionSummary(session: WordSession, actions: WordSessionActions) {
+private fun SessionSummary(session: WordSession, actions: WordSessionActions, recovery: RecoveryDay?) {
     val colors = EnglishTheme.colors
     val review = session.mode != SessionMode.Learn
     Column(
@@ -379,6 +380,14 @@ private fun SessionSummary(session: WordSession, actions: WordSessionActions) {
                 .verticalScroll(rememberScrollState()),
         ) {
             HorizontalDivider(color = colors.line)
+            if (review && recovery != null && recovery.checked > 0) {
+                Text(
+                    "어제 틀린 ${recovery.missed}개 중 오늘 ${recovery.checked}개를 채점했고, " +
+                        "${recovery.recalled}개는 첫 답에 맞혔어요.",
+                    modifier = Modifier.fillMaxWidth().background(colors.note).padding(14.dp),
+                    style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 24.sp, color = colors.ink),
+                )
+            }
             session.words.forEach { word ->
                 val first = session.results[word.id]?.firstOrNull()
                 val label = if (session.mode == SessionMode.Review) session.reviewOutcome(word.id) else if (word.id in session.recalledWordIds) "혼자 떠올림" else "다시 볼 단어"

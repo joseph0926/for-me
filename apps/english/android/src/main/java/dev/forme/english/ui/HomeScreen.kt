@@ -1,5 +1,10 @@
 package dev.forme.english.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import dev.forme.english.study.DailyAchievement
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -19,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,7 +75,16 @@ private val SlabHeight = 150.dp
 private val SlabShape = RoundedCornerShape(20.dp)
 
 @Composable
-fun HomeScreen(plan: TodayPlan, onStart: (TodayTask) -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(
+    plan: TodayPlan,
+    onStart: (TodayTask) -> Unit,
+    achievement: DailyAchievement?,
+    onCelebrated: () -> Unit,
+    homeRequest: Int,
+    modifier: Modifier = Modifier,
+) {
+    var settings by rememberSaveable(homeRequest) { mutableStateOf(false) }
+    BackHandler(enabled = settings) { settings = false }
     val colors = EnglishTheme.colors
     Column(
         modifier = modifier
@@ -105,19 +120,30 @@ fun HomeScreen(plan: TodayPlan, onStart: (TodayTask) -> Unit, modifier: Modifier
                     style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold),
                 )
             }
+            Spacer(Modifier.width(12.dp))
+            ReminderButton(settings) { settings = !settings }
         }
+        if (settings) StudyReminder(plan.studiedToday)
         Row(
             modifier = Modifier.padding(top = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             ProgressRing(done = plan.doneCount, total = plan.goalCount)
-            Streak(days = plan.streakDays, studiedToday = plan.studiedToday)
+            Box {
+                Streak(days = plan.streakDays, studiedToday = plan.studiedToday)
+                if (achievement != null && !achievement.milestone) {
+                    DailyGlow(achievement, onCelebrated, Modifier.matchParentSize())
+                }
+            }
         }
         TaskSlabs(plan.tasks, onStart, Modifier.padding(top = 28.dp))
         plan.practice?.let { task ->
             SecondaryButton(task.practiceLabel, { onStart(task) }, Modifier.fillMaxWidth().padding(top = 12.dp))
         }
+    }
+    if (achievement?.milestone == true) {
+        DailyGlow(achievement, onCelebrated, Modifier.fillMaxSize())
     }
 }
 

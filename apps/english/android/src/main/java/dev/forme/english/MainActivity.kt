@@ -1,5 +1,6 @@
 package dev.forme.english
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -43,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.forme.english.pack.Pack
 import dev.forme.english.study.LearningRecords
+import dev.forme.english.study.recoveryDay
 import dev.forme.english.study.recordSummary
 import dev.forme.english.study.todayPlan
 import dev.forme.english.ui.EnglishIcons
@@ -57,12 +59,20 @@ import dev.forme.english.ui.WordSessionScreen
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
+    private var homeRequest by mutableStateOf(0)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == OPEN_TODAY) homeRequest++
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        Reminders(applicationContext).restoreIfNeeded()
         setContent {
             EnglishTheme {
-                AppRoot()
+                AppRoot(homeRequest)
             }
         }
     }
@@ -71,7 +81,7 @@ class MainActivity : ComponentActivity() {
 private enum class Tab { Today, Record }
 
 @Composable
-private fun AppRoot(viewModel: AppViewModel = viewModel()) {
+private fun AppRoot(homeRequest: Int, viewModel: AppViewModel = viewModel()) {
     val packState by viewModel.pack.collectAsStateWithLifecycle()
     val records by viewModel.records.collectAsStateWithLifecycle()
     val active by viewModel.active.collectAsStateWithLifecycle()
@@ -83,6 +93,9 @@ private fun AppRoot(viewModel: AppViewModel = viewModel()) {
         onPauseOrDispose { viewModel.setForeground(false) }
     }
 
+    androidx.compose.runtime.LaunchedEffect(active == null) {
+        if (active == null) today = LocalDate.now()
+    }
     val loaded = packState as? PackState.Loaded
     val currentRecords = records
     when {
@@ -95,7 +108,8 @@ private fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 WordSessionScreen(
                     session.state,
                     viewModel.speech,
-                    WordSessionActions(
+                    recovery = if (session.state.finished) recoveryDay(currentRecords, today) else null,
+                    actions = WordSessionActions(
                         onHint = viewModel::showHint,
                         onOpenChoices = viewModel::openChoices,
                         onAnswer = viewModel::answer,
@@ -130,15 +144,16 @@ private fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     onSetInWordbook = viewModel::setInWordbook,
                 ),
             )
-            null -> MainTabs(loaded.pack, currentRecords, today, viewModel)
+            null -> MainTabs(loaded.pack, currentRecords, today, viewModel, homeRequest)
         }
     }
 }
 
 @Composable
-private fun MainTabs(pack: Pack, records: LearningRecords, today: LocalDate, viewModel: AppViewModel) {
+private fun MainTabs(pack: Pack, records: LearningRecords, today: LocalDate, viewModel: AppViewModel, homeRequest: Int) {
     val colors = EnglishTheme.colors
-    var tab by rememberSaveable { mutableStateOf(Tab.Today) }
+    var tab by rememberSaveable(homeRequest) { mutableStateOf(Tab.Today) }
+    val achievement by viewModel.achievement.collectAsStateWithLifecycle()
     BackHandler(enabled = tab == Tab.Record) { tab = Tab.Today }
     Column(Modifier.fillMaxSize().background(colors.surface).statusBarsPadding()) {
         Box(Modifier.weight(1f)) {
@@ -146,6 +161,9 @@ private fun MainTabs(pack: Pack, records: LearningRecords, today: LocalDate, vie
                 Tab.Today -> HomeScreen(
                     plan = todayPlan(pack, records, today),
                     onStart = { task -> viewModel.start(task, pack) },
+                    achievement = achievement,
+                    onCelebrated = viewModel::dismissAchievement,
+                    homeRequest = homeRequest,
                 )
                 Tab.Record -> RecordScreen(recordSummary(records, today), today) {
                     if (BuildConfig.DEBUG) ExportRecordsButton(viewModel)
@@ -155,7 +173,10 @@ private fun MainTabs(pack: Pack, records: LearningRecords, today: LocalDate, vie
         HorizontalDivider(color = colors.line)
         Row(Modifier.fillMaxWidth().background(colors.surface).navigationBarsPadding()) {
             TabButton("오늘", EnglishIcons.Today, tab == Tab.Today, Modifier.weight(1f)) { tab = Tab.Today }
-            TabButton("기록", EnglishIcons.Chart, tab == Tab.Record, Modifier.weight(1f)) { tab = Tab.Record }
+            TabButton("기록", EnglishIcons.Chart, tab == Tab.Record, Modifier.weight(1f)) {
+                viewModel.dismissAchievement()
+                tab = Tab.Record
+            }
         }
     }
 }
