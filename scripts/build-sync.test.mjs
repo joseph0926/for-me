@@ -326,6 +326,31 @@ test("앱 데이터 파일, 권한, 특수 권한, 최초 설치 시각이 달�
   assert.ok(changed.includes("파일 databases/albums.db: 내용이 바뀜"));
 });
 
+test("새 버전이 추가한 권한은 따로 알리고, 사라지거나 허용 상태가 바뀐 기존 권한은 보존 실패다", () => {
+  const before = parseSnapshot(deviceOutput({ files: dataFiles }));
+  const withPermissions = (permissions) => ({ ...before, permissions });
+  const internet = "android.permission.INTERNET=true";
+  const boot = "android.permission.RECEIVE_BOOT_COMPLETED=true";
+  const denied = "android.permission.READ_MEDIA_IMAGES=false";
+  const granted = "android.permission.READ_MEDIA_IMAGES=true";
+  assert.deepEqual(compareSnapshots(before, withPermissions([internet, denied, boot])), {
+    changed: [],
+    added: [`권한 ${boot}`],
+    unverified: [],
+  });
+  assert.deepEqual(compareSnapshots(before, withPermissions([denied, boot])), {
+    changed: [`권한: ${internet} → 없음`],
+    added: [`권한 ${boot}`],
+    unverified: [],
+  });
+  // 사용자(user)가 여럿이면 같은 권한의 허용과 미허용이 함께 나온다. 한 사용자만 바뀐 것도 새 권한이 아니라 변경이다.
+  assert.deepEqual(compareSnapshots(before, withPermissions([internet, denied, granted])), {
+    changed: [`권한: 없음 → ${granted}`],
+    added: [],
+    unverified: [],
+  });
+});
+
 test("사라진 파일은 보존 실패, 새로 생긴 파일은 따로 알리고, 읽지 못한 파일은 미확인이다", () => {
   const before = parseSnapshot(deviceOutput({ files: dataFiles }));
   const after = parseSnapshot(deviceOutput({ files: "754cb340e70c246e9434a2250600a744  ./databases/albums.db\nabcdefabcdefabcdefabcdefabcdefab  ./files/profileInstalled" }));

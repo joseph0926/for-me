@@ -93,6 +93,9 @@ test("설치 후 파일 일치와 데이터 보존을 따로 판정하고 개인
       error.message.includes("변경 감지") && !error.message.includes("private"));
   }
   assert.match(preservation(before, { ...after, files: null, grants: null }), /데이터 파일 미확인, 파일 권한 미확인/);
+  const withNew = preservation(before, { ...after, permissions: ["media=true", "boot=true"], files: { ...after.files, private2: "def" } });
+  assert.match(withNew, /기존 권한 유지.*새 권한 boot=true$/);
+  assert.ok(!withNew.includes("private"));
 });
 
 test("다른 앱과 임시 권한을 빼고 영구 권한만 불투명한 값으로 비교한다", () => {
