@@ -345,6 +345,7 @@ private fun PlaylistDetail(
     val listState = rememberLazyListState()
     val reorder = rememberReorderState(listState, keys)
     val shownKeys = reorder.shown(keys)
+    val restored by viewModel.restoredRow.collectAsStateWithLifecycle()
     val unavailable = lines.count { it.track == null }
     val playableTracks = lines.mapNotNull { it.track }
 
@@ -397,8 +398,12 @@ private fun PlaylistDetail(
                 onClick = { viewModel.playPlaylist(lines, index) },
                 modifier = Modifier
                     .zIndex(if (dragging) 1f else 0f)
-                    .graphicsLayer { translationY = if (dragging) reorder.dragOffset else 0f }
-                    .background(if (dragging) Sokji.Raised else Sokji.Surface),
+                    .graphicsLayer { translationY = if (dragging) reorder.drawnOffset else 0f }
+                    .background(if (dragging) Sokji.Raised else Sokji.Surface)
+                    .restoredGlow(
+                        lit = restored == RestoredRow(index, line.record.uri, playlist.id),
+                        color = Sokji.Accent.copy(alpha = 0.16f),
+                    ),
             ) {
                 MoreMenu(line.record.name) { close ->
                     if (index > 0) {

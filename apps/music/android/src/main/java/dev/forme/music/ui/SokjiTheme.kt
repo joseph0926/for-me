@@ -101,6 +101,10 @@ fun SokjiTheme(content: @Composable () -> Unit) {
             surfaceContainerLow = Sokji.Raised,
             surfaceContainerHigh = Sokji.Raised,
             surfaceContainerHighest = Sokji.Raised,
+            // 화면 아래 안내의 바탕, 글자, 되돌리기 단추.
+            inverseSurface = Sokji.Ink,
+            inverseOnSurface = Sokji.OnPlayer,
+            inversePrimary = Sokji.AccentOnPlayer,
             outline = Sokji.Line,
             outlineVariant = Sokji.Line,
         ),

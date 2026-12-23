@@ -2,6 +2,7 @@ package dev.forme.music.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -46,11 +47,15 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableLongState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,48 +68,93 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.media3.common.Player
 import dev.forme.music.R
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-/** 재생 위치는 상태로 흘려보내지 않고 화면이 보이는 동안 재생기에서 읽는다. */
+/** 재생 위치는 상태로 흘려보내지 않고 화면이 보이는 동안 재생기에서 읽는다. 위치가 건너뛰면 다음 주기를 기다리지 않는다. */
 @Composable
-private fun rememberPosition(connection: PlayerConnection, playing: Boolean): Long {
-    var positionMs by remember { mutableLongStateOf(connection.positionMs()) }
-    LaunchedEffect(connection, playing) {
+private fun rememberPosition(connection: PlayerConnection, state: PlayerUiState): MutableLongState {
+    val positionMs = remember { mutableLongStateOf(connection.positionMs()) }
+    LaunchedEffect(connection, state.isPlaying, state.positionJumps) {
         while (true) {
-            positionMs = connection.positionMs()
-            delay(if (playing) 250 else 1000)
+            positionMs.longValue = connection.positionMs()
+            delay(if (state.isPlaying) 250 else 1000)
         }
     }
     return positionMs
 }
 
-/** 탭 바로 위에 붙은 평평한 줄: 커버, 곡 이름, 태그 제목, 재생과 다음. 아래 가장자리에 얇은 진행선을 깐다. 누르거나 위로 끌면 재생 화면이 열린다. */
+/** 재생 화면이 올라온 정도. 미니 플레이어를 끌어 올릴 때와 재생 화면을 끌어 내릴 때 손가락을 따라가고, 놓은 자리에서 이어서 열리거나 닫힌다. */
+@Stable
+class PlayerSheetState internal constructor(open: Boolean, private val scope: CoroutineScope) {
+    private val position = Animatable(if (open) 1f else 0f)
+    private var dragged = 0f
+
+    /** 닫히면 0, 다 열리면 1. */
+    val fraction: Float get() = position.value
+
+    fun startDrag() {
+        dragged = position.value
+    }
+
+    fun dragBy(fractionDelta: Float) {
+        dragged += fractionDelta
+        val next = dragged.coerceIn(0f, 1f)
+        scope.launch { position.snapTo(next) }
+    }
+
+    fun settle(open: Boolean) {
+        scope.launch { position.animateTo(if (open) 1f else 0f, SokjiMotion.sheet()) }
+    }
+}
+
 @Composable
-fun MiniPlayer(state: PlayerUiState, connection: PlayerConnection, onOpen: () -> Unit) {
+fun rememberPlayerSheetState(open: Boolean): PlayerSheetState {
+    val scope = rememberCoroutineScope()
+    val sheet = remember { PlayerSheetState(open, scope) }
+    LaunchedEffect(open) { sheet.settle(open) }
+    return sheet
+}
+
+/** 탭 바로 위에 붙은 평평한 줄: 커버, 곡 이름, 태그 제목, 재생과 다음. 아래 가장자리에 얇은 진행선을 깐다. 누르거나 위로 끌면 재생 화면이 열린다. 끄는 동안 재생 화면이 따라 올라온다. */
+@Composable
+fun MiniPlayer(state: PlayerUiState, connection: PlayerConnection, sheet: PlayerSheetState, onOpen: () -> Unit) {
     val current = state.current ?: return
-    val positionMs = rememberPosition(connection, state.isPlaying)
+    val positionMs = rememberPosition(connection, state).longValue
     val progress = if (state.durationMs > 0) (positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
-    var dragged by remember { mutableFloatStateOf(0f) }
+    val latestOnOpen by rememberUpdatedState(onOpen)
+    // 손가락이 화면 맨 위에 닿으면 재생 화면도 다 열리도록, 막대에서 화면 위 끝까지를 전체 거리로 본다.
+    var topInRoot by remember { mutableFloatStateOf(1f) }
     Column(
         Modifier
             .fillMaxWidth()
+            .onGloballyPositioned { topInRoot = it.positionInRoot().y.coerceAtLeast(1f) }
             .background(Sokji.Raised)
-            .pointerInput(onOpen) {
+            .pointerInput(sheet) {
+                var dragged = 0f
                 detectVerticalDragGestures(
-                    onDragStart = { dragged = 0f },
-                    onVerticalDrag = { _, amount -> dragged += amount },
-                    onDragEnd = { if (dragged < -24.dp.toPx()) onOpen() },
+                    onDragStart = {
+                        dragged = 0f
+                        sheet.startDrag()
+                    },
+                    onVerticalDrag = { _, amount ->
+                        dragged += amount
+                        sheet.dragBy(-amount / topInRoot)
+                    },
+                    onDragEnd = { if (dragged < -24.dp.toPx()) latestOnOpen() else sheet.settle(open = false) },
+                    onDragCancel = { sheet.settle(open = false) },
                 )
             }
             .clickable(onClickLabel = "재생 화면 열기", onClick = onOpen),
@@ -143,18 +193,22 @@ fun PlayerSheet(
     state: PlayerUiState,
     connection: PlayerConnection,
     view: PlayerView,
+    sheet: PlayerSheetState,
+    restored: RestoredRow?,
     onClose: () -> Unit,
     onToggleQueue: () -> Unit,
+    onClearQueue: () -> Unit,
 ) {
     val current = state.current ?: return
     val tone by animateColorAsState(playerTone(state.artwork, current.name), SokjiMotion.toneChange(), label = "재생 화면 배경")
-    val closeDistance = with(LocalDensity.current) { 96.dp.toPx() }
-    var pulled by remember { mutableFloatStateOf(0f) }
+    val latestOnClose by rememberUpdatedState(onClose)
+    var height by remember { mutableFloatStateOf(1f) }
 
     Column(
         Modifier
             .fillMaxSize()
-            .graphicsLayer { translationY = pulled.coerceAtLeast(0f) }
+            .onGloballyPositioned { height = it.size.height.coerceAtLeast(1).toFloat() }
+            .graphicsLayer { translationY = size.height * (1f - sheet.fraction) }
             .background(Brush.verticalGradient(listOf(tone, lerp(tone, Color.Black, 0.45f))))
             .clickable(enabled = false) {}
             .statusBarsPadding()
@@ -164,14 +218,19 @@ fun PlayerSheet(
         Box(
             Modifier
                 .fillMaxWidth()
-                .pointerInput(onClose) {
+                .pointerInput(sheet) {
+                    var pulled = 0f
                     detectVerticalDragGestures(
-                        onVerticalDrag = { _, amount -> pulled += amount },
-                        onDragEnd = {
-                            if (pulled > closeDistance) onClose()
+                        onDragStart = {
                             pulled = 0f
+                            sheet.startDrag()
                         },
-                        onDragCancel = { pulled = 0f },
+                        onVerticalDrag = { _, amount ->
+                            pulled += amount
+                            sheet.dragBy(-amount / height)
+                        },
+                        onDragEnd = { if (pulled > 96.dp.toPx()) latestOnClose() else sheet.settle(open = true) },
+                        onDragCancel = { sheet.settle(open = true) },
                     )
                 },
         ) {
@@ -214,7 +273,7 @@ fun PlayerSheet(
                 }
                 if (shown == PlayerView.QUEUE) {
                     Column {
-                        Box(Modifier.weight(1f)) { QueueBody(state, connection, cover) }
+                        Box(Modifier.weight(1f)) { QueueBody(state, connection, restored, onClearQueue, liftedRowColor = lerp(lerp(tone, Color.Black, 0.3f), Color.White, 0.14f), cover) }
                         PlaybackModes(state, connection)
                     }
                 } else {
@@ -278,11 +337,19 @@ private fun PlayingCover(state: PlayerUiState, side: Dp) {
 }
 
 /**
- * 대기열: 맨 위 지금 곡 머리, '지금 재생 중', 실제로 나올 순서의 '다음 곡'과 지우기, 이미 지난 곡.
+ * 대기열: 맨 위 지금 곡 머리, 실제로 나올 순서의 '다음 곡'과 지우기, 이미 지난 곡.
  * 다음 곡 줄은 오른쪽 손잡이를 잡고 끌어 순서를 바꾼다. 셔플 중에는 끌기를 숨기고 메뉴만 둔다.
  */
 @Composable
-private fun QueueBody(state: PlayerUiState, connection: PlayerConnection, modifier: Modifier = Modifier) {
+private fun QueueBody(
+    state: PlayerUiState,
+    connection: PlayerConnection,
+    restored: RestoredRow?,
+    onClear: () -> Unit,
+    /** 끄는 줄의 바탕. 밑을 지나는 다른 줄의 글자가 비치지 않게 불투명해야 한다. */
+    liftedRowColor: Color,
+    modifier: Modifier = Modifier,
+) {
     val current = state.current ?: return
     val listState = rememberLazyListState()
     val upNextKeys = remember(state.queue, state.upNext) { state.upNext.map { "${state.queue[it].uri}@$it" } }
@@ -292,6 +359,9 @@ private fun QueueBody(state: PlayerUiState, connection: PlayerConnection, modifi
         state.queue.indices.filter { it != state.currentIndex && it !in state.upNext }
     }
     val canDrag = !state.shuffle
+    @Composable
+    fun Modifier.glowIfRestored(index: Int, entry: QueueEntry) =
+        restoredGlow(lit = restored == RestoredRow(index, entry.uri), color = Sokji.AccentOnPlayer.copy(alpha = 0.32f))
 
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 8.dp)) {
         item(key = "head") {
@@ -303,13 +373,9 @@ private fun QueueBody(state: PlayerUiState, connection: PlayerConnection, modifi
                 }
             }
         }
-        item(key = "now-label") { QueueLabel("지금 재생 중") }
-        item(key = "now") {
-            QueueRow(current.uri, current.name, isCurrent = true, onClick = {}) {}
-        }
         item(key = "next-label") {
             QueueLabel("다음 곡 ${state.upNext.size}") {
-                TextAction("지우기", onClick = connection::clearQueue, color = Sokji.OnPlayerMuted)
+                TextAction("지우기", onClick = onClear, color = Sokji.OnPlayerMuted)
             }
         }
         if (state.upNext.isEmpty()) {
@@ -320,20 +386,22 @@ private fun QueueBody(state: PlayerUiState, connection: PlayerConnection, modifi
         items(shownKeys, key = { it }) { key ->
             val index = key.substringAfterLast('@').toInt()
             val entry = state.queue.getOrNull(index) ?: return@items
+            val place = upNextKeys.indexOf(key)
             val dragging = reorder.draggingKey == key
             QueueRow(
                 entry.uri,
                 entry.name,
-                isCurrent = false,
                 onClick = { connection.jumpTo(index) },
                 modifier = Modifier
                     .zIndex(if (dragging) 1f else 0f)
-                    .graphicsLayer { translationY = if (dragging) reorder.dragOffset else 0f }
-                    .background(if (dragging) Color.White.copy(alpha = 0.08f) else Color.Transparent),
+                    .graphicsLayer { translationY = if (dragging) reorder.drawnOffset else 0f }
+                    .background(if (dragging) liftedRowColor else Color.Transparent)
+                    .glowIfRestored(index, entry),
             ) {
                 MoreMenu(entry.name, tint = Sokji.OnPlayerMuted) { close ->
-                    if (index > 0) DropdownMenuItem(text = { Text("위로") }, onClick = { connection.move(index, index - 1); close() })
-                    if (index < state.queue.lastIndex) DropdownMenuItem(text = { Text("아래로") }, onClick = { connection.move(index, index + 1); close() })
+                    // 첫 다음 곡에는 위로를 두지 않는다. 한 칸 위는 지금 곡이라 옮기면 이미 지난 곡이 된다.
+                    if (place > 0) DropdownMenuItem(text = { Text("위로") }, onClick = { connection.move(index, state.upNext[place - 1]); close() })
+                    if (place in 0 until state.upNext.lastIndex) DropdownMenuItem(text = { Text("아래로") }, onClick = { connection.move(index, state.upNext[place + 1]); close() })
                     DropdownMenuItem(text = { Text("대기열에서 빼기") }, onClick = { connection.remove(index); close() })
                 }
                 if (canDrag) {
@@ -356,7 +424,13 @@ private fun QueueBody(state: PlayerUiState, connection: PlayerConnection, modifi
             item(key = "earlier-label") { QueueLabel("지난 곡 ${earlier.size}") }
             items(earlier, key = { "earlier@$it" }) { index ->
                 val entry = state.queue[index]
-                QueueRow(entry.uri, entry.name, isCurrent = false, dim = true, onClick = { connection.jumpTo(index) }) {
+                QueueRow(
+                    entry.uri,
+                    entry.name,
+                    dim = true,
+                    onClick = { connection.jumpTo(index) },
+                    modifier = Modifier.glowIfRestored(index, entry),
+                ) {
                     MoreMenu(entry.name, tint = Sokji.OnPlayerMuted) { close ->
                         DropdownMenuItem(text = { Text("대기열에서 빼기") }, onClick = { connection.remove(index); close() })
                     }
@@ -378,7 +452,6 @@ private fun QueueLabel(text: String, trailing: @Composable () -> Unit = {}) {
 private fun QueueRow(
     uri: String,
     name: String,
-    isCurrent: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     dim: Boolean = false,
@@ -387,7 +460,7 @@ private fun QueueRow(
     Row(
         modifier
             .fillMaxWidth()
-            .clickable(enabled = !isCurrent, onClick = onClick)
+            .clickable(onClick = onClick)
             .padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -395,12 +468,7 @@ private fun QueueRow(
         Text(
             name,
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
-            color = when {
-                isCurrent -> Sokji.AccentOnPlayer
-                dim -> Sokji.OnPlayerMuted
-                else -> Sokji.OnPlayer
-            },
+            color = if (dim) Sokji.OnPlayerMuted else Sokji.OnPlayer,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
@@ -459,7 +527,7 @@ private fun ModeToggle(icon: Int, label: String, description: String, color: Col
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Transport(state: PlayerUiState, connection: PlayerConnection, view: PlayerView, onToggleQueue: () -> Unit) {
-    val positionMs = rememberPosition(connection, state.isPlaying)
+    var positionMs by rememberPosition(connection, state)
     var dragMs by remember { mutableStateOf<Long?>(null) }
     val durationMs = state.durationMs
     val shownMs = (dragMs ?: positionMs).coerceIn(0, durationMs.coerceAtLeast(0))
@@ -480,7 +548,11 @@ private fun Transport(state: PlayerUiState, connection: PlayerConnection, view: 
             state = sliderState,
             onValueChange = { dragMs = it.toLong() },
             onValueChangeFinished = {
-                dragMs?.let(connection::seekTo)
+                dragMs?.let { target ->
+                    connection.seekTo(target)
+                    // 재생기에서 다시 읽기 전까지 놓기 전 위치로 돌아가 보이지 않게 한다.
+                    positionMs = target
+                }
                 dragMs = null
             },
             enabled = durationMs > 0,

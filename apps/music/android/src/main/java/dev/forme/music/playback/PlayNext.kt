@@ -24,6 +24,10 @@ fun MediaItem.forNextPlayback(): MediaItem = withPlaybackRequest(PLAY_NEXT)
 
 fun MediaItem.forShuffledPlayback(): MediaItem = withPlaybackRequest(START_SHUFFLED)
 
+/** 대기열에서 꺼낸 곡에는 처음 넣을 때의 요청이 남아 있다. 그대로 다시 넣으면 새로 섞이거나 지금 곡 뒤로 들어간다. */
+internal fun MediaItem.withoutPlaybackRequest(): MediaItem =
+    buildUpon().setRequestMetadata(MediaItem.RequestMetadata.EMPTY).build()
+
 /** 셔플을 끌 때도 재생 위치와 남은 순서가 유지되도록, 섞은 순서를 대기열 자체에 담는다. */
 @OptIn(UnstableApi::class)
 internal class QueuePlayer(private val engine: ExoPlayer, private val random: Random = Random.Default) : ForwardingSimpleBasePlayer(engine) {

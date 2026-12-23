@@ -2,11 +2,8 @@ package dev.forme.music.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,11 +25,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +86,8 @@ private val pageStackSaver = Saver<List<String>, ArrayList<String>>(
     restore = { it },
 )
 
+private fun pageStateKey(depth: Int, encodedPage: String) = "$depth|$encodedPage"
+
 /** 여러 곡 담기 창에 넘기는 곡과, 새 재생 목록을 만들 때 미리 넣어 둘 이름. */
 data class AddRequest(val tracks: List<Track>, val suggestedName: String = "", val allowDuplicates: Boolean = false) {
     constructor(track: Track) : this(listOf(track), allowDuplicates = true)
@@ -107,16 +108,19 @@ fun MusicApp(
     val libraryState by viewModel.libraryState.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val playerState by viewModel.player.state.collectAsStateWithLifecycle()
+    val restoredRow by viewModel.restoredRow.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var tab by rememberSaveable { mutableStateOf(Tab.SONGS) }
     var pageStack by rememberSaveable(stateSaver = pageStackSaver) { mutableStateOf(listOf(Page.Home.encode())) }
+    // 상세에 다녀오거나 탭을 오가도 고른 기준과 스크롤이 남도록, 떠난 보관함 화면의 상태를 보관한다.
+    val pageStates = rememberSaveableStateHolder()
     var playerView by rememberSaveable { mutableStateOf(PlayerView.CLOSED) }
     // 고른 곡의 주소. 고른 순서대로 담기므로 집합이 아니라 목록이다. null이면 고르는 중이 아니다.
     var selection by viewModel.selectionDraft::uris
     var addRequest by remember { mutableStateOf<AddRequest?>(null) }
 
     LaunchedEffect(viewModel) {
-        viewModel.messages.collect { snackbar.showSnackbar(it) }
+        snackbar.showNotices(viewModel.notices)
     }
 
     val tracks = (libraryState as? LibraryState.Loaded)?.tracks.orEmpty()
@@ -124,15 +128,19 @@ fun MusicApp(
     val hasQueue = playerState.queue.isNotEmpty()
     // 대기열을 모두 지우면 재생 화면을 닫는다.
     val shownPlayerView = if (hasQueue) playerView else PlayerView.CLOSED
-    val page = Page.decode(pageStack.last())
+    val sheet = rememberPlayerSheetState(open = shownPlayerView != PlayerView.CLOSED)
+    val sheetVisible by remember { derivedStateOf { sheet.fraction > 0f } }
 
     fun openPage(next: Page) {
         selection = null
         pageStack = pageStack + next.encode()
     }
-    fun goBack() {
-        pageStack = pageStack.dropLast(1)
+    /** 보관함에서 [depth]번째 화면까지만 남긴다. 떠난 화면은 다음에 새로 연다. */
+    fun returnTo(depth: Int) {
+        pageStack.withIndex().drop(depth).forEach { (index, encoded) -> pageStates.removeState(pageStateKey(index + 1, encoded)) }
+        pageStack = pageStack.take(depth)
     }
+    fun goBack() = returnTo(pageStack.size - 1)
     fun selectedTracks(): List<Track> = selection.orEmpty().mapNotNull(tracksByUri::get)
 
     val selecting = selection != null
@@ -173,7 +181,7 @@ fun MusicApp(
                         onAddToPlaylist = { addRequest = AddRequest(it) },
                     )
                     Tab.LIBRARY -> AnimatedContent(
-                        targetState = pageStack.size to page,
+                        targetState = pageStack.size to pageStack.last(),
                         transitionSpec = {
                             val forward = targetState.first >= initialState.first
                             val sign = if (forward) 1 else -1
@@ -181,19 +189,21 @@ fun MusicApp(
                                 slideOutHorizontally(SokjiMotion.push()) { width -> -sign * width / 3 }
                         },
                         label = "보관함 화면",
-                    ) { (_, shown) ->
-                        LibraryPages(
-                            page = shown,
-                            viewModel = viewModel,
-                            tracks = tracks,
-                            libraryLoaded = libraryState is LibraryState.Loaded,
-                            playlists = playlists,
-                            currentUri = playerState.current?.uri,
-                            selection = selectionHandle,
-                            onOpen = ::openPage,
-                            onBack = ::goBack,
-                            onAdd = { addRequest = it },
-                        )
+                    ) { (depth, encoded) ->
+                        pageStates.SaveableStateProvider(pageStateKey(depth, encoded)) {
+                            LibraryPages(
+                                page = Page.decode(encoded),
+                                viewModel = viewModel,
+                                tracks = tracks,
+                                libraryLoaded = libraryState is LibraryState.Loaded,
+                                playlists = playlists,
+                                currentUri = playerState.current?.uri,
+                                selection = selectionHandle,
+                                onOpen = ::openPage,
+                                onBack = ::goBack,
+                                onAdd = { addRequest = it },
+                            )
+                        }
                     }
                 }
             }
@@ -215,6 +225,7 @@ fun MusicApp(
                     MiniPlayer(
                         state = playerState,
                         connection = viewModel.player,
+                        sheet = sheet,
                         onOpen = { playerView = PlayerView.PLAYER },
                     )
                 }
@@ -222,24 +233,27 @@ fun MusicApp(
                     TabItem("곡", R.drawable.ic_music_note, tab == Tab.SONGS) { tab = Tab.SONGS }
                     TabItem("보관함", R.drawable.ic_library, tab == Tab.LIBRARY) {
                         // 같은 탭을 다시 누르면 그 탭의 첫 화면으로 돌아간다(속지).
-                        if (tab == Tab.LIBRARY) pageStack = listOf(Page.Home.encode())
+                        if (tab == Tab.LIBRARY) returnTo(1)
                         tab = Tab.LIBRARY
                     }
                 }
             }
         }
 
-        AnimatedVisibility(
-            visible = shownPlayerView != PlayerView.CLOSED,
-            enter = slideInVertically(SokjiMotion.sheet()) { it },
-            exit = slideOutVertically(SokjiMotion.sheet()) { it },
-        ) {
+        if (shownPlayerView != PlayerView.CLOSED || sheetVisible) {
             PlayerSheet(
                 state = playerState,
                 connection = viewModel.player,
                 view = if (shownPlayerView == PlayerView.CLOSED) PlayerView.PLAYER else shownPlayerView,
+                sheet = sheet,
+                restored = restoredRow,
                 onClose = { playerView = PlayerView.CLOSED },
                 onToggleQueue = { playerView = if (playerView == PlayerView.QUEUE) PlayerView.PLAYER else PlayerView.QUEUE },
+                onClearQueue = {
+                    viewModel.player.clearQueue()
+                    // 열어 둔 상태로 남기면 다음에 곡을 재생할 때 대기열이 저절로 열린다.
+                    playerView = PlayerView.CLOSED
+                },
             )
         }
 
@@ -249,7 +263,8 @@ fun MusicApp(
             Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 132.dp),
+                // 미니 플레이어와 탭 위에 둔다. 대기열에서는 재생 조작을 가리지 않게 그 위로 올린다.
+                .padding(bottom = if (shownPlayerView == PlayerView.QUEUE) 276.dp else 132.dp),
         )
     }
 
