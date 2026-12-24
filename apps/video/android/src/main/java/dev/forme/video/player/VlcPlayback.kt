@@ -34,11 +34,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
@@ -52,6 +54,9 @@ import java.io.IOException
  * 넘기면 일시정지하고 중간 장면을 보여 준다. 실제 휴대폰에서 재기 전의 임시값이며 근거는 docs/seek-player-strategies.md에 있다.
  */
 private const val SHORT_DRAG_LIMIT_MS = 400L
+
+/** 영상 형식을 읽는 데 이보다 오래 걸리면 기다리지 않고 하드웨어로 연다. 클라우드 파일은 읽기가 늦을 수 있다. */
+private const val DECODER_LOOKUP_LIMIT_MS = 500L
 
 /** 영상을 고른 뒤 첫 장면이 보일 때까지의 단계. */
 enum class PlaybackStartup {
@@ -116,6 +121,8 @@ class VlcPlayback(
     private var seekIssuedFor: Long? = null
     private var pausedNearEnd = false
     private val smoothSeeking = useSmoothSeeking(Build.MANUFACTURER, Build.MODEL)
+    /** A16에서는 모든 영상을 CPU로 푼다. 다른 기기는 [open]에서 영상 형식을 보고 정한다. */
+    private var decodeOnCpu = smoothSeeking
     private var tapLookup: Job? = null
     private val frameReader = Mutex()
     private var scrubbing = false
@@ -177,6 +184,10 @@ class VlcPlayback(
                 FontCacheWarmup.awaitFinished()
                 if (closed) return
             }
+            // 재생기를 만드는 동안 함께 읽어 첫 장면이 늦어지지 않게 한다. 순서대로만 읽는 연결은 두 번 열지 않는다.
+            val decoderLookup = if (!decodeOnCpu && document.descriptor.statSize >= 0) {
+                replayScope.async(Dispatchers.IO) { readPrefersCpuDecoding(context.contentResolver, accessUri) }
+            } else null
             val engine = LibVLC(context, arrayListOf("--no-video-title-show"))
             lib = engine
             val mediaPlayer = MediaPlayer(engine)
@@ -184,6 +195,10 @@ class VlcPlayback(
             subtitles.restore()
             mediaPlayer.setEventListener { event -> if (!closed) handleEvent(event) }
             layout?.let(::attachPlayerViews)
+            if (decoderLookup != null) {
+                decodeOnCpu = withTimeoutOrNull(DECODER_LOOKUP_LIMIT_MS) { decoderLookup.await() } ?: false
+                if (closed) return
+            }
             state = state.copy(startup = PlaybackStartup.WaitingForPicture)
             playIfRequested()
         } catch (error: CancellationException) {
@@ -441,8 +456,7 @@ class VlcPlayback(
     private fun setMedia(active: MediaPlayer) {
         val media = Media(checkNotNull(lib), checkNotNull(descriptor).fileDescriptor)
         try {
-            // A16에서는 기준 장면부터 원하는 시각까지 읽을 때 소프트웨어로 처리하는 편이 빨랐다.
-            media.setHWDecoderEnabled(!smoothSeeking, false)
+            media.setHWDecoderEnabled(!decodeOnCpu, false)
             // 시스템 파일 선택기가 연 기본 저장소 영상은 위치 이동 후 미리 읽는 분량을 줄인다.
             if (accessUri.authority == "com.android.externalstorage.documents" &&
                 DocumentsContract.isDocumentUri(context, accessUri) &&
