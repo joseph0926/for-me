@@ -56,7 +56,7 @@
 
 JDK 17과 이 폴더의 `gradlew`를 씁니다. 필요한 SDK Platform과 Build-Tools는 `android/build.gradle.kts`의 `compileSdk`와 `buildToolsVersion`, Gradle 버전은 `gradle/wrapper/gradle-wrapper.properties`가 정합니다. 이 폴더(`apps/english`)가 Gradle 빌드의 기준 폴더이고, SDK 위치는 `ANDROID_HOME` 또는 Git에서 제외한 `apps/english/local.properties`의 `sdk.dir`로 지정합니다.
 
-Trackfold, Stillfold와 같은 도구를 쓰고, 장면보다는 한 세대 새 도구입니다. AGP, Kotlin, KSP 버전은 이 폴더 `build.gradle.kts`의 플러그인 선언이 정합니다. AGP 9는 Kotlin을 내장해 `org.jetbrains.kotlin.android` 플러그인을 쓰지 않고, Compose와 직렬화 플러그인의 Kotlin 버전으로 Kotlin Gradle 플러그인 버전이 맞춰집니다.
+장면, Trackfold, Stillfold와 같은 도구를 씁니다. AGP, Kotlin, KSP 버전은 이 폴더 `build.gradle.kts`의 플러그인 선언이 정합니다. AGP 9는 Kotlin을 내장해 `org.jetbrains.kotlin.android` 플러그인을 쓰지 않고, Compose와 직렬화 플러그인의 Kotlin 버전으로 Kotlin Gradle 플러그인 버전이 맞춰집니다.
 
 - `android/build.gradle.kts`에서 `buildToolsVersion`을 지우지 않습니다. 정하지 않으면 Android Gradle 플러그인이 SDK에 다른 Build-Tools를 자동으로 설치합니다.
 - Compose 1.13(BOM 2026.11.01)이 컴파일 SDK 37.1 이상을 요구해 SDK Platform 37.1을 설치했습니다(2026-11-29 사용자 결정). 다른 머신에서 빌드하려면 같은 플랫폼이 필요합니다.

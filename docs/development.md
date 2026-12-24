@@ -16,7 +16,7 @@ for-me/
 │   │   └── gradlew 등      이 앱의 Gradle 빌드
 │   ├── music/              음악 앱(Kotlin, Gradle, Media3. 구성은 video와 같음)
 │   ├── gallery/            갤러리 앱(Kotlin, Gradle. 구성은 video와 같음)
-│   ├── english/            영어 학습 앱(Kotlin, Gradle. 구성은 video와 같고 AGP 9로 한 세대 새 도구)
+│   ├── english/            영어 학습 앱(Kotlin, Gradle. 구성은 video와 같음)
 │   ├── screen-gif/         화면 녹화 GIF 생성기(Tauri 2, Rust, React)
 │   ├── termkeys/           터미널 줄 이동 단축키 도구(Swift, macOS)
 │   ├── screen-note/        개인용 이미지 편집기(Tauri 2, Rust, React, Konva)
