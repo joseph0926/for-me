@@ -113,7 +113,7 @@ internal fun PlayerScreen(
         }
     }
 
-    val title = state.title.ifBlank { savedTitle ?: context.getString(R.string.app_name) }
+    val title = state.title.ifBlank { savedTitle ?: stringResource(R.string.app_name) }
     val remove = {
         removal.request(listOf(DeleteVideo(selection.uri.toString(), selection.accessUri, title)))
     }

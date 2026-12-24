@@ -1,16 +1,20 @@
 // 앱 버전은 시맨틱 버전 하나만 고친다. 올리는 규칙은 README의 버전 절을 따른다.
-val appVersion = "0.15.0"
+val appVersion = "0.16.0"
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
 
 android {
     namespace = "dev.forme.video"
-    compileSdk = 36
+    // Compose 1.13(BOM 2026.11.01)이 컴파일 SDK 37.1 이상을 요구한다(AAR 메타데이터, 영어 앱 0.0.1 검증 기록).
+    // 컴파일 SDK는 쓸 수 있는 API만 정한다. 실행 동작을 바꾸는 대상 SDK는 36 그대로다.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
+    // 정하지 않으면 AGP가 SDK에 다른 Build-Tools를 자동 설치한다(음악 앱 2026-11-28 검증 기록).
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
@@ -27,6 +31,7 @@ android {
             // 디버그 키는 머신마다 달라, 설치에 쓴 머신에서 만든 릴리스만 덮어 설치된다(README의 Android 절).
             signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -64,7 +69,7 @@ fun semanticVersionCode(version: String): Int {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2025.10.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.activity:activity-compose:1.11.0")

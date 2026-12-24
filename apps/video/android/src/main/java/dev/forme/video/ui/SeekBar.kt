@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -64,6 +65,11 @@ internal fun SeekBar(
     )
     val timeWidth = with(LocalDensity.current) { timeWidthPx.toDp() }
     val timeText = "$currentTime / $totalTime"
+    val valueRange = 0f..maximum
+    // Material3 1.5에서 value와 thumb, track을 함께 받던 실험 API가 빠졌다.
+    // 그 API가 안에서 하듯, 범위마다 상태를 만들고 보여 줄 위치를 매번 넣는다.
+    val sliderState = remember(valueRange) { SliderState(value = shownPosition, trackRange = valueRange) }
+    sliderState.value = shownPosition
 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -71,14 +77,13 @@ internal fun SeekBar(
             modifier = Modifier.width(timeWidth).clearAndSetSemantics {})
         BoxWithConstraints(Modifier.weight(1f)) {
             Slider(
-                value = shownPosition,
+                state = sliderState,
                 onValueChange = {
                     val tapped = tapping && dragging == null
                     dragging = it
                     onSeek(it.toLong(), tapped)
                 },
                 onValueChangeFinished = { onSeekFinished(); dragging = null },
-                valueRange = 0f..maximum,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth().observeTapRelease(enabled) { tapping = it }.semantics {
                     contentDescription = seekLabel
