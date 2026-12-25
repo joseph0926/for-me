@@ -43,7 +43,50 @@ class QuizFormatTest {
         assertFalse(place.isCorrect(place.arrangeAnswer.reversed().joinToString(" ")))
         val phrase = exercises.getValue("depend")
         assertEquals(QuizFormat.Arrange, phrase.format)
-        assertTrue(phrase.isCorrect("depend on the weather"))
+        assertTrue(phrase.isCorrect("Our plans depend on the weather."))
+    }
+
+    @Test
+    fun `배열에 성공하면 서로 다른 세 문장을 거쳐 돌아오고 실패하면 그 문장을 유지한다`() {
+        for (id in listOf("reluctant", "eligible", "depend", "look", "take", "pay", "wait", "apply")) {
+            var index = 0
+            val prompts = mutableSetOf<String>()
+            val answers = mutableSetOf<List<String>>()
+            repeat(3) {
+                val quiz = item(QuizFormat.Arrange, index).copy(word = ensure.copy(id = id))
+                assertTrue(prompts.add(quiz.phrase!!.meaning))
+                assertTrue(answers.add(quiz.arrangeAnswer))
+                assertTrue(id in quiz.arrangeAnswer)
+                assertEquals(index, ArrangementAttempt(id, index, "fail").nextIndex())
+                index = ArrangementAttempt(id, index, "pass").nextIndex()
+            }
+            assertEquals(0, index)
+        }
+    }
+
+    @Test
+    fun `새 단어와 복습 모두 배열을 틀리면 같은 문장을 두 번까지 다시 내고 일정에 세지 않는다`() {
+        val word = ensure.copy(id = "reluctant")
+        val sessions = listOf(
+            WordSession.learn(listOf(word), emptyList(), Random(0)),
+            WordSession.review(listOf(word), mapOf(word.id to 1), Random(0)),
+        )
+        for (session in sessions) {
+            var round = session.copy(position = session.queue.indexOfFirst { it.format == QuizFormat.Arrange })
+            val answer = round.item.arrangeAnswer
+            repeat(2) {
+                val (wrong, saved) = round.answer("wrong", 0)
+                assertFalse(saved!!.scheduled)
+                round = wrong.next()
+                assertFalse(round.finished)
+                assertEquals(QuizFormat.Arrange, round.item.format)
+                assertEquals(answer, round.item.arrangeAnswer)
+            }
+            assertTrue(round.answer("wrong", 0).first.next().finished)
+            val (correct, saved) = round.answer(answer.joinToString(" "), 0)
+            assertTrue(correct.correct && correct.next().finished)
+            assertFalse(saved!!.scheduled)
+        }
     }
 
     @Test
