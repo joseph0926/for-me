@@ -32,6 +32,7 @@ nav button.active { background: #375347; color: white; }
 .sidebar-footer { margin-top: auto; font-size: 11px; color: #afc6b5; padding: 16px 10px 0; }
 .sidebar-footer a, .sidebar-footer button { color: #d2e4d6; font-size: 11px; background: none; border: 0; padding: 0; margin-right: 12px; }
 .sidebar-footer p { color: #9cb7a8; }
+#journal-version { margin-top: 12px; }
 .local-dot { display: inline-block; width: 6px; height: 6px; background: #b7ce94; border-radius: 50%; margin-right: 6px; }
 main { margin-left: 236px; max-width: 1516px; padding: 0 52px; }
 .topbar { height: 80px; display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }

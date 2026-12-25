@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import manifest from '../package.json' with { type: 'json' };
 import { Store } from './store.mjs';
 import { check } from './model.mjs';
 import { appRoot, config } from './config.mjs';
@@ -31,7 +32,7 @@ export async function startServer(options) {
         send(200, await readFile(join(appRoot, 'web', file)), type);
       } else if (request.method === 'GET' && url.pathname === '/api/state') {
         const state = await store.read();
-        send(200, { state, token, connections: await connections(options.repository, state.apps) });
+        send(200, { state, token, appVersion: manifest.version, connections: await connections(options.repository, state.apps) });
       } else if (request.method === 'POST' && url.pathname === '/api/command') {
         check(request.headers['x-journal-token'] === token, '연결을 새로고침한 뒤 다시 저장하세요.', 403);
         check(request.headers['content-type'] === 'application/json', 'JSON 입력만 받습니다.', 415);

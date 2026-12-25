@@ -1,5 +1,5 @@
 // 앱 버전은 시맨틱 버전 하나만 고친다.
-val appVersion = "0.7.0"
+val appVersion = "0.8.0"
 
 plugins {
     id("com.android.application")
@@ -25,6 +25,7 @@ android {
         versionName = appVersion
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
     compileOptions {

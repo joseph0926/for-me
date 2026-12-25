@@ -2,6 +2,7 @@
 // 폴더는 사용자가 더한 보관함 폴더이고, 고른 폴더까지의 경로를 따라 단계마다 바로 아래 하위 폴더를 펼친다.
 import { useEffect, useState, type ReactNode } from "react";
 
+import { version } from "../../src-tauri/tauri.conf.json";
 import { folderLabel, itemsInPlace, samePlace, type MediaItem, type Place } from "../library";
 import { ClockIcon, CloseIcon, EyeIcon, EyeOffIcon, FolderIcon, HeartIcon, ImportIcon, LibraryIcon, TrashIcon } from "./Icons";
 
@@ -179,6 +180,7 @@ export function Sidebar({ items, roots, hiddenRoots, place, onPlace, onAddFolder
       {/* 휴지통은 보관함 묶음에서 빼 목록 맨 아래에 둔다(tastepin 지운 뒤 보관: 옆 목록 맨 아래). */}
       <div className="mt-auto">
         {row({ type: "trash" }, <TrashIcon size={17} />, "휴지통")}
+        <p className="px-2.5 pt-3 text-xs text-[var(--muted)]">버전 {version}</p>
       </div>
     </nav>
   );

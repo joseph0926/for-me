@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.forme.music.BuildConfig
 import dev.forme.music.R
 import dev.forme.music.data.GroupKind
 import dev.forme.music.data.PlaylistSummary
@@ -159,6 +160,14 @@ private fun LibraryHome(viewModel: MusicViewModel, playlists: List<PlaylistSumma
                 detail = "${summary.trackCount}곡",
                 covers = lines.take(8).map { it.uri to it.name },
                 onClick = { onOpen(Page.Playlist(summary.playlist.id)) },
+            )
+        }
+        item(key = "version") {
+            Text(
+                "버전 ${BuildConfig.VERSION_NAME}",
+                Modifier.padding(start = 20.dp, top = 24.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = Sokji.Muted,
             )
         }
     }

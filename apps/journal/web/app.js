@@ -46,6 +46,7 @@ async function load() {
   if (!response.ok) throw new Error(payload.error);
   if (state && payload.token === token && payload.state.revision < state.revision) return;
   ({ state, token, connections: links } = payload);
+  $('#journal-version').textContent = `기록 도구 버전 ${payload.appVersion}`;
   if (!state.apps.some(app => app.id === selected)) selected = state.apps[0]?.id ?? '';
   render();
 }

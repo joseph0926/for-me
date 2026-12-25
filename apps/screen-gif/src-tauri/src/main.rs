@@ -124,8 +124,14 @@ fn main() {
             let gif = MenuItem::with_id(app, "gif", "GIF 녹화", true, None::<&str>)?;
             let mp4 = MenuItem::with_id(app, "mp4", "MP4 녹화", true, None::<&str>)?;
             let stop_item = MenuItem::with_id(app, "stop", "정지", false, None::<&str>)?;
+            let version = MenuItem::new(
+                app,
+                format!("버전 {}", app.package_info().version),
+                false,
+                None::<&str>,
+            )?;
             let quit = MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&gif, &mp4, &stop_item, &quit])?;
+            let menu = Menu::with_items(app, &[&gif, &mp4, &stop_item, &version, &quit])?;
             let mut tray = TrayIconBuilder::with_id("main")
                 .menu(&menu)
                 .show_menu_on_left_click(true)

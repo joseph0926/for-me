@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { version } from "../src-tauri/tauri.conf.json";
 import { Icon } from "./Icon";
 import logo from "./assets/screen-note-logo.png";
 import { toolNames } from "./document";
@@ -11,7 +12,10 @@ export function StudioHeader({ name, onOpen, children }: {
 }) {
   return (
     <header className="studio-header">
-      <div className="brand"><img src={logo} width="34" height="34" alt="" />Screen Note</div>
+      <div className="brand">
+        <img src={logo} width="34" height="34" alt="" />
+        <span>Screen Note<small>버전 {version}</small></span>
+      </div>
       {name && <span className="document-name" title={name}>{name}</span>}
       <div className="header-actions">
         <button onClick={onOpen} aria-label={name ? "다른 이미지 열기" : "파일 열기"}><Icon name="open" />열기</button>

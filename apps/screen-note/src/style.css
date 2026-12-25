@@ -62,7 +62,8 @@ svg { width: 19px; height: 19px; flex: none; }
   display: flex;
   align-items: center;
 }
-.brand { flex: none; gap: 9px; font-size: 19px; font-weight: 750; letter-spacing: -.065em; }
+.brand { flex: none; gap: 9px; font-size: 19px; font-weight: 750; line-height: 1.15; letter-spacing: -.065em; }
+.brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 450; letter-spacing: normal; }
 .document-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-left: 1px solid var(--line); padding-left: 16px; color: var(--muted); }
 .header-actions { margin-left: auto; flex-shrink: 0; gap: 6px; }
 .header-actions button { min-height: 34px; }

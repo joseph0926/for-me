@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import dev.forme.gallery.BuildConfig
 import dev.forme.gallery.R
 import dev.forme.gallery.library.Labels
 import dev.forme.gallery.library.MediaItem
@@ -224,6 +225,14 @@ private fun AlbumList(
                     colorFilter = ColorFilter.tint(Natjang.colors.faint),
                 )
             }
+        }
+        item(key = "version") {
+            Text(
+                "버전 ${BuildConfig.VERSION_NAME}",
+                Modifier.padding(start = 16.dp, top = 16.dp),
+                style = NatjangType.caption,
+                color = Natjang.colors.muted,
+            )
         }
     }
 }

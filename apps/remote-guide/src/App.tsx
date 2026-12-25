@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
+import { version } from "../package.json";
 import { sources, tracks, type Os, type Tool } from "./guide";
 import { duration, easeOut } from "./motion";
 import { loadStatuses, readChoice, saveStatuses, writeChoice, type StepStatus, type Statuses } from "./saved";
@@ -179,6 +180,7 @@ export function App() {
             </li>
           ))}
         </ul>
+        <p className="mt-6 text-[13px] text-muted">가이드 버전 {version}</p>
       </footer>
     </div>
   );

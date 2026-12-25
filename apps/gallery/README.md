@@ -12,7 +12,7 @@ Stillfold는 Android와 Mac에서 사진과 동영상을 보는 개인 갤러리
 
 ## 현재 상태
 
-현재 버전은 Android 0.7.1, Mac 0.6.2, Windows 0.3.1입니다. Android는 가상 기기에서 확인했고 휴대폰에서는 아직 확인하지 않았습니다.
+현재 버전은 Android 0.8.0, Mac 0.7.0, Windows 0.4.0입니다. Android에서는 앨범 탭의 최근 삭제됨 아래, Mac과 Windows에서는 보관함 목록의 휴지통 아래에 버전이 표시됩니다. Android 14 가상 기기와 Mac 설치본에서 확인했습니다. Windows는 화면 코드만 확인했습니다.
 
 사진이나 동영상을 크게 보고 있을 때 Mac은 `⌘+Enter`, Windows는 `Ctrl+Enter`로 전체 화면을 켜고 끕니다. 두 앱 모두 `F11`도 쓸 수 있습니다. 사진은 아래쪽 확대 버튼 오른쪽, 동영상은 재생 막대 오른쪽의 화살표 버튼을 눌러도 됩니다. 전체 화면에서 좌우 방향키로 항목을 넘길 수 있습니다. `Esc`를 한 번 누르면 크게 보기로, 다시 누르면 목록으로 돌아갑니다. [Mac 검증](docs/mac-verification.md#2026-12-14-사진과-동영상-전체-화면)과 [Windows 확인 범위](docs/verification.md#2026-12-14-windows-전체-화면-조작)를 참고하세요.
 

@@ -47,6 +47,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.forme.english.BuildConfig
 import dev.forme.english.study.GOAL_MINUTES
 import dev.forme.english.study.RecallPeriod
 import dev.forme.english.study.RecordSummary
@@ -146,6 +147,11 @@ fun RecordScreen(summary: RecordSummary, today: LocalDate, modifier: Modifier = 
         })
         MonthCalendar(summary, today)
         footer()
+        Text(
+            "버전 ${BuildConfig.VERSION_NAME}",
+            modifier = Modifier.padding(top = 24.dp),
+            style = TextStyle(fontSize = 13.sp, color = colors.muted),
+        )
     }
 }
 
