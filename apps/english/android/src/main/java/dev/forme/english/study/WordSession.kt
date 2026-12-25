@@ -46,7 +46,7 @@ enum class QuizFormat(val code: String) {
 /** 복습의 첫 답은 항상 보기 없이 뜻을 묻고, 이어지는 연습에서 이 형식을 쓴다. */
 internal fun practiceFormat(word: Word): QuizFormat = when (word.id) {
     in pairByWord -> QuizFormat.Place
-    in phraseByWord -> QuizFormat.Arrange
+    in phrasesByWord -> QuizFormat.Arrange
     else -> QuizFormat.Spell
 }
 
@@ -92,7 +92,7 @@ data class SessionItem(
 
     /** 배열 정답을 낱말 카드로 나눈 것. 문장부호는 앞 낱말에 붙여 둔다. */
     val pair: WordPair? get() = pairByWord[word.id]
-    val phrase: Phrase? get() = phraseByWord[word.id]
+    val phrase: Phrase? get() = phrasesByWord[word.id]?.getOrNull(sentenceIndex)
     val arrangeAnswer: List<String> get() = if (format == QuizFormat.Place) {
         val prompts = requireNotNull(pair)
         if (sentenceIndex % 2 == 0) listOf(prompts.first, prompts.second) else listOf(prompts.second, prompts.first)
@@ -102,7 +102,7 @@ data class SessionItem(
     val arrangeTiles: List<String>
         get() {
             val answer = arrangeAnswer
-            val seed = (word.id + sentence.en).sumOf { it.code }
+            val seed = (word.id + (phrase?.english ?: sentence.en)).sumOf { it.code } + retries
             val shuffled = answer.shuffled(Random(seed))
             if (format == QuizFormat.Place) return shuffled
             return if (shuffled == answer && answer.size > 1) answer.drop(1) + answer.first() else shuffled
@@ -215,9 +215,12 @@ data class WordSession(
             (response !in listOf(Grade.Pass.code, Grade.Fail.code) || (meaningAttempt.isNullOrBlank() && response == Grade.Pass.code))
         ) return this to null
         val right = item.isCorrect(response)
-        // 틀린 단어는 다른 문장으로 이번 회차 끝에 다시 묻는다. 같은 날 다시 맞힌 결과는 간격에 세지 않는다.
+        // 배열을 틀리면 같은 문장을 다시 낸다. 같은 날 다시 맞힌 결과는 복습 간격에 세지 않는다.
         val needsRetry = !right || hintShown || (!item.counted && item.format == QuizFormat.Choice)
         val queue = when {
+            item.format == QuizFormat.Arrange -> if (!right && item.retries < MAX_RETRIES) {
+                queue + item.copy(counted = false, retries = item.retries + 1)
+            } else queue
             mode == SessionMode.Learn -> if (!right && item.format == QuizFormat.Meaning && item.counted && item.retries == 0) {
                 addLearningRetry()
             } else queue

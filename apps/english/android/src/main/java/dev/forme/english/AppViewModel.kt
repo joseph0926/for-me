@@ -208,7 +208,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     sessionRandom(today),
                     records.words.filter { it.stage >= FILLER_MIN_STAGE && (it.due == null || it.due > today) }.mapNotNull { words[it.wordId] },
                 )
-                WordRun(store.startSession(SessionKind.Review, started, today), session.copy(spacingWords = (session.spacingWords + familiar).distinctBy { it.id }))
+                val prepared = store.selectArrangements(session)
+                WordRun(store.startSession(SessionKind.Review, started, today), prepared.copy(spacingWords = (session.spacingWords + familiar).distinctBy { it.id }))
             }
             TaskKind.Learn -> {
                 val ids = newWordQueue(pack, records).take(task.remaining)
@@ -216,7 +217,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val known = records.words.filter { it.stage >= FILLER_MIN_STAGE }.mapNotNull { words[it.wordId] }
                 val fillers = known.shuffled(sessionRandom(today)).take(ids.size + 4) + familiar
                 val session = WordSession.learn(ids.map(words::getValue), fillers, sessionRandom(today))
-                WordRun(store.startSession(SessionKind.Learn, started, today), session)
+                val prepared = store.selectArrangements(session)
+                WordRun(store.startSession(SessionKind.Learn, started, today), prepared)
             }
             TaskKind.Short, TaskKind.Reading -> {
                 val passage = task.passage ?: return null

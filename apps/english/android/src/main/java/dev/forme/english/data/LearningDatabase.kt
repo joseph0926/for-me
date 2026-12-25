@@ -1,5 +1,6 @@
 package dev.forme.english.data
 
+import dev.forme.english.study.ArrangementAttempt
 import dev.forme.english.study.ReviewAttempt
 import android.content.Context
 import androidx.room.AutoMigration
@@ -131,6 +132,16 @@ interface LearningDao {
     @Query("""SELECT EXISTS(SELECT 1 FROM answers WHERE wordId = :wordId AND id < :answerId
         AND format IN ('meaning', 'word_meaning') AND grade = 'fail' AND TRIM(firstResponse) = :response)""")
     suspend fun repeatedMeaningError(wordId: String, answerId: Long, response: String): Boolean
+
+    @Query("""
+        SELECT wordId, sentenceIndex, grade FROM answers
+        WHERE id IN (
+            SELECT MAX(id) FROM answers
+            WHERE wordId IN (:wordIds) AND format = 'arrange' AND sentenceIndex IS NOT NULL
+            GROUP BY wordId
+        )
+    """)
+    suspend fun lastArrangements(wordIds: List<String>): List<ArrangementAttempt>
 
     @Query("SELECT * FROM word_progress WHERE wordId = :wordId")
     suspend fun progressOf(wordId: String): WordProgressRow?

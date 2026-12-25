@@ -57,7 +57,7 @@ import java.time.LocalDate
 
 // 단어 복습과 새 단어 익히기. 완성작 "밑줄" screens/WordSession.tsx의 화면을 옮긴다(r1 문제 화면의 틀, r2 단어 복습 카드).
 
-// 틀린 단어를 같은 날 다시 묻는다는 안내. 다시 물을 때는 늘 다른 문장을 고른다.
+// 틀린 단어를 같은 날 다시 묻는다는 안내. 배열 문제는 틀린 문장을 그대로 다시 낸다.
 private const val RETRY_NOTICE = "끝에 다른 문장으로 한 번 더 나와요"
 
 // 힌트를 보고 맞히면 간격을 올리지 않는다. 맞았다는 띠에 그 이유를 함께 적는다.
@@ -282,6 +282,10 @@ private fun BandDetail(session: WordSession) {
     // 쓰기는 예문 속 형태를 정답으로 알려 준다. 원형으로 써도 맞힌 것으로 봤다면 그 사실도 알린다.
     if (item.format == QuizFormat.Spell && (!correct || session.picked?.trim()?.lowercase() != item.target.lowercase())) {
         BandText("이 문장에서는 ${item.target}")
+    }
+    if (item.format == QuizFormat.Arrange && !correct && item.retries < MAX_RETRIES) {
+        BandText("끝에 이 문장을 다시 배열해요", muted = true)
+        return
     }
     if (session.mode == SessionMode.Learn) {
         if (item.counted && item.format == QuizFormat.Meaning) {

@@ -17,6 +17,7 @@ import dev.forme.english.study.QuizFormat
 import dev.forme.english.study.SessionItem
 import dev.forme.english.study.SessionKind
 import dev.forme.english.study.WordProgress
+import dev.forme.english.study.WordSession
 import dev.forme.english.study.nextDue
 import dev.forme.english.study.nextStage
 import java.time.LocalDate
@@ -55,6 +56,18 @@ private fun sessionRecords(rows: List<SessionRow>) = LearningRecords(
  */
 class LearningStore(private val database: LearningDatabase) {
     private val dao = database.dao()
+
+    /** 당일 재연습 목록과 달리 새 단어 학습과 오래전 복습의 마지막 배열 답도 이어 간다. */
+    suspend fun selectArrangements(session: WordSession): WordSession {
+        val ids = session.queue.filter { it.format == QuizFormat.Arrange }.map { it.word.id }
+        if (ids.isEmpty()) return session
+        val last = dao.lastArrangements(ids).associateBy { it.wordId }
+        return session.copy(queue = session.queue.map { item ->
+            if (item.format == QuizFormat.Arrange) {
+                item.copy(sentenceIndex = last[item.word.id]?.nextIndex() ?: 0)
+            } else item
+        })
+    }
 
     suspend fun exportSnapshot(): LearningExport = database.withTransaction {
         LearningExport(
