@@ -15,7 +15,7 @@ internal fun prefersCpuDecoding(mime: String?, width: Int, height: Int): Boolean
 
 /** 형식을 읽지 못하면 false를 돌려 하드웨어에 맡긴다. */
 internal fun readPrefersCpuDecoding(resolver: ContentResolver, uri: Uri): Boolean =
-    readVideoTrack(resolver, uri) { _, format ->
+    readVideoFormat(resolver, uri) { format ->
         prefersCpuDecoding(
             format.getString(MediaFormat.KEY_MIME),
             format.getInteger(MediaFormat.KEY_WIDTH),

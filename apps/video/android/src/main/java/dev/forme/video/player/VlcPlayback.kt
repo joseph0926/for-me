@@ -37,8 +37,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.videolan.libvlc.LibVLC
@@ -48,12 +46,44 @@ import org.videolan.libvlc.interfaces.IMedia
 import org.videolan.libvlc.interfaces.IVLCVout
 import org.videolan.libvlc.util.VLCVideoLayout
 import java.io.IOException
+import kotlin.math.abs
 
 /**
  * 재생 중 가로로 끈 손을 이 시간 안에 떼면 재생을 멈추지 않고 손을 뗄 때 한 번만 이동한다.
  * 넘기면 일시정지하고 중간 장면을 보여 준다. 실제 휴대폰에서 재기 전의 임시값이며 근거는 docs/seek-player-strategies.md에 있다.
  */
 private const val SHORT_DRAG_LIMIT_MS = 400L
+
+/** A16에서 재생 중 10초 이동이 받아들이는 도착 오차. 이 안에 기준 장면이 없으면 정확히 이동한다. */
+private const val MAX_SKIP_ERROR_MS = 5_000L
+
+/** 끄는 동안 고른 시각의 장면을 새로 요청하는 간격. */
+private const val PREVIEW_INTERVAL_MS = 100L
+
+/** A16에서 끌기 시작해 첫 장면을 고르기까지 두는 시간. 손이 어느 쪽으로 가는지 알 만큼만 기다린다. */
+private const val FIRST_SYNC_PREVIEW_MS = 30L
+
+/** A16에서 끄는 동안 보여 줄 장면을 새로 고르는 간격. 더 잦으면 앞에 요청한 장면이 나오기 전에 취소된다. */
+private const val SYNC_PREVIEW_INTERVAL_MS = 200L
+
+/** A16에서 끌던 손이 이만큼 머물면 고른 시각의 장면을 보여 준다. */
+private const val PREVIEW_SETTLE_MS = 200L
+
+/** A16에서 손이 떨리거나 천천히 움직일 때 정확한 장면을 다시 요청하는 간격. 앞 요청이 그림을 낼 시간을 준다. */
+private const val EXACT_PREVIEW_INTERVAL_MS = 800L
+
+/**
+ * 영상의 끝을 고르면 미리 읽는 양에 이만큼을 더해 앞선 장면을 요청한다. 음성과 영상의 길이가 조금 달라도 파일 끝에 닿지 않을 여유다.
+ * 멈춘 채 파일 끝까지 읽으면 재생기가 마지막 그림을 놓지 않아 다른 위치를 골라도 그대로 남는다(QA-045).
+ * 길이와 같은 시각을 요청하면 MKV는 옮기지 못한 채 푸는 상태만 비워 다음 기준 장면까지 깨진 그림을 낸다(QA-048).
+ */
+private const val END_MARGIN_MS = 500L
+
+/** 멈춘 채 보여 줄 영상을 연 뒤 출력 화면을 기다리는 한도. 넘기면 그냥 멈춰, 풀지 못하는 영상이 소리만 재생하지 않게 한다. */
+private const val VOUT_WAIT_LIMIT_MS = 1_000L
+
+/** 새로 연 영상을 멈춘 뒤 풀던 장면이 마저 나올 때까지 두는 시간. */
+private const val DECODER_SETTLE_MS = 100L
 
 /** 영상 형식을 읽는 데 이보다 오래 걸리면 기다리지 않고 하드웨어로 연다. 클라우드 파일은 읽기가 늦을 수 있다. */
 private const val DECODER_LOOKUP_LIMIT_MS = 500L
@@ -73,7 +103,6 @@ data class PlaybackUiState(
     val title: String = "",
     val startup: PlaybackStartup = PlaybackStartup.OpeningFile,
     val playing: Boolean = false,
-    val positionMs: Long = 0,
     val durationMs: Long = 0,
     val seekable: Boolean = false,
     val error: Int? = null,
@@ -100,13 +129,16 @@ class VlcPlayback(
 ) {
     var state by mutableStateOf(PlaybackUiState())
         private set
+    /** 재생 중 계속 바뀌므로 [state]와 나눠, 시각을 보여 주는 곳만 다시 그리게 한다. */
+    var positionMs by mutableLongStateOf(0L)
+        private set
     private var lib: LibVLC? = null
     private var player: MediaPlayer? = null
     internal val subtitles = SubtitleControls(context, uri, folder) { player }
     internal var subtitleSeekRevision by mutableLongStateOf(0L)
         private set
 
-    internal fun subtitleTimeMs(): Long = progress.pendingSeekMs ?: player?.time?.takeIf { it >= 0 } ?: state.positionMs
+    internal fun subtitleTimeMs(): Long = progress.pendingSeekMs ?: player?.time?.takeIf { it >= 0 } ?: positionMs
 
     private val replayScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var descriptor: ParcelFileDescriptor? = null
@@ -119,18 +151,39 @@ class VlcPlayback(
     private var ended = false
     private var lastSaveAtMs = 0L
     private var seekIssuedFor: Long? = null
-    private var pausedNearEnd = false
+    /** 재생기가 목표 뒤로 미리 읽는 시간. */
+    private var readAheadMs = 0L
+    /**
+     * 멈춘 채 보여 줄 영상을 새로 열어 아직 멈추지 않았다. 출력 화면이 생긴 뒤에 멈추고, 그때까지 장면을 요청하지 않는다(QA-047).
+     * 출력 화면보다 먼저 멈추면 재생기가 그 화면에는 멈춤을 알리지 않아 늦게 풀린 장면을 버린다.
+     * 멈추기 전에 옮기면 풀던 장면이 지워지지 않고 남아 다음에 고른 장면 대신 나온다.
+     */
+    private var openingPaused = false
     private val smoothSeeking = useSmoothSeeking(Build.MANUFACTURER, Build.MODEL)
     /** A16에서는 모든 영상을 CPU로 푼다. 다른 기기는 [open]에서 영상 형식을 보고 정한다. */
     private var decodeOnCpu = smoothSeeking
-    private var tapLookup: Job? = null
-    private val frameReader = Mutex()
+    private val syncFrames = SyncFrameFinder(context.contentResolver, accessUri)
+    private var syncLookup: Job? = null
+    /** 기준 장면을 찾는 동안의 목표. 이어서 누른 10초 이동은 여기서부터 센다. */
+    private var lookupTargetMs: Long? = null
     private var scrubbing = false
     private var previewScheduled = false
+    /** 재생기에 마지막으로 요청한 장면의 시각. 끄는 동안에는 지금 보이는 그림으로 여긴다. */
+    private var shownFrameMs = 0L
+    /** 끄는 동안 앞서 장면을 고를 때의 위치. 손이 가는 방향을 여기서부터 잰다. */
+    private var previewedMs = 0L
+    private var exactPreviewAtMs = 0L
+    private var previewLookup: Job? = null
     private val handler = Handler(Looper.getMainLooper())
     private val previewSeek = Runnable {
         previewScheduled = false
-        applySeek()
+        if (smoothSeeking) previewSyncFrame() else applySeek()
+    }
+    private val settlePreview = Runnable { previewExactFrame() }
+    private val pauseWithoutVout = Runnable { if (openingPaused) player?.pause() }
+    private val finishOpeningPaused = Runnable {
+        openingPaused = false
+        player?.let { requestFrame(it, progress.positionMs) }
     }
     /** 재생 중 시작한 가로 끌기가 아직 짧은 끌기일 때의 목표 위치. 중간 장면 미리보기로 넘어가면 null이다. */
     private var heldDragTargetMs: Long? = null
@@ -178,7 +231,8 @@ class VlcPlayback(
             descriptor = document.descriptor
             opened = null
             progress = PlaybackProgress(saved?.positionMs ?: 0)
-            state = state.copy(title = document.title, positionMs = progress.positionMs)
+            positionMs = progress.positionMs
+            state = state.copy(title = document.title)
             if (FontCacheWarmup.preparing) {
                 state = state.copy(startup = PlaybackStartup.PreparingFonts)
                 FontCacheWarmup.awaitFinished()
@@ -278,10 +332,9 @@ class VlcPlayback(
             reattachLostViews()
             playIfRequested()
         } else {
-            tapLookup?.cancel()
+            cancelSyncLookup()
             seekClock.pause(SystemClock.elapsedRealtime())
-            handler.removeCallbacks(previewSeek)
-            previewScheduled = false
+            endPreview()
             scrubbing = false
             cancelDragHold()
             save()
@@ -306,7 +359,7 @@ class VlcPlayback(
     }
 
     private fun pauseByUser() {
-        tapLookup?.cancel()
+        cancelSyncLookup()
         if (closed) return
         changePlayIntent(false)
         seekClock.pause(SystemClock.elapsedRealtime())
@@ -327,19 +380,21 @@ class VlcPlayback(
         }
         state = state.copy(error = null)
         if (needsInitialStart) {
-            // 멈춘 화면을 복원할 때도 start-paused 입력을 열어 첫 장면과 길이를 준비한다.
-            setMedia(active)
+            // 멈춘 화면을 복원할 때도 입력을 열어 첫 장면과 길이를 준비한다.
+            setMedia(active, progress.positionMs)
             needsInitialStart = false
         }
         if (wantsToPlay()) {
-            pausedNearEnd = false
+            cancelOpeningPaused()
             seekClock.start(SystemClock.elapsedRealtime())
         }
         if (ended) {
-            restartMedia(active)
+            restartMedia(active, progress.positionMs)
         } else {
             restorePosition()
             active.play()
+            // 새로 연 영상을 멈추기 전에 재생을 누르면 이미 재생 상태라 재생 알림이 오지 않는다.
+            if (wantsToPlay() && active.isPlaying) state = state.copy(playing = true)
         }
     }
 
@@ -348,46 +403,115 @@ class VlcPlayback(
             previewSeek(positionMs)
             return
         }
-        tapLookup?.cancel()
+        seekToSyncFrame(positionMs)
+    }
+
+    /**
+     * 현재 위치에서 [deltaMs]만큼 옮기고 실제로 요청한 이동 거리를 돌려준다.
+     * A16에서 재생 중이면 목표 가까이의 기준 장면으로 가 화면을 멈추지 않는다. 그 밖에는 고른 시각으로 정확히 간다.
+     */
+    fun skipBy(deltaMs: Long): Long {
+        if (!state.seekable || closed || state.error != null) return 0
+        val startMs = lookupTargetMs ?: positionMs
+        val targetMs = (startMs + deltaMs).coerceIn(0, state.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE)
+        if (smoothSeeking && state.playing && wantsToPlay() && !scrubbing) {
+            seekToSyncFrame(targetMs, MAX_SKIP_ERROR_MS)
+        } else {
+            previewSeek(targetMs)
+            finishSeek()
+        }
+        return abs(targetMs - startMs)
+    }
+
+    private fun cancelSyncLookup() {
+        syncLookup?.cancel()
+        lookupTargetMs = null
+    }
+
+    /** 재생을 멈추지 않고 이동 방향의 기준 장면으로 간다. [maxErrorMs] 안에 없으면 [positionMs]로 정확히 이동한다. */
+    private fun seekToSyncFrame(positionMs: Long, maxErrorMs: Long = Long.MAX_VALUE) {
+        cancelSyncLookup()
         val start = currentPositionMs()
-        tapLookup = replayScope.launch {
-            // 연속으로 눌러도 파일은 한 번에 하나만 열고, 마지막 입력의 결과만 적용한다.
-            val frames = frameReader.withLock {
-                withContext(Dispatchers.IO) {
-                    readSyncFrames(context.contentResolver, accessUri, positionMs)
-                }
-            }
+        lookupTargetMs = positionMs
+        syncLookup = replayScope.launch {
+            // 연속으로 누르면 앞선 조회를 취소하고 마지막 입력의 결과만 적용한다.
+            val frames = syncFrames.find(positionMs)
+            lookupTargetMs = null
             if (closed || !visible || !state.playing || !wantsToPlay() || scrubbing ||
                 heldDragTargetMs != null || state.error != null || !state.seekable
             ) return@launch
             val now = currentPositionMs()
-            val target = chooseSyncFrame(start, now, positionMs, state.durationMs, frames)
+            val target = chooseSyncFrame(start, now, positionMs, state.durationMs, frames, maxErrorMs)
             // 기준 장면을 이미 골랐으므로 재생기가 더 앞의 장면을 다시 고르지 않게 한다.
             if (target != now) seekOnce(target, fast = false)
         }
     }
 
-    private fun currentPositionMs(): Long = player?.time?.takeIf { it >= 0 } ?: state.positionMs
+    private fun currentPositionMs(): Long = player?.time?.takeIf { it >= 0 } ?: positionMs
 
     fun previewSeek(positionMs: Long) {
-        tapLookup?.cancel()
+        cancelSyncLookup()
         if (!state.seekable || closed || state.error != null) return
-        if (!scrubbing) {
+        val starting = !scrubbing
+        if (starting) {
             scrubbing = true
+            shownFrameMs = currentPositionMs()
+            previewedMs = positionMs
             player?.pause()
             state = state.copy(playing = false)
         }
         selectPosition(positionMs)
+        if (smoothSeeking) {
+            handler.removeCallbacks(settlePreview)
+            handler.postDelayed(settlePreview, PREVIEW_SETTLE_MS)
+        }
         // 빠른 드래그는 최신 위치로 합치되, 손을 놓을 때는 마지막 위치를 바로 적용한다.
         if (!previewScheduled) {
             previewScheduled = true
-            handler.postDelayed(previewSeek, 100)
+            handler.postDelayed(previewSeek, when {
+                !smoothSeeking -> PREVIEW_INTERVAL_MS
+                starting -> FIRST_SYNC_PREVIEW_MS
+                else -> SYNC_PREVIEW_INTERVAL_MS
+            })
         }
+    }
+
+    /**
+     * A16에서 끄는 동안 보여 줄 장면을 고른다. 정확한 장면을 잇달아 요청하면 그림이 나오기 전에 다음 요청이 취소하므로
+     * 바로 보여 줄 수 있는 기준 장면을 요청한다. 더 가까운 기준 장면이 없을 만큼 조금 움직이면 지금 그림을 두고
+     * 정확한 장면을 뜸하게 요청한다.
+     */
+    private fun previewSyncFrame() {
+        if (previewLookup?.isActive == true) return
+        previewLookup = replayScope.launch {
+            val targetMs = positionMs
+            val frames = syncFrames.find(targetMs)
+            if (closed || !visible || !scrubbing) return@launch
+            val frame = choosePreviewFrame(previewedMs, targetMs, shownFrameMs, frames)
+            previewedMs = targetMs
+            if (frame != null) {
+                applySeek(frame)
+            } else if (SystemClock.elapsedRealtime() - exactPreviewAtMs >= EXACT_PREVIEW_INTERVAL_MS) {
+                previewExactFrame()
+            }
+        }
+    }
+
+    private fun previewExactFrame() {
+        exactPreviewAtMs = SystemClock.elapsedRealtime()
+        applySeek()
+    }
+
+    private fun endPreview() {
+        handler.removeCallbacks(previewSeek)
+        handler.removeCallbacks(settlePreview)
+        previewScheduled = false
+        previewLookup?.cancel()
     }
 
     /** 영상 위 가로 끌기를 시작한다. 재생 중이면 짧은 끌기로 보고 원래 영상을 계속 재생한다. */
     fun startDragSeek(positionMs: Long) {
-        tapLookup?.cancel()
+        cancelSyncLookup()
         if (!wantsToPlay() || scrubbing || !state.seekable || closed || state.error != null) return
         heldDragTargetMs = positionMs
         handler.postDelayed(startDragPreview, SHORT_DRAG_LIMIT_MS)
@@ -406,8 +530,7 @@ class VlcPlayback(
             return
         }
         if (!scrubbing) return
-        handler.removeCallbacks(previewSeek)
-        previewScheduled = false
+        endPreview()
         applySeek()
         scrubbing = false
         save()
@@ -419,7 +542,7 @@ class VlcPlayback(
         progress.seek(positionMs, fast)
         subtitleSeekRevision++
         seekIssuedFor = null
-        state = state.copy(positionMs = progress.positionMs)
+        this.positionMs = progress.positionMs
     }
 
     /** 재생을 멈추지 않고 한 번 이동한다. 짧은 끌기에서만 재생기가 기준 장면을 고른다. */
@@ -436,38 +559,37 @@ class VlcPlayback(
         heldDragTargetMs = null
     }
 
-    // 60초 시험 영상에서 59초와 끝으로 이동한 뒤에 재현됐다. 영상마다 경계가 같다고 볼 수는 없다.
-    private fun inLastSecond(positionMs: Long): Boolean =
-        positionMs > 0 && progress.durationMs > 0 && progress.durationMs - positionMs <= 1_000
-
-    private fun applySeek() {
-        if (closed || !visible || progress.pendingSeekMs == null) return
+    /** 고른 위치를 재생기에 요청한다. [frameMs]를 주면 고른 위치는 그대로 두고 화면에만 그 장면을 보여 준다. */
+    private fun applySeek(frameMs: Long? = null) {
+        val target = progress.pendingSeekMs ?: return
+        if (closed || !visible) return
         val active = player ?: return
-        // 일시정지한 채 끝에 도달한 뒤에는 위치를 바꿔도 마지막 화면이 남을 수 있다.
-        // 마지막 1초 안에서 계속 끄는 동안은 다시 열지 않고, 벗어날 때 한 번만 복구한다.
-        val leavingEnd = pausedNearEnd && !wantsToPlay() && !inLastSecond(progress.positionMs)
-        if (ended || leavingEnd) {
-            restartMedia(active)
-        } else {
-            restorePosition()
-        }
+        if (ended) restartMedia(active, frameMs ?: target) else requestFrame(active, frameMs ?: target)
     }
 
-    private fun setMedia(active: MediaPlayer) {
+    private fun setMedia(active: MediaPlayer, startMs: Long) {
         val media = Media(checkNotNull(lib), checkNotNull(descriptor).fileDescriptor)
         try {
             media.setHWDecoderEnabled(!decodeOnCpu, false)
-            // 시스템 파일 선택기가 연 기본 저장소 영상은 위치 이동 후 미리 읽는 분량을 줄인다.
-            if (accessUri.authority == "com.android.externalstorage.documents" &&
-                DocumentsContract.isDocumentUri(context, accessUri) &&
-                DocumentsContract.getDocumentId(accessUri).startsWith("primary:")) {
-                media.addOption(":file-caching=100")
+            readAheadMs = when {
+                // CPU로 풀 때는 장면 여러 개를 나눠 맡아 함께 풀므로 목표 뒤의 장면까지 받아야 목표 장면이 나온다.
+                // 멈춘 동안에는 이만큼만 미리 읽어, 짧으면 위치를 바꿔도 이전 장면이 남는다(QA-047).
+                decodeOnCpu -> 500
+                // 시스템 파일 선택기가 연 기본 저장소 영상은 위치 이동 후 미리 읽는 분량을 줄인다.
+                accessUri.authority == "com.android.externalstorage.documents" &&
+                    DocumentsContract.isDocumentUri(context, accessUri) &&
+                    DocumentsContract.getDocumentId(accessUri).startsWith("primary:") -> 100
+                // 하드웨어로 풀 때 libVLC가 정하는 기본값과 같다.
+                else -> 1_500
             }
+            media.addOption(":file-caching=$readAheadMs")
             // MKV의 내장 자막 형식은 전용 demux가 읽는다. MP4의 탐색에는 avformat을 유지한다.
             media.addOption(":demux=mkv,avformat,any")
-            media.addOption(":start-time=${progress.positionMs / 1000.0}")
-            if (!wantsToPlay() || scrubbing) media.addOption(":start-paused")
+            media.addOption(":start-time=${beforeFileEnd(startMs) / 1000.0}")
+            cancelOpeningPaused()
+            openingPaused = !wantsToPlay() || scrubbing
             active.media = media
+            shownFrameMs = startMs
         } finally {
             media.release()
         }
@@ -475,13 +597,18 @@ class VlcPlayback(
         state = state.copy(startup = PlaybackStartup.WaitingForPicture)
     }
 
+    private fun cancelOpeningPaused() {
+        openingPaused = false
+        handler.removeCallbacks(pauseWithoutVout)
+        handler.removeCallbacks(finishOpeningPaused)
+    }
+
     private fun finishWaitingForPicture() {
         if (state.startup == PlaybackStartup.WaitingForPicture) state = state.copy(startup = PlaybackStartup.Finished)
     }
 
-    private fun restartMedia(active: MediaPlayer) {
-        pausedNearEnd = false
-        // 종료된 입력과 출력 화면을 다시 연결하되 사용자가 고른 위치는 유지한다.
+    /** 끝난 입력과 출력 화면을 다시 연결하되 사용자가 고른 위치는 유지한다. 화면에는 [startMs]의 장면부터 보여 준다. */
+    private fun restartMedia(active: MediaPlayer, startMs: Long) {
         active.setEventListener(null)
         active.stop()
         active.detachViews()
@@ -496,7 +623,7 @@ class VlcPlayback(
         ended = false
         state = state.copy(ended = false)
         seekIssuedFor = null
-        setMedia(active)
+        setMedia(active, startMs)
         layout?.let(::attachPlayerViews)
         active.setEventListener { event -> if (!closed) handleEvent(event) }
         active.play()
@@ -537,14 +664,22 @@ class VlcPlayback(
     }
 
     private fun restorePosition() {
-        val target = progress.pendingSeekMs ?: return
-        val active = player ?: return
-        if (active.isSeekable && seekIssuedFor != target) {
-            if (active.setTime(target, progress.pendingFastSeek) >= 0) {
-                seekIssuedFor = target
-                pausedNearEnd = !wantsToPlay() && inLastSecond(target)
+        requestFrame(player ?: return, progress.pendingSeekMs ?: return)
+    }
+
+    private fun requestFrame(active: MediaPlayer, frameMs: Long) {
+        if (!openingPaused && active.isSeekable && seekIssuedFor != frameMs) {
+            if (active.setTime(beforeFileEnd(frameMs), progress.pendingFastSeek) >= 0) {
+                seekIssuedFor = frameMs
+                shownFrameMs = frameMs
             }
         }
+    }
+
+    /** 미리 읽어도 파일 끝에 닿지 않는 시각으로 당긴다. */
+    private fun beforeFileEnd(frameMs: Long): Long {
+        val lastMs = progress.durationMs - readAheadMs - END_MARGIN_MS
+        return if (lastMs > 0) frameMs.coerceAtMost(lastMs) else frameMs
     }
 
     private fun handleEvent(event: MediaPlayer.Event) {
@@ -553,7 +688,10 @@ class VlcPlayback(
             MediaPlayer.Event.ESAdded, MediaPlayer.Event.ESDeleted, MediaPlayer.Event.ESSelected -> subtitles.refresh()
             MediaPlayer.Event.Vout -> {
                 // 재생 시작 알림은 영상 출력보다 먼저 온다. 글꼴 준비처럼 출력이 늦어지는 동안에도 화면은 검다.
-                if (event.voutCount > 0) finishWaitingForPicture()
+                if (event.voutCount > 0) {
+                    finishWaitingForPicture()
+                    if (openingPaused) active.pause()
+                }
                 updateVideoAspect(active)
             }
             MediaPlayer.Event.Playing -> {
@@ -565,7 +703,11 @@ class VlcPlayback(
                 updateVideoAspect(active)
                 restorePosition()
                 if (!visible || !wantsToPlay() || scrubbing) {
-                    active.pause()
+                    if (openingPaused && active.videoTracksCount > 0) {
+                        handler.postDelayed(pauseWithoutVout, VOUT_WAIT_LIMIT_MS)
+                    } else {
+                        active.pause()
+                    }
                     return
                 }
                 state = state.copy(playing = true, seekable = active.isSeekable)
@@ -576,7 +718,12 @@ class VlcPlayback(
                 progress.updateDuration(active.length)
                 state = state.copy(playing = false, durationMs = progress.durationMs,
                     seekable = active.isSeekable)
-                restorePosition()
+                // 끌기 시작하며 멈춘 때다. 여기서 정확한 장면을 요청하면 [previewSyncFrame]이 먼저 요청한 장면이 취소된다.
+                if (!(smoothSeeking && scrubbing)) restorePosition()
+                if (openingPaused) {
+                    handler.removeCallbacks(pauseWithoutVout)
+                    handler.postDelayed(finishOpeningPaused, DECODER_SETTLE_MS)
+                }
                 playIfRequested()
             }
             MediaPlayer.Event.LengthChanged -> {
@@ -600,7 +747,8 @@ class VlcPlayback(
                     active.time
                 } else event.timeChanged
                 if (progress.acceptTime(position, elapsedPlayingMs = elapsedMediaMs)) {
-                    state = state.copy(positionMs = progress.positionMs, durationMs = progress.durationMs)
+                    positionMs = progress.positionMs
+                    if (state.durationMs != progress.durationMs) state = state.copy(durationMs = progress.durationMs)
                     if (now - lastSaveAtMs >= 2_000) {
                         save()
                         lastSaveAtMs = now
@@ -608,13 +756,14 @@ class VlcPlayback(
                 }
             }
             MediaPlayer.Event.EndReached -> {
-                tapLookup?.cancel()
+                cancelSyncLookup()
                 finishWaitingForPicture()
                 seekClock.reset()
                 progress.finish()
                 ended = true
                 changePlayIntent(false)
-                state = state.copy(playing = false, positionMs = 0, ended = true)
+                positionMs = 0
+                state = state.copy(playing = false, ended = true)
                 save()
                 audio.abandonAudioFocusRequest(focusRequest)
             }
@@ -649,8 +798,8 @@ class VlcPlayback(
     private fun releasePlayer() {
         replayScope.cancel()
         subtitles.close()
-        handler.removeCallbacks(previewSeek)
-        previewScheduled = false
+        syncFrames.close()
+        endPreview()
         cancelDragHold()
         player?.let {
             it.setEventListener(null)

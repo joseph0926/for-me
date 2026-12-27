@@ -34,10 +34,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.forme.video.R
 
+/** 재생 중에는 시간 문구가 바뀔 때만 재생바를 다시 그린다. 3분보다 짧은 영상은 손잡이가 뛰어 보이지 않게 더 자주 그린다. */
+internal fun seekBarPosition(positionMs: Long, durationMs: Long): Long {
+    val stepMs = if (durationMs >= 180_000) 1_000L else 250L
+    return positionMs - positionMs % stepMs
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SeekBar(
-    positionMs: Long,
+    position: () -> Long,
     durationMs: Long,
     enabled: Boolean,
     onSeek: (positionMs: Long, tapped: Boolean) -> Unit,
@@ -47,6 +53,8 @@ internal fun SeekBar(
     var dragging by remember { mutableStateOf<Float?>(null) }
     var tapping by remember { mutableStateOf(false) }
     val maximum = durationMs.toFloat().coerceAtLeast(1f)
+    val latestPosition by rememberUpdatedState(position)
+    val positionMs by remember { derivedStateOf { latestPosition() } }
     val shownPosition = (dragging ?: positionMs.toFloat()).coerceIn(0f, maximum)
     val fraction = shownPosition / maximum
     val thickness by animateDpAsState(if (dragging != null) 6.dp else 3.dp,

@@ -30,7 +30,7 @@ internal fun ExternalSubtitle(playback: VlcPlayback, controlsVisible: Boolean, r
     val state = playback.state
     var text by remember(cues) { mutableStateOf("") }
     val languageId = controls.languageId
-    val pausedPosition = if (state.playing) null else state.positionMs
+    val pausedPosition = if (state.playing) null else playback.positionMs
     LaunchedEffect(cues, languageId, controls.delayMs, state.playing, pausedPosition, playback.subtitleSeekRevision, rate) {
         do {
             val timeMs = playback.subtitleTimeMs() - controls.delayMs

@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -172,7 +173,8 @@ internal fun PlayerScreen(
         interactionVersion++
     }
     LaunchedEffect(state.loading) {
-        if (!state.loading && state.error == null && state.positionMs > 0) resumePosition = state.positionMs
+        val startMs = playback.positionMs
+        if (!state.loading && state.error == null && startMs > 0) resumePosition = startMs
     }
     // 재생기를 만든 뒤에도 첫 장면이 나오기 전까지는 화면이 검으므로 준비 표시를 유지한다.
     val starting = state.startup != PlaybackStartup.Finished && state.error == null
@@ -215,7 +217,8 @@ internal fun PlayerScreen(
                 factory = { viewContext -> VLCVideoLayout(viewContext).also(playback::attach) },
                 modifier = Modifier.fillMaxSize(),
                 update = { view ->
-                    view.keepScreenOn = state.playing
+                    // 이동하는 동안 재생기가 잠깐 멈춰도 창 설정을 바꾸지 않도록 사용자가 정한 재생 의도를 따른다.
+                    view.keepScreenOn = selection.wantsToPlay && state.error == null
                     view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
             )
@@ -245,15 +248,12 @@ internal fun PlayerScreen(
                     if (controlsVisible && !touchExploration) controlsVisible = false else touchControls()
                 }
                 val seekByTap = { zone: TapZone ->
-                    val current = playback.state
-                    if (current.seekable && current.error == null) {
+                    if (state.seekable && state.error == null) {
                         // 이동한 위치를 볼 수 있게 아래 시간과 재생바를 띄운다. 나머지 조작은 표시가 끝난 뒤 돌아온다.
                         touchControls()
                         resumePosition = null
                         val direction = if (zone == TapZone.Left) -1 else 1
-                        playback.previewSeek(current.positionMs + direction * SEEK_STEP_SECONDS * 1_000L)
-                        val movedMs = abs(playback.state.positionMs - current.positionMs)
-                        playback.finishSeek()
+                        val movedMs = playback.skipBy(direction * SEEK_STEP_SECONDS * 1_000L)
                         seekFlash = nextSeekFlash(seekFlash, zone, movedMs)
                     }
                 }
@@ -305,7 +305,7 @@ internal fun PlayerScreen(
                                     current.durationMs > 0 && current.error == null
                                 if (active) {
                                     pendingTap.cancel()
-                                    startMs = current.positionMs
+                                    startMs = playback.positionMs
                                     distancePx = 0f
                                     seeking = true
                                     resumePosition = null
@@ -393,8 +393,7 @@ internal fun PlayerScreen(
                                     state.seekable && !seeking && state.error == null) {
                                     touchControls()
                                     resumePosition = null
-                                    playback.previewSeek(state.positionMs - 10_000)
-                                    playback.finishSeek()
+                                    playback.skipBy(-SEEK_STEP_SECONDS * 1_000L)
                                 }
                                 VideoIconButton(
                                     onClick = { touchControls(); playback.togglePlayback() },
@@ -418,8 +417,7 @@ internal fun PlayerScreen(
                                     state.seekable && !seeking && state.error == null) {
                                     touchControls()
                                     resumePosition = null
-                                    playback.previewSeek(state.positionMs + 10_000)
-                                    playback.finishSeek()
+                                    playback.skipBy(SEEK_STEP_SECONDS * 1_000L)
                                 }
                             }
                             // 끝까지 본 영상이 폴더 목록에서 연 것이면 같은 폴더의 다음 영상을 다시 보기 아래에 둔다.
@@ -459,9 +457,14 @@ internal fun PlayerScreen(
                             )
                         }
                         // 숨은 동안 재생 시간 변경으로 슬라이더와 시간 문구를 매번 갱신하지 않는다.
-                        val barPosition = if (controlsVisible) state.positionMs else remember(playback) { state.positionMs }
+                        val hiddenPosition = remember(controlsVisible) {
+                            Snapshot.withoutReadObservation { playback.positionMs }
+                        }
                         SeekBar(
-                            positionMs = dragSeek?.targetMs ?: barPosition,
+                            position = {
+                                dragSeek?.targetMs
+                                    ?: seekBarPosition(if (controlsVisible) playback.positionMs else hiddenPosition, state.durationMs)
+                            },
                             durationMs = state.durationMs,
                             enabled = state.seekable && state.durationMs > 0 && state.error == null,
                             onSeek = { positionMs, tapped ->
