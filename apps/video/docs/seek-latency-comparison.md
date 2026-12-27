@@ -35,7 +35,7 @@
 
 ## 내부 저장소에서 미리 읽는 시간
 
-VLC는 로컬 파일 입력에서 `file-caching` 값을 읽어 영상과 소리의 출력 시각을 준비한다. 두 번째 변경에서는 시스템 문서 제공자(`com.android.externalstorage.documents`)가 기본 저장소(`primary:`)의 파일을 열어 준 경우에만 이 값을 100ms로 지정했다. 클라우드와 다른 앱이 직접 제공하는 파일, 이동식 저장소에는 기존 설정을 쓴다. 장면을 정확히 찾는 방식과 가로 끌기 미리보기는 0.8.1과 같다. [VLC 파일 입력 구현](https://github.com/videolan/vlc/blob/3.0.x/modules/access/file.c) / [VLC 옵션 정의](https://github.com/videolan/vlc/blob/3.0.x/src/libvlc-module.c)
+VLC는 로컬 파일 입력에서 `file-caching` 값을 읽어 영상과 소리의 출력 시각을 준비한다. 두 번째 변경에서는 시스템 문서 제공자(`com.android.externalstorage.documents`)가 기본 저장소(`primary:`)의 파일을 열어 준 경우에만 이 값을 100ms로 지정했다. 클라우드와 다른 앱이 직접 제공하는 파일, 이동식 저장소에는 기존 설정을 쓴다. (0.18.0부터 CPU로 푸는 영상은 저장 위치와 상관없이 500ms를 쓴다. [이유와 측정](verification.md#2026-12-27-a16에서-끄는-동안-장면을-보여-주는-0180)) 장면을 정확히 찾는 방식과 가로 끌기 미리보기는 0.8.1과 같다. [VLC 파일 입력 구현](https://github.com/videolan/vlc/blob/3.0.x/modules/access/file.c) / [VLC 옵션 정의](https://github.com/videolan/vlc/blob/3.0.x/src/libvlc-module.c)
 
 미리 읽는 시간을 줄이면 읽기 속도가 불규칙할 때 끊길 여지가 있다. 같은 2시간 파일을 각 빌드에서 조작 없이 약 12초 재생했을 때 영상 번호는 양쪽 모두 12.0초 진행했다. 녹화에서 다음 번호가 보이기까지 가장 길었던 간격은 0.8.1에서 66ms, 변경 후 51ms였다. 이 짧은 정상 재생 검사는 장시간 시청, 고해상도 영상, 소리 출력이나 실기에서의 발열까지 다루지 않는다.
 
