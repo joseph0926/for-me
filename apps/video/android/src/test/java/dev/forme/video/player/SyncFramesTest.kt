@@ -2,6 +2,7 @@ package dev.forme.video.player
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,6 +38,36 @@ class SyncFramesTest {
     @Test fun noCandidateKeepsTarget() {
         assertEquals(58_110L, chooseSyncFrame(52_000, 52_100, 58_110, 456_000, SyncFrames()))
         assertEquals(58_110L, chooseSyncFrame(52_000, 52_100, 58_110, 59_000, frames))
+    }
+
+    @Test fun frameBeyondAllowedErrorKeepsExactTarget() {
+        assertEquals(60_000L, chooseSyncFrame(52_000, 52_100, 62_000, 456_000, SyncFrames(60_000, 72_000), maxErrorMs = 5_000))
+        assertEquals(66_000L, chooseSyncFrame(56_000, 56_100, 66_000, 456_000, SyncFrames(60_000, 72_000), maxErrorMs = 5_000))
+    }
+
+    @Test fun previewStaysBehindTheMovingFinger() {
+        assertEquals(132_000L, choosePreviewFrame(125_700, 138_800, shownMs = 120_000, SyncFrames(132_000, 144_000)))
+        assertEquals(288_000L, choosePreviewFrame(300_000, 286_000, shownMs = 300_000, SyncFrames(276_000, 288_000)))
+    }
+
+    @Test fun firstPreviewFollowsTheFingerAfterJumpingFromPlayback() {
+        val around = SyncFrames(120_000, 132_000)
+        assertEquals(120_000L, choosePreviewFrame(125_700, 126_500, shownMs = 222_000, around))
+        assertEquals(132_000L, choosePreviewFrame(126_500, 125_700, shownMs = 222_000, around))
+    }
+
+    @Test fun previewKeepsAnExactPictureWhenTheFingerTrembles() {
+        val around = SyncFrames(216_000, 228_000)
+        assertNull(choosePreviewFrame(217_300, 217_530, shownMs = 217_300, around))
+        assertNull(choosePreviewFrame(217_530, 217_070, shownMs = 217_300, around))
+    }
+
+    @Test fun previewDoesNotRequestTheShownFrameAgain() {
+        assertNull(choosePreviewFrame(216_500, 217_300, shownMs = 216_000, SyncFrames(216_000, 228_000)))
+    }
+
+    @Test fun previewWaitsForAnExactPictureWithoutSyncFrames() {
+        assertNull(choosePreviewFrame(200, 100, shownMs = 5_000, SyncFrames()))
     }
 
     @Test fun respectsEndsAndPlaybackDuringLookup() {
