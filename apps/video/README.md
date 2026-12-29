@@ -2,7 +2,7 @@
 
 ![장면에서 해안 열차 영상의 정보를 열고 44초부터 이어 보는 가로 재생 화면](docs/images/overview.webp)
 
-휴대폰에 저장한 파일을 재생하는 동영상 앱입니다. 앱 이름은 **장면**이며, 저장소 폴더(`apps/video`)와 앱 식별자(`dev.forme.video`)는 기존 이어보기 기록과 파일 접근 권한을 지키기 위해 바꾸지 않습니다. Android부터 개발하고, 이후 Windows와 macOS로 확장합니다.
+휴대폰에 저장한 파일을 재생하는 동영상 앱입니다. 앱 이름은 **장면**이며, 저장소 폴더(`apps/video`)와 앱 식별자(`dev.forme.video`)는 기존 이어보기 기록과 파일 접근 권한을 지키기 위해 바꾸지 않습니다. Android부터 개발했고, 2026-12-29에 [Windows 앱](windows/README.md)을 따로 만들었습니다. macOS는 이후에 확장합니다.
 
 공통 개발 절차는 [개발 절차](../../docs/development.md), 조작과 증거 수집 방법은 [QA 절차](../../docs/qa.md)를 따릅니다.
 
@@ -64,6 +64,7 @@ libVLC는 설치 후 처음 재생할 때 글꼴 캐시를 만들고, 그동안 
 
 ## 문서
 
+- [Windows 앱](windows/README.md): PC용 장면의 실행, 동작과 저장 위치
 - [범위](docs/scope.md): 만들 기능과 완료 기준
 - [기술 조사](docs/research.md): 기술 선택의 근거와 조사 결과
 - [QA](docs/qa.md): ADB 조작 방법과 확인 항목
