@@ -52,6 +52,33 @@ export const products = [
     installs: [{ kind: "android", packageId: "dev.forme.video", apk: "android/build/outputs/apk/debug" }],
   },
   {
+    id: "video-windows",
+    name: "장면 Windows",
+    dir: "apps/video/windows",
+    version: { file: "src-tauri/tauri.conf.json", jsonKey: "version" },
+    docVersion: { file: "README.md", pattern: currentVersionSentence },
+    os: "win32",
+    // 재생기 DLL(src-tauri/vendor)은 Git에 없지만 설치 파일에 들어가므로 scripts의 고정 버전도 소스로 본다.
+    sources: ["src", "src-tauri", "scripts", "index.html", "package.json", "pnpm-lock.yaml", "tsconfig.json", "vite.config.ts"],
+    builds: [
+      { label: "릴리스 실행 파일", kind: "exe", path: "src-tauri/target/release/video.exe" },
+      { label: "설치 파일", kind: "nsis", path: "src-tauri/target/release/bundle/nsis" },
+    ],
+    rebuild: { program: "pnpm", args: ["tauri", "build"] },
+    depsInstall: { program: "pnpm", args: ["install"] },
+    installs: [
+      {
+        kind: "exe",
+        label: "Windows 설치본",
+        path: "%LOCALAPPDATA%/장면/video.exe",
+        sameAs: "src-tauri/target/release/video.exe",
+        tauriBundleType: "NSS",
+        via: "installer",
+      },
+    ],
+    pnpm: ["."],
+  },
+  {
     id: "music",
     name: "Trackfold",
     dir: "apps/music",

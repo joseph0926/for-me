@@ -1,0 +1,9 @@
+This app plays video with libmpv (libmpv-2.dll), an unmodified LGPL build.
+
+License: GNU Lesser General Public License v2.1 or later
+  https://github.com/mpv-player/mpv/blob/master/LICENSE.LGPL
+Source: https://github.com/mpv-player/mpv (commit ec8b33a694)
+Build and its dependencies (FFmpeg, libplacebo, libass and others):
+  https://github.com/zhongfly/mpv-winbuild/releases/tag/2026-12-28-ec8b33a694
+
+libmpv-2.dll is a separate file next to the app. You can replace it with your own build.

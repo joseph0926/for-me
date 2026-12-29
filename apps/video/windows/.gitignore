@@ -1,0 +1,13 @@
+/node_modules/
+/dist/
+/src-tauri/target/
+/src-tauri/gen/
+# libmpv는 scripts/fetch-libmpv.mjs로 받는다. 크기가 100MB라 저장소에 넣지 않는다.
+/src-tauri/vendor/
+# 시험할 때 저장소 안에 생길 수 있는 사용자 기록과 영상을 막는다.
+/data/
+*.mkv
+*.mp4
+library.json
+history.json
+window.json

@@ -1,0 +1,163 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "장면",
+  "mainBinaryName": "video",
+  "version": "0.4.0",
+  "identifier": "local.video.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1430",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "장면",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 720,
+        "minHeight": 480,
+        "dragDropEnabled": true,
+        "visible": false,
+        "transparent": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data: thumb: http://thumb.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "vendor/libmpv-2.dll": "libmpv-2.dll",
+      "windows/THIRD-PARTY.txt": "THIRD-PARTY.txt"
+    },
+    "fileAssociations": [
+      {
+        "name": "Video.mp4",
+        "ext": [
+          "mp4",
+          "m4v"
+        ],
+        "description": "MP4 동영상",
+        "mimeType": "video/mp4"
+      },
+      {
+        "name": "Video.mkv",
+        "ext": [
+          "mkv"
+        ],
+        "description": "MKV 동영상",
+        "mimeType": "video/x-matroska"
+      },
+      {
+        "name": "Video.webm",
+        "ext": [
+          "webm"
+        ],
+        "description": "WEBM 동영상",
+        "mimeType": "video/webm"
+      },
+      {
+        "name": "Video.mov",
+        "ext": [
+          "mov"
+        ],
+        "description": "MOV 동영상",
+        "mimeType": "video/quicktime"
+      },
+      {
+        "name": "Video.avi",
+        "ext": [
+          "avi"
+        ],
+        "description": "AVI 동영상",
+        "mimeType": "video/x-msvideo"
+      },
+      {
+        "name": "Video.wmv",
+        "ext": [
+          "wmv",
+          "asf"
+        ],
+        "description": "WMV 동영상",
+        "mimeType": "video/x-ms-wmv"
+      },
+      {
+        "name": "Video.flv",
+        "ext": [
+          "flv"
+        ],
+        "description": "FLV 동영상",
+        "mimeType": "video/x-flv"
+      },
+      {
+        "name": "Video.mpeg",
+        "ext": [
+          "mpg",
+          "mpeg",
+          "vob",
+          "m2v"
+        ],
+        "description": "MPEG 동영상",
+        "mimeType": "video/mpeg"
+      },
+      {
+        "name": "Video.ts",
+        "ext": [
+          "ts",
+          "mts",
+          "m2ts"
+        ],
+        "description": "TS 동영상",
+        "mimeType": "video/mp2t"
+      },
+      {
+        "name": "Video.mobile",
+        "ext": [
+          "3gp",
+          "3g2"
+        ],
+        "description": "3GP 동영상",
+        "mimeType": "video/3gpp"
+      },
+      {
+        "name": "Video.ogv",
+        "ext": [
+          "ogv"
+        ],
+        "description": "OGV 동영상",
+        "mimeType": "video/ogg"
+      },
+      {
+        "name": "Video.mxf",
+        "ext": [
+          "mxf"
+        ],
+        "description": "MXF 동영상",
+        "mimeType": "application/mxf"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "installerHooks": "./windows/hooks.nsh",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}
