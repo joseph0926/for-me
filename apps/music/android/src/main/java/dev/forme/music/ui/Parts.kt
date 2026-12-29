@@ -213,7 +213,9 @@ fun SongRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (detail != null) {
+            if (enabled && showMp3Warning(uri)) {
+                Text(MP3_WARNING, style = MaterialTheme.typography.bodyMedium, color = Sokji.AccentText)
+            } else if (detail != null) {
                 Text(detail, style = MaterialTheme.typography.bodyMedium, color = if (enabled) Sokji.Muted else Sokji.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

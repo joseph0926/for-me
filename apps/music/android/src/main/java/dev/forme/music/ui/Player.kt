@@ -465,14 +465,18 @@ private fun QueueRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TrackCover(uri, name, 40.dp)
-        Text(
-            name,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (dim) Sokji.OnPlayerMuted else Sokji.OnPlayer,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-        )
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(
+                name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (dim) Sokji.OnPlayerMuted else Sokji.OnPlayer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (showMp3Warning(uri)) {
+                Text(MP3_WARNING, style = MaterialTheme.typography.bodyMedium, color = Sokji.AccentOnPlayer)
+            }
+        }
         trailing()
     }
 }
