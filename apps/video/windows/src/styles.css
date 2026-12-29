@@ -1,0 +1,96 @@
+@import "tailwindcss";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+
+/* 색과 서체는 Android 장면(VideoTheme.kt)과 같다. */
+:root {
+  --surface: #0b1016;
+  --raised: #202a35;
+  --hover: rgb(236 238 242 / 0.08);
+  --ink: #eceef2;
+  --muted: #aeb5c0;
+  --outline: #858d9a;
+  --on-ink: #0b1016;
+  --error: #ffb4ab;
+  /* 삭제 확인 단계의 바탕. 흰 글자와의 대비는 5.9:1이다. */
+  --danger: #b3261e;
+  --shadow: 0 14px 36px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+  --ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Pretendard Variable", Pretendard, "Malgun Gothic", system-ui, sans-serif;
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-outline: var(--outline);
+  --color-error: var(--error);
+  --ease-out: var(--ease);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* 영상은 이 웹 화면 아래에 그려진다. 바탕은 비워 두고 보관함이 스스로 바탕을 칠한다. */
+html,
+body {
+  background: transparent;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: rgb(236 238 242 / 0.22) content-box;
+}
+
+@utility pressable {
+  transition: scale 120ms var(--ease), background-color 120ms var(--ease), opacity 120ms var(--ease);
+  &:active:not(:disabled) {
+    scale: 0.95;
+  }
+}
+
+/* 줄이 수백 개여도 보이는 것만 그린다. 숫자는 줄 하나의 높이다. */
+@utility offscreen-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 94px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
