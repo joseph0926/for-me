@@ -1,39 +1,53 @@
 package dev.forme.video
 
-import dev.forme.video.data.keepDocumentAccess
-import kotlinx.coroutines.flow.combine
 import android.app.Application
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import android.os.Bundle
 import android.provider.DocumentsContract
-import androidx.core.content.edit
-import androidx.lifecycle.AndroidViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import androidx.core.net.toUri
+import androidx.core.os.bundleOf
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dev.forme.video.data.FolderQueue
 import dev.forme.video.data.PlaybackRecord
+import dev.forme.video.data.QueuedVideo
+import dev.forme.video.data.folderQueue
+import dev.forme.video.data.keepDocumentAccess
+import dev.forme.video.data.readVideoFolder
 import dev.forme.video.player.VideoScale
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-data class VideoSelection(
+class VideoSelection(
     val uri: Uri,
     val sequence: Long,
     val accessUri: Uri = uri,
-    val queue: FolderQueue? = null,
+    queue: FolderQueue? = null,
     val savedTitle: String? = null,
     val generation: Long = 0,
 ) {
     var wantsToPlay by mutableStateOf(true)
+    var queue by mutableStateOf(queue)
+        internal set
 }
 
-class VideoViewModel(application: Application) : AndroidViewModel(application) {
+class VideoViewModel(application: Application, saved: SavedStateHandle) : AndroidViewModel(application) {
     internal val folders = (application as VideoApplication).folders
     val repository = (application as VideoApplication).repository
     private val mutableSelection = MutableStateFlow<VideoSelection?>(null)
@@ -54,6 +68,61 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     /** 모든 영상에 쓰는 화면 모드. 앱을 다시 시작해도 유지한다. */
     var videoScale by mutableStateOf(VideoScale.fromStored(playerSettings.getString(VIDEO_SCALE_KEY, null)))
         private set
+
+    init {
+        saved.get<Bundle>(PAUSED_SCREEN)?.let(::restorePausedScreen)
+        // 화면이 저장될 때의 재생 의도만 읽는다. 뒤로 가거나 다시 재생하면 이전 일시정지는 남기지 않는다.
+        saved.setSavedStateProvider(PAUSED_SCREEN) {
+            val current = selection.value
+            if (current == null || current.wantsToPlay) Bundle() else bundleOf(
+                "uri" to current.uri.toString(),
+                "access" to current.accessUri.toString(),
+                "sequence" to current.sequence,
+                "title" to current.savedTitle,
+                "tree" to current.queue?.tree?.toString(),
+                "directory" to current.queue?.directoryId,
+            )
+        }
+    }
+
+    private fun restorePausedScreen(screen: Bundle) {
+        val address = screen.getString("uri") ?: return
+        val access = screen.getString("access")?.toUri() ?: return
+        val title = screen.getString("title")
+        val tree = screen.getString("tree")?.toUri()
+        val directory = screen.getString("directory")
+        // 폴더 전체를 화면 상태에 넣지 않는다. 현재 영상의 자막은 바로 찾고 다음 영상 순서는 다시 읽는다.
+        val queue = if (tree != null && directory != null) {
+            val video = QueuedVideo(DocumentsContract.getDocumentId(access), title.orEmpty())
+            FolderQueue(tree, directory, listOf(video), 0)
+        } else null
+        sequence = screen.getLong("sequence")
+        val current = VideoSelection(address.toUri(), sequence, access, queue, title, repository.generation(address))
+        current.wantsToPlay = false
+        mutableSelection.value = current
+        if (queue != null) restoreQueue(current, queue)
+    }
+
+    private fun restoreQueue(current: VideoSelection, queue: FolderQueue) {
+        val id = queue.current?.documentId ?: return
+        viewModelScope.launch {
+            val listing = try {
+                withContext(Dispatchers.IO) {
+                    readVideoFolder(getApplication<Application>().contentResolver, queue.tree, queue.directoryId)
+                }
+            } catch (_: IOException) {
+                return@launch
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: RuntimeException) {
+                // 폴더 제공자가 목록 조회를 거부해도 현재 파일을 따로 열 수 있다.
+                return@launch
+            }
+            if (selection.value !== current || listing.loading) return@launch
+            val restored = folderQueue(queue.tree, queue.directoryId, listing.entries, id)
+            if (restored.current != null) current.queue = restored
+        }
+    }
 
     fun changeVideoScale(scale: VideoScale) {
         videoScale = scale
@@ -116,4 +185,5 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     }
 }
 
+private const val PAUSED_SCREEN = "paused_screen"
 private const val VIDEO_SCALE_KEY = "video_scale"

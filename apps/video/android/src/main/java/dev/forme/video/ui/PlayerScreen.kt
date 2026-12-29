@@ -174,7 +174,7 @@ internal fun PlayerScreen(
     }
     LaunchedEffect(state.loading) {
         val startMs = playback.positionMs
-        if (!state.loading && state.error == null && startMs > 0) resumePosition = startMs
+        if (!state.loading && state.error == null && selection.wantsToPlay && startMs > 0) resumePosition = startMs
     }
     // 재생기를 만든 뒤에도 첫 장면이 나오기 전까지는 화면이 검으므로 준비 표시를 유지한다.
     val starting = state.startup != PlaybackStartup.Finished && state.error == null

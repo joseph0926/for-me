@@ -147,6 +147,7 @@ class VlcPlayback(
     private var visible = false
     private var closed = false
     private var needsInitialStart = true
+    private var volumeBeforeRestore: Int? = null
     private val seekClock = SeekPlaybackClock(rate)
     private var ended = false
     private var lastSaveAtMs = 0L
@@ -380,11 +381,19 @@ class VlcPlayback(
         }
         state = state.copy(error = null)
         if (needsInitialStart) {
-            // 멈춘 화면을 복원할 때도 입력을 열어 첫 장면과 길이를 준비한다.
+            // 멈춘 화면도 첫 장면을 얻으려면 입력을 열어야 한다. 준비 중에는 이 재생기의 소리만 끈다.
+            if (!wantsToPlay()) {
+                val volume = active.volume
+                if (volume >= 0 && active.setVolume(0) == 0) volumeBeforeRestore = volume
+            }
             setMedia(active, progress.positionMs)
             needsInitialStart = false
         }
         if (wantsToPlay()) {
+            volumeBeforeRestore?.let {
+                active.setVolume(it)
+                volumeBeforeRestore = null
+            }
             cancelOpeningPaused()
             seekClock.start(SystemClock.elapsedRealtime())
         }

@@ -16,7 +16,7 @@ class OpenVideoActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 회전처럼 화면만 다시 만들 때는 보던 영상을 유지한다. 프로세스가 다시 시작됐으면 받은 요청으로 다시 연다.
+        // 회전하거나 시스템이 일시정지 화면을 복원한 경우에는 이전 열기 요청을 다시 실행하지 않는다.
         if (model.selection.value == null) {
             val uri = videoUriFrom(intent) ?: return finish()
             model.openFromOtherApp(uri)
