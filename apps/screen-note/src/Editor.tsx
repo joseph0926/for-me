@@ -162,19 +162,23 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
     if (event.button !== 0 || !event.isPrimary || activeDrag.current || memo || exporting) return;
     setNotice(null);
     const point = pointer(event);
+    // 방금 만든 표시는 도구를 바꾸지 않고도 손잡이로 크기를 고칠 수 있다.
+    const corner = hitHandle(selected, point, scale, view);
+    if (corner && selected && selected.tool !== "pen" && selectedId !== null) {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setDrag({ tool: "resize", corner, original: selected, id: selectedId, start: point, end: point, pointer: event.pointerId });
+      return;
+    }
     if (tool === "select") {
-      const corner = hitHandle(selected, point, scale, view);
-      if (corner && selected && selected.tool !== "pen" && selectedId !== null) {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        setDrag({ tool: "resize", corner, original: selected, id: selectedId, start: point, end: point, pointer: event.pointerId });
-        return;
-      }
       const id = hitMark(items, point, scale);
       setSelectedId(id);
       if (id === null) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       setDrag({ tool: "move", id, original: items.get(id)!, pointer: event.pointerId, start: point, end: point });
-    } else if (tool === "memo") {
+      return;
+    }
+    setSelectedId(null);
+    if (tool === "memo") {
       setMemo({ point, text: "" });
     } else {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -189,10 +193,9 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
     const current = activeDrag.current;
     const end = pointer(event, current);
     if (!current) {
-      if (tool !== "select") return;
-      const corner = hitHandle(selected, end, scale, view);
-      const cursor = corner?.cursor ?? (hitMark(items, end, scale) === null ? "default" : "grab");
-      event.currentTarget.style.setProperty("--pointer", cursor);
+      const surface = event.currentTarget.style;
+      surface.setProperty("--handle", hitHandle(selected, end, scale, view)?.cursor ?? "");
+      if (tool === "select") surface.setProperty("--pointer", hitMark(items, end, scale) === null ? "default" : "grab");
       return;
     }
     if (current.pointer !== event.pointerId) return;
@@ -225,7 +228,6 @@ export function Editor({ image, name, initialEditing, onOpen, onEdited }: Props)
     const id = nextId.current++;
     storeMark(id, mark);
     setSelectedId(id);
-    setTool("select");
   }
 
   function finish(event: ReactPointerEvent<HTMLDivElement>) {

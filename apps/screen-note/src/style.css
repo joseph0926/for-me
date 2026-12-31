@@ -206,8 +206,8 @@ kbd:last-child { margin-right: 4px; }
   background: repeating-conic-gradient(#555951 0% 25%, #454942 0% 50%) 0 0 / 16px 16px;
   box-shadow: 0 3px 15px #0003;
 }
-.surface { position: relative; touch-action: none; user-select: none; cursor: crosshair; }
-.surface[data-mode="select"] { cursor: var(--pointer, default); }
+.surface { position: relative; touch-action: none; user-select: none; cursor: var(--handle, crosshair); }
+.surface[data-mode="select"] { cursor: var(--handle, var(--pointer, default)); }
 .surface[data-moving="true"] { cursor: grabbing; }
 .crop-outside {
   position: absolute;
