@@ -266,6 +266,18 @@ export const products = [
     pnpm: ["."],
   },
   {
+    id: "image-compare",
+    name: "그림 비교",
+    dir: "apps/image-compare",
+    version: { file: "package.json", jsonKey: "version" },
+    docVersion: { file: "README.md", pattern: currentVersionSentence },
+    sources: ["src", "scripts", "index.html", "package.json", "pnpm-lock.yaml", "tsconfig.json", "vite.config.ts", "pretendard-license.txt"],
+    builds: [{ label: "단독 HTML", kind: "dist", path: "dist" }],
+    rebuild: { program: "pnpm", args: ["run", "build"] },
+    depsInstall: { program: "pnpm", args: ["install", "--frozen-lockfile"] },
+    pnpm: ["."],
+  },
+  {
     id: "journal",
     name: "사용과 개발 기록",
     dir: "apps/journal",
