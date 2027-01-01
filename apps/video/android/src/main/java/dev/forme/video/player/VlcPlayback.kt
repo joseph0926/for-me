@@ -57,6 +57,9 @@ private const val SHORT_DRAG_LIMIT_MS = 400L
 /** A16에서 재생 중 10초 이동이 받아들이는 도착 오차. 이 안에 기준 장면이 없으면 정확히 이동한다. */
 private const val MAX_SKIP_ERROR_MS = 5_000L
 
+/** 영상 자리의 크기가 더 바뀌지 않는다고 보기까지 기다리는 시간. */
+private const val RESIZE_SETTLE_MS = 200L
+
 /** 끄는 동안 고른 시각의 장면을 새로 요청하는 간격. */
 private const val PREVIEW_INTERVAL_MS = 100L
 
@@ -160,6 +163,11 @@ class VlcPlayback(
      * 멈추기 전에 옮기면 풀던 장면이 지워지지 않고 남아 다음에 고른 장면 대신 나온다.
      */
     private var openingPaused = false
+    /**
+     * 표면을 다시 붙인 뒤 아직 재생하지 않았다. 이때 libVLC는 크기가 바뀌어도 멈춘 그림을 다시 그리지 않고, 같은 위치로
+     * 한 번 이동해도 이전 크기로 그린다. 그래서 크기가 바뀌면 표면을 새로 붙인다.
+     */
+    private var pausedSinceReattach = false
     private val smoothSeeking = useSmoothSeeking(Build.MANUFACTURER, Build.MODEL)
     /** A16에서는 모든 영상을 CPU로 푼다. 다른 기기는 [open]에서 영상 형식을 보고 정한다. */
     private var decodeOnCpu = smoothSeeking
@@ -273,6 +281,13 @@ class VlcPlayback(
 
     fun attach(view: VLCVideoLayout) {
         layout = view
+        view.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            val resized = right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop
+            if (pausedSinceReattach && resized) {
+                handler.removeCallbacks(reattachAfterResize)
+                handler.postDelayed(reattachAfterResize, RESIZE_SETTLE_MS)
+            }
+        }
         attachPlayerViews(view)
         playIfRequested()
     }
@@ -280,11 +295,20 @@ class VlcPlayback(
     private fun attachPlayerViews(view: VLCVideoLayout) {
         val active = player ?: return
         // SurfaceView로 내보낸다. 영상이 앱 화면 그리기와 따로 합성되어 조작을 띄울 때 덜 끊긴다(QA-039, A16 실험 앱 체감과
-        // 가상 기기 측정). 대신 화면이 가려지면 표면이 사라지므로 다시 보일 때 [reattachLostViews]로 연결한다.
+        // 가상 기기 측정). 대신 화면이 가려지면 표면이 사라지므로 다시 보일 때 [reattachViews]로 연결한다.
         active.attachViews(view, null, true, false)
         // 끝난 영상을 다시 열 때도 출력 화면을 새로 붙이므로 고른 화면 모드를 함께 적용한다.
         active.videoScale = videoScale.vlcType
     }
+
+    /**
+     * 회전하거나 시스템 막대가 숨는 동안에는 크기가 여러 번 바뀌므로 멎은 뒤에 한 번만 붙인다. 처음 크기로 돌아와도 그사이
+     * 그림이 사라질 수 있어 붙인다. 표면의 크기는 붙일 때도 바뀌어 되풀이되므로 [layout]의 크기를 본다.
+     */
+    private val reattachAfterResize = Runnable { if (pausedSinceReattach) reattachViews() }
+
+    /** 재생기가 찾은 음성 수. Android가 읽지 못하는 형식의 음성도 센다. */
+    internal fun audioTrackCount(): Int = player?.audioTracks.orEmpty().count { it.id >= 0 }
 
     fun setVideoScale(scale: VideoScale) {
         videoScale = scale
@@ -293,16 +317,15 @@ class VlcPlayback(
 
     /**
      * SurfaceView의 표면은 홈이나 파일 선택기로 화면이 가려지면 사라지고, libVLC는 영상 출력 연결을 끊은 뒤 다시 잇지 않는다.
-     * 다시 보일 때 끊긴 연결만 새로 붙인다. 붙어 있으면 그대로 두어 처음 열 때와 회전 때는 아무것도 하지 않는다.
+     * 다시 보일 때 끊긴 연결만 새로 붙인다. 붙어 있으면 그대로 두어 처음 열 때는 아무것도 하지 않는다.
      *
      * 다시 붙이면 libVLC가 껐던 영상 트랙을 켜는데, 디코더가 기준 화면이 아닌 곳부터 받아 다음 기준 화면까지
      * 검거나 깨진 장면이 남는다(가상 기기에서 약 5초). 표면이 준비되면 지금 위치로 정확히 다시 이동해
      * 디코더가 기준 화면부터 읽게 한다. libVLC가 알려 준 현재 시각이나 대기 중인 이동 목표로 가므로 이어보기 위치는 바뀌지 않는다.
      */
-    private fun reattachLostViews() {
+    private fun reattachViews() {
         val active = player ?: return
         val view = layout ?: return
-        if (active.vlcVout.areViewsAttached()) return
         active.detachViews()
         active.vlcVout.addCallback(object : IVLCVout.Callback {
             override fun onSurfacesCreated(vlcVout: IVLCVout) {
@@ -314,6 +337,7 @@ class VlcPlayback(
             override fun onSurfacesDestroyed(vlcVout: IVLCVout) = Unit
         })
         attachPlayerViews(view)
+        pausedSinceReattach = true
     }
 
     private fun redecodeCurrentPicture(active: MediaPlayer) {
@@ -330,7 +354,7 @@ class VlcPlayback(
     fun setVisible(visible: Boolean) {
         this.visible = visible
         if (visible) {
-            reattachLostViews()
+            if (player?.vlcVout?.areViewsAttached() == false) reattachViews()
             playIfRequested()
         } else {
             cancelSyncLookup()
@@ -720,6 +744,7 @@ class VlcPlayback(
                     return
                 }
                 state = state.copy(playing = true, seekable = active.isSeekable)
+                pausedSinceReattach = false
             }
             MediaPlayer.Event.Paused -> {
                 // 멈춘 동안에는 조작이 보이므로 첫 장면을 기다린다는 표시를 거둔다.
