@@ -3,7 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { pickVideo, player, rates, type Fit, type PlayerState, type Session } from "../api";
+import { fineRate, nextRate, pickVideo, player, rates, type Fit, type PlayerState, type Session } from "../api";
 import { clock, rateName } from "../format";
 import { Button, IconButton } from "./Button";
 import {
@@ -11,7 +11,7 @@ import {
 } from "./Icons";
 import { easeOut, Popover } from "./Menu";
 import { SeekBar } from "./SeekBar";
-import { SubtitlePanel } from "./SubtitlePanel";
+import { Stepper, SubtitlePanel } from "./SubtitlePanel";
 import { VolumeSlider } from "./VolumeSlider";
 
 const hideAfterMs = 2000;
@@ -67,9 +67,8 @@ export function PlayerScreen({ state, session, positionMs, subtitleText, onClose
     say(state.muted ? `음량 ${state.volume}` : "소리 끔");
     void player.setVolume(state.volume, !state.muted);
   };
-  const changeRate = (step: number) => {
-    const index = rates.indexOf(state.rate) + step;
-    const next = rates[Math.min(rates.length - 1, Math.max(0, index))];
+  const changeRate = (direction: 1 | -1) => {
+    const next = nextRate(state.rate, direction);
     say(`${rateName(next)}배`);
     void player.setRate(next);
   };
@@ -268,6 +267,15 @@ export function PlayerScreen({ state, session, positionMs, subtitleText, onClose
                 value={state.rate}
                 onChange={(rate) => void player.setRate(rate)}
               />
+              <Stepper
+                name="세밀하게"
+                label="재생 속도 0.05배씩"
+                tipAbove
+                value={`${rateName(state.rate)}x`}
+                onReset={() => void player.setRate(1)}
+                less={{ label: "0.05배 느리게", run: () => void player.setRate(fineRate(state.rate, -1)), disabled: state.rate <= rates[0] }}
+                more={{ label: "0.05배 빠르게", run: () => void player.setRate(fineRate(state.rate, 1)), disabled: state.rate >= rates[rates.length - 1] }}
+              />
             </Popover>
             <Popover
               above
@@ -306,7 +314,7 @@ function Segments<T extends string | number>({ name, options, value, onChange }:
       className="relative flex"
       onKeyDown={(event) => {
         const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-        if (!step) return;
+        if (!step || index < 0) return;
         event.preventDefault();
         event.stopPropagation();
         const next = options[index + step];
@@ -315,26 +323,28 @@ function Segments<T extends string | number>({ name, options, value, onChange }:
         event.currentTarget.querySelectorAll<HTMLElement>("button")[index + step]?.focus();
       }}
     >
-      {options.map((option) => (
+      {options.map((option, position) => (
         <button
           key={option.value}
           type="button"
           role="radio"
           aria-checked={option.value === value}
-          tabIndex={option.value === value ? 0 : -1}
+          tabIndex={position === Math.max(0, index) ? 0 : -1}
           onClick={() => onChange(option.value)}
           className={`h-10 w-14 rounded-[4px] text-[14px] tabular-nums hover:bg-hover focus-visible:outline-offset-[-2px] ${option.value === value ? "font-[650] text-ink" : "text-muted"}`}
         >
           {option.label}
         </button>
       ))}
-      <span
-        aria-hidden="true"
-        className="absolute bottom-0.5 left-0 h-0.5 w-14 px-3 transition-transform duration-200 ease-out"
-        style={{ transform: `translateX(${index * 100}%)` }}
-      >
-        <span className="block h-full rounded-full bg-ink" />
-      </span>
+      {index >= 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-0.5 left-0 h-0.5 w-14 px-3 transition-transform duration-200 ease-out"
+          style={{ transform: `translateX(${index * 100}%)` }}
+        >
+          <span className="block h-full rounded-full bg-ink" />
+        </span>
+      )}
     </div>
   );
 }

@@ -91,9 +91,9 @@ interface Step {
   disabled?: boolean;
 }
 
-function Stepper({ name, value, onReset, less, more, tipAbove = false }: { tipAbove?: boolean; name: string; value: ReactNode; onReset: () => void; less: Step; more: Step }) {
+export function Stepper({ name, label = `자막 ${name}`, value, onReset, less, more, tipAbove = false }: { tipAbove?: boolean; name: string; label?: string; value: ReactNode; onReset: () => void; less: Step; more: Step }) {
   return (
-    <div role="group" aria-label={`자막 ${name}`} className="flex h-10 items-center pl-2 text-[14px]">
+    <div role="group" aria-label={label} className="flex h-10 items-center pl-2 text-[14px]">
       <span className="flex-1 text-muted">{name}</span>
       <IconButton label={less.label} tipAbove={tipAbove} disabled={less.disabled} onClick={less.run}><MinusIcon size={16} /></IconButton>
       <button type="button" aria-label={`${name} 처음 값으로, 지금 ${value}`} onClick={onReset} className="h-9 w-[92px] rounded-[4px] text-center tabular-nums hover:bg-hover">

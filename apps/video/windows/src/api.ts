@@ -91,7 +91,16 @@ export interface PlayerState {
   fit: Fit;
 }
 
-export const rates = [0.5, 0.75, 1, 1.25, 1.5, 2];
+export const rates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+const fineStepsPerRate = 20;
+
+// 지금 속도보다 빠르거나 느린 다음 단계. 0.05 단위로 고른 값에서도 가까운 단계로 간다. 양 끝에서는 그대로 둔다.
+export const nextRate = (rate: number, direction: 1 | -1) =>
+  (direction > 0 ? rates.find((step) => step > rate) : rates.findLast((step) => step < rate)) ?? rate;
+
+// 0.05를 거듭 더하면 1.0000000000000002처럼 어긋나므로 정수 칸으로 계산한다.
+export const fineRate = (rate: number, direction: 1 | -1) =>
+  Math.min(rates[rates.length - 1], Math.max(rates[0], (Math.round(rate * fineStepsPerRate) + direction) / fineStepsPerRate));
 
 export const api = {
   takeStartup: () => invoke<{ warnings: string[]; opened: string | null }>("take_startup"),

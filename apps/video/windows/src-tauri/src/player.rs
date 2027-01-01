@@ -23,7 +23,7 @@ const EOF: u64 = 3;
 
 const SAVE_EVERY: Duration = Duration::from_secs(2);
 const TIME_EVENT_EVERY: Duration = Duration::from_millis(200);
-pub const RATES: [f64; 6] = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+const RATE_RANGE: std::ops::RangeInclusive<f64> = 0.25..=4.0;
 const MAX_DELAY_MS: i64 = 60_000;
 const SUBTITLE_SIZES: std::ops::RangeInclusive<u32> = 12..=40;
 
@@ -526,7 +526,7 @@ impl Player {
     }
 
     pub fn set_rate(&self, rate: f64) {
-        if !RATES.contains(&rate) {
+        if !RATE_RANGE.contains(&rate) {
             return;
         }
         self.controls.lock().unwrap().rate = rate;
