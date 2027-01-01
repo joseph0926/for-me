@@ -1,0 +1,182 @@
+{
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "phone",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "states": [
+    {
+      "id": "a",
+      "label": "사진과 판 바꾸기",
+      "path": "/",
+      "steps": [
+        {
+          "wait": 450
+        },
+        {
+          "expect": {
+            "selector": "#model"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "label": "불투명도와 단독 보기",
+      "path": "/",
+      "steps": [
+        {
+          "wait": 450
+        },
+        {
+          "click": {
+            "selector": "[data-ref='0']"
+          }
+        },
+        {
+          "expect": {
+            "selector": "#refValue:has-text('0%')"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "label": "확대와 이동",
+      "path": "/",
+      "steps": [
+        {
+          "wait": 450
+        },
+        {
+          "click": {
+            "selector": "[data-view=eyes]"
+          }
+        },
+        {
+          "expect": {
+            "selector": "[data-view=eyes][aria-pressed=true]"
+          }
+        }
+      ]
+    },
+    {
+      "id": "d",
+      "label": "펜과 화살표",
+      "path": "/",
+      "steps": [
+        {
+          "wait": 450
+        },
+        {
+          "click": {
+            "selector": "[data-mode=arrow]"
+          }
+        },
+        {
+          "expect": {
+            "selector": "[data-mode=arrow][aria-pressed=true]"
+          }
+        }
+      ]
+    },
+    {
+      "id": "e",
+      "label": "지우개와 되돌리기",
+      "path": "/",
+      "steps": [
+        {
+          "wait": 450
+        },
+        {
+          "click": {
+            "selector": "[data-mode=erase]"
+          }
+        },
+        {
+          "expect": {
+            "selector": "[data-mode=erase][aria-pressed=true]"
+          }
+        }
+      ]
+    },
+    {
+      "id": "f",
+      "label": "표시 숨기기와 전체 지우기",
+      "path": "/",
+      "steps": [
+        {
+          "wait": 450
+        },
+        {
+          "click": {
+            "selector": "#showInk"
+          }
+        },
+        {
+          "expect": {
+            "selector": "#showInk[aria-label*='보이기']"
+          }
+        }
+      ]
+    },
+    {
+      "id": "g",
+      "label": "메모와 복구",
+      "path": "/",
+      "steps": [
+        {
+          "wait": 450
+        },
+        {
+          "fill": {
+            "selector": "#note"
+          },
+          "value": "확인"
+        },
+        {
+          "expect": {
+            "selector": "#count:has-text('2 / 300')"
+          }
+        }
+      ]
+    },
+    {
+      "id": "h",
+      "label": "그림으로 저장",
+      "path": "/",
+      "steps": [
+        {
+          "wait": 450
+        },
+        {
+          "expect": {
+            "selector": "#savePng"
+          }
+        }
+      ]
+    },
+    {
+      "id": "i",
+      "label": "편집본으로 저장",
+      "path": "/",
+      "steps": [
+        {
+          "wait": 450
+        },
+        {
+          "expect": {
+            "selector": "#savePage"
+          }
+        }
+      ]
+    }
+  ]
+}
