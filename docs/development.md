@@ -199,6 +199,8 @@ node scripts/todos.mjs --close-behind
 - 버전을 올릴 때는 `.node-version` 세 개와 각 앱의 `packageManager`를 한 변경에서 함께 바꾸고, pnpm을 쓰는 앱마다 설치와 자동 검사를 실행합니다. lockfile에서는 pnpm 버전 부분만 바뀌어야 합니다.
 - 새 Node 버전은 개발 머신마다 직접 설치합니다.
 
+새 웹 앱에서 버전 정보가 부족해 `pnpm install --offline`이 실패하면 패키지 버전을 바꾸기 전에 두 가지를 따로 확인합니다. 앱에 설치할 버전을 고정하는 `pnpm-lock.yaml`이 있는지, 로컬 보관함에 해당 버전의 설치 허용 여부를 판단할 정책 자료가 있는지 확인합니다. 패키지 파일이 있어도 이 자료는 없을 수 있습니다.
+
 Node와 pnpm을 실행하는 도구는 머신마다 다릅니다. 그 머신이 쓰는 도구의 항목을 따릅니다.
 
 - fnm과 전역 pnpm: 새 버전은 `fnm install <버전>`으로 설치하고 pnpm은 `pnpm <명령>`으로 실행합니다. fnm은 앱 폴더의 `package.json`에 `engines.node`가 있으면 상위 폴더의 `.node-version`보다 그 범위를 먼저 쓰므로, 루트 파일 하나로 대신하지 않습니다. 설치하지 않은 버전을 가리키는 `.node-version`이 있으면 fnm이 오류를 내고 기존 버전을 계속 씁니다.
