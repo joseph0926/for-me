@@ -64,6 +64,19 @@ internal class SyncFrameFinder(private val resolver: ContentResolver, private va
         }
     }
 
+    /** [targetMs]까지의 마지막 기준 장면. 그 시각을 다시 넣어도 같은 장면을 찾는다. 없으면 null이다. */
+    suspend fun findAtOrBefore(targetMs: Long): Long? = withContext(Dispatchers.IO) {
+        file.withLock {
+            if (closed) return@withLock null
+            val source = extractor ?: openVideoTrack(resolver, uri)?.also { extractor = it } ?: return@withLock null
+            try {
+                source.syncFrameAtOrBefore(targetMs * 1000)?.let(::frameMs)
+            } catch (_: RuntimeException) {
+                null
+            }
+        }
+    }
+
     /** 진행 중인 조회가 끝난 뒤 닫는다. 화면을 닫는 쪽은 기다리지 않는다. */
     fun close() {
         CoroutineScope(Dispatchers.IO).launch {
@@ -76,9 +89,27 @@ internal class SyncFrameFinder(private val resolver: ContentResolver, private va
     }
 }
 
+/**
+ * 고른 영상 트랙에서 [targetUs]까지의 마지막 기준 장면 시각. 읽기 위치도 옮긴다.
+ * Android는 Opus 소리가 든 WebM에서 목표를 0.08초 앞당겨 찾으므로, 기준 장면 바로 뒤를 목표로 주면 그 앞의
+ * 기준 장면으로 간다. 그래서 목표를 넘는 장면이 나올 때까지 읽으며 더 가까운 기준 장면이 있는지 확인한다.
+ */
+internal fun MediaExtractor.syncFrameAtOrBefore(targetUs: Long): Long? {
+    seekTo(targetUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+    var found: Long? = null
+    while (sampleTrackIndex >= 0 && sampleTime <= targetUs) {
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) found = sampleTime
+        advance()
+    }
+    return found
+}
+
+// 밀리초를 올려야 그 시각을 다시 목표로 줄 때 장면이 목표 안에 든다.
+private fun frameMs(timeUs: Long) = (timeUs + 999) / 1000
+
 private fun MediaExtractor.syncFrameMs(targetMs: Long, mode: Int): Long {
     seekTo(targetMs * 1000, mode)
     val timeUs = sampleTime
     if (timeUs < 0 || sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC == 0) return -1
-    return (timeUs + 999) / 1000
+    return frameMs(timeUs)
 }

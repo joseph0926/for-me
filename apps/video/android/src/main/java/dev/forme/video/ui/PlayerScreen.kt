@@ -1,6 +1,10 @@
 package dev.forme.video.ui
 
 import dev.forme.video.data.DeleteVideo
+import dev.forme.video.player.ClipContainer
+import dev.forme.video.player.ClipSupport
+import dev.forme.video.player.SyncFrameFinder
+import dev.forme.video.player.readClipSupport
 import dev.forme.video.VideoRemovalModel
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -40,10 +44,13 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -58,6 +65,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -65,18 +73,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.forme.video.R
+import dev.forme.video.ClipRequest
 import dev.forme.video.VideoSelection
 import dev.forme.video.VideoViewModel
-import dev.forme.video.player.PLAYBACK_RATES
 import dev.forme.video.player.PlaybackStartup
 import dev.forme.video.player.VideoScale
 import dev.forme.video.player.VlcPlayback
-import dev.forme.video.player.formatPlaybackRate
-import dev.forme.video.player.stepPlaybackRate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.videolan.libvlc.util.VLCVideoLayout
 
 @Composable
@@ -87,6 +94,7 @@ internal fun PlayerScreen(
     openFile: () -> Unit,
     modifier: Modifier,
     removal: VideoRemovalModel,
+    saveClips: (ClipRequest) -> Unit,
     closeLabel: Int = R.string.back_to_list,
 ) {
     val context = LocalContext.current
@@ -167,6 +175,12 @@ internal fun PlayerScreen(
     var resumePosition by remember { mutableStateOf<Long?>(null) }
     var showLoading by remember { mutableStateOf(false) }
     var loadingShownAt by remember { mutableLongStateOf(0) }
+    var speedPanel by remember { mutableStateOf(false) }
+    val draft = remember(selection.sequence) { ClipDraft() }
+    // 값이 있으면 편집 중이다. 원본을 다시 압축하지 않고 담을 수 있는 파일 형식이다.
+    var clipContainer by remember(selection.sequence) { mutableStateOf<ClipContainer?>(null) }
+    val editing = clipContainer != null
+    var clipNotice by remember { mutableStateOf<Int?>(null) }
     val touchControls = {
         controlsVisible = true
         dragPreviewOnly = false
@@ -202,20 +216,60 @@ internal fun PlayerScreen(
             if (!seeking) dragPreviewOnly = false
         }
     }
-    LaunchedEffect(state.playing, interactionVersion, seeking, touchExploration) {
-        if (state.playing && !seeking && !touchExploration && controlsVisible) {
+    LaunchedEffect(state.playing, interactionVersion, seeking, touchExploration, speedPanel, editing) {
+        if (state.playing && !seeking && !touchExploration && !speedPanel && !editing && controlsVisible) {
             delay(2_000)
             controlsVisible = false
         }
     }
 
+    val editScope = rememberCoroutineScope()
+    val clipFrames = remember(playback, editing) {
+        if (editing) SyncFrameFinder(context.contentResolver, selection.accessUri) else null
+    }
+    DisposableEffect(clipFrames) { onDispose { clipFrames?.close() } }
+    val clipFileName = stringResource(R.string.clip_file_name, title.substringBeforeLast('.'),
+        (clipContainer ?: ClipContainer.Mp4).extension)
+    clipNotice?.let { ClipNotice(it) { clipNotice = null } }
+    val clipPlayer = remember(playback) {
+        object : ClipPlayer {
+            override val positionMs get() = playback.positionMs
+            override val durationMs get() = playback.state.durationMs
+            override val ended get() = playback.state.ended
+            override fun pause() {
+                if (selection.wantsToPlay) playback.togglePlayback()
+            }
+            override fun preview(positionMs: Long) {
+                resumePosition = null
+                playback.previewSeek(positionMs)
+            }
+            override fun finishPreview() = playback.finishSeek()
+        }
+    }
+    // 편집 화면이 비워 둔 영상 자리. 편집하지 않을 때는 화면 전체를 쓴다.
+    var videoSlot by remember { mutableStateOf<Rect?>(null) }
+    val videoArea = videoSlot?.takeIf { editing }?.let { slot ->
+        Modifier.layout { measurable, constraints ->
+            val placed = measurable.measure(Constraints.fixed(slot.width.roundToInt(), slot.height.roundToInt()))
+            layout(constraints.maxWidth, constraints.maxHeight) { placed.place(slot.left.roundToInt(), slot.top.roundToInt()) }
+        }
+    } ?: Modifier
+    BackHandler(enabled = !screenLocked && (speedPanel || editing)) {
+        if (speedPanel) speedPanel = false else clipContainer = null
+    }
+
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Box(modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize()) {
+            val changeRate = { rate: Float ->
+                touchControls()
+                model.playbackRate = rate
+                playback.setRate(rate)
+            }
             // 조작 표시와 회전으로 AndroidView를 교체하지 않는다.
             AndroidView(
                 factory = { viewContext -> VLCVideoLayout(viewContext).also(playback::attach) },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().then(videoArea),
                 update = { view ->
                     // 이동하는 동안 재생기가 잠깐 멈춰도 창 설정을 바꾸지 않도록 사용자가 정한 재생 의도를 따른다.
                     view.keepScreenOn = selection.wantsToPlay && state.error == null
@@ -245,7 +299,11 @@ internal fun PlayerScreen(
                 val displayedAspect = state.videoAspect.takeIf { model.videoScale == VideoScale.Fit }
                 // 영상을 누르면 조작만 보이거나 숨긴다. 재생과 일시정지는 가운데 버튼으로만 바꾼다.
                 val toggleControlsByTap = {
-                    if (controlsVisible && !touchExploration) controlsVisible = false else touchControls()
+                    when {
+                        speedPanel -> speedPanel = false
+                        controlsVisible && !touchExploration && !editing -> controlsVisible = false
+                        else -> touchControls()
+                    }
                 }
                 val seekByTap = { zone: TapZone ->
                     if (state.seekable && state.error == null) {
@@ -275,7 +333,7 @@ internal fun PlayerScreen(
                     }
                 }
                 // 화면 읽기 기능은 두 번 누르기를 선택으로 쓰고 조작을 늘 보여 주므로 아래 onClick으로 재생만 바꾼다.
-                Box(Modifier.matchParentSize()
+                Box(Modifier.matchParentSize().then(videoArea)
                     .pointerInput(tapsEnabled, displayedAspect) {
                         if (tapsEnabled) detectTapGestures { offset ->
                             val video = fittedVideoSize(size.width.toFloat(), size.height.toFloat(), displayedAspect)
@@ -337,9 +395,67 @@ internal fun PlayerScreen(
                             true
                         } else disabled()
                     })
-                SeekFlashIndicator(seekFlash, displayedAspect, Modifier.matchParentSize())
-                dragSeek?.let { DragSeekLabel(it, Modifier.align(Alignment.Center)) }
-                PlaybackControlsOverlay(controlsVisible, Modifier.matchParentSize()) {
+                SeekFlashIndicator(seekFlash, displayedAspect, Modifier.matchParentSize().then(videoArea))
+                dragSeek?.let { drag ->
+                    Box(Modifier.matchParentSize().then(videoArea)) { DragSeekLabel(drag, Modifier.align(Alignment.Center)) }
+                }
+                // 탐색 중 엔진이 잠깐 멈춰도 사용자가 정한 재생 의도의 아이콘을 유지한다.
+                val transport = @Composable { playSize: Dp ->
+                    val canSkip = state.seekable && !seeking && state.error == null
+                    SkipButton(R.string.skip_back, R.drawable.ic_skip_back, canSkip) {
+                        touchControls()
+                        resumePosition = null
+                        playback.skipBy(-SEEK_STEP_SECONDS * 1_000L)
+                    }
+                    PlayButton(centerIcon, playLabel, enabled = !state.loading && !seeking, playSize) {
+                        touchControls()
+                        playback.togglePlayback()
+                    }
+                    SkipButton(R.string.skip_forward, R.drawable.ic_skip_forward, canSkip) {
+                        touchControls()
+                        resumePosition = null
+                        playback.skipBy(SEEK_STEP_SECONDS * 1_000L)
+                    }
+                }
+                val seekBar = @Composable { barModifier: Modifier ->
+                    // 숨은 동안 재생 시간 변경으로 슬라이더와 시간 문구를 매번 갱신하지 않는다.
+                    val hiddenPosition = remember(controlsVisible) {
+                        Snapshot.withoutReadObservation { playback.positionMs }
+                    }
+                    SeekBar(
+                        position = {
+                            dragSeek?.targetMs
+                                ?: seekBarPosition(if (controlsVisible) playback.positionMs else hiddenPosition, state.durationMs)
+                        },
+                        durationMs = state.durationMs,
+                        enabled = state.seekable && state.durationMs > 0 && state.error == null,
+                        onSeek = { positionMs, tapped ->
+                            seeking = true
+                            resumePosition = null
+                            touchControls()
+                            playback.seekFromBar(positionMs, tapped && !touchExploration)
+                        },
+                        onSeekFinished = {
+                            playback.finishSeek()
+                            seeking = false
+                            touchControls()
+                        },
+                        modifier = barModifier,
+                        clips = if (editing) draft.ranges else emptyList(),
+                    )
+                }
+                val container = clipContainer
+                if (container != null) ClipEditor(draft, clipPlayer, selection.accessUri, state.videoAspect, landscape,
+                    findStart = { clipFrames?.findAtOrBefore(it) },
+                    startMissing = { clipNotice = R.string.clip_start_missing },
+                    close = { clipContainer = null },
+                    save = {
+                        clipPlayer.pause()
+                        saveClips(ClipRequest(selection.accessUri, container, draft.ranges, clipFileName))
+                    },
+                    placeVideo = { videoSlot = it }, seekBar = { seekBar(Modifier) }, transport = { transport(48.dp) },
+                    modifier = Modifier.matchParentSize())
+                else PlaybackControlsOverlay(controlsVisible, Modifier.matchParentSize()) {
                     // 재생바를 끌거나 두 번 눌러 이동하는 동안에는 덮개를 옅게 하고 재생바와 시간만 남긴다.
                     // 숨긴 상태에서 끈 미리보기는 사라지는 동안에도 다른 조작을 드러내지 않는다.
                     val chromeHidden = seeking || seekFlash != null || dragPreviewOnly
@@ -386,40 +502,12 @@ internal fun PlayerScreen(
                                     Icon(painterResource(R.drawable.ic_folder), stringResource(R.string.open_video))
                                 }
                             }
+                        }
+                        if (!chromeHidden) {
                             Row(modifier = Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                                // 탐색 중 엔진이 잠깐 멈춰도 사용자가 정한 재생 의도의 아이콘을 유지한다.
-                                SkipButton(R.string.skip_back, R.drawable.ic_skip_back,
-                                    state.seekable && !seeking && state.error == null) {
-                                    touchControls()
-                                    resumePosition = null
-                                    playback.skipBy(-SEEK_STEP_SECONDS * 1_000L)
-                                }
-                                VideoIconButton(
-                                    onClick = { touchControls(); playback.togglePlayback() },
-                                    enabled = !state.loading && !seeking,
-                                    modifier = Modifier.size(64.dp)
-                                        .semantics { contentDescription = playLabel },
-                                ) {
-                                    Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.18f), CircleShape),
-                                        contentAlignment = Alignment.Center) {
-                                        AnimatedContent(centerIcon, transitionSpec = {
-                                            (fadeIn(tween(200, easing = VideoEasing)) +
-                                                scaleIn(tween(200, easing = VideoEasing), initialScale = 0.5f)) togetherWith
-                                                (fadeOut(tween(200, easing = VideoEasing)) +
-                                                    scaleOut(tween(200, easing = VideoEasing), targetScale = 0.5f))
-                                        }, label = "playIcon") { icon ->
-                                            Icon(painterResource(icon), null, Modifier.size(30.dp))
-                                        }
-                                    }
-                                }
-                                SkipButton(R.string.skip_forward, R.drawable.ic_skip_forward,
-                                    state.seekable && !seeking && state.error == null) {
-                                    touchControls()
-                                    resumePosition = null
-                                    playback.skipBy(SEEK_STEP_SECONDS * 1_000L)
-                                }
-                            }
+                                horizontalArrangement = Arrangement.spacedBy(28.dp)) { transport(64.dp) }
+                        }
+                        if (!chromeHidden) {
                             // 끝까지 본 영상이 폴더 목록에서 연 것이면 같은 폴더의 다음 영상을 다시 보기 아래에 둔다.
                             val nextVideo = selection.queue?.next
                             if (state.ended && nextVideo != null) {
@@ -434,53 +522,54 @@ internal fun PlayerScreen(
                                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                            VideoScaleButton(
-                                scale = model.videoScale,
-                                enabled = !seeking && state.error == null,
-                                change = {
+                            Column(Modifier.align(Alignment.CenterStart).safeDrawingPadding().padding(start = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                VideoScaleButton(
+                                    scale = model.videoScale,
+                                    enabled = !seeking && state.error == null,
+                                    change = {
+                                        touchControls()
+                                        val next = model.videoScale.next
+                                        model.changeVideoScale(next)
+                                        playback.setVideoScale(next)
+                                    },
+                                )
+                                EdgeTextButton(stringResource(R.string.clip_edit), stringResource(R.string.clip_open_editor),
+                                    enabled = state.seekable && !seeking && state.error == null) {
                                     touchControls()
-                                    val next = model.videoScale.next
-                                    model.changeVideoScale(next)
-                                    playback.setVideoScale(next)
-                                },
-                                modifier = Modifier.align(Alignment.CenterStart).safeDrawingPadding().padding(start = 4.dp),
-                            )
+                                    if (selection.wantsToPlay) playback.togglePlayback()
+                                    editScope.launch {
+                                        when (val support = readClipSupport(context.contentResolver, selection.accessUri,
+                                            playback.audioTrackCount())) {
+                                            is ClipSupport.Ready -> {
+                                                speedPanel = false
+                                                clipContainer = support.container
+                                            }
+                                            is ClipSupport.Unsupported -> clipNotice = support.message
+                                        }
+                                    }
+                                }
+                            }
                             SpeedControls(
                                 rate = model.playbackRate,
                                 enabled = !seeking && state.error == null,
-                                changeRate = {
+                                panelOpen = speedPanel,
+                                changeRate = changeRate,
+                                togglePanel = {
                                     touchControls()
-                                    model.playbackRate = it
-                                    playback.setRate(it)
+                                    speedPanel = !speedPanel
                                 },
                                 modifier = Modifier.align(Alignment.CenterEnd).safeDrawingPadding().padding(end = 4.dp),
                             )
+                            if (speedPanel) {
+                                SpeedPanel(model.playbackRate, changeRate, landscape, Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
+                                    .padding(start = 16.dp, end = 16.dp, bottom = if (landscape) 16.dp else 76.dp)
+                                    .widthIn(max = if (landscape) 680.dp else 480.dp))
+                            }
                         }
-                        // 숨은 동안 재생 시간 변경으로 슬라이더와 시간 문구를 매번 갱신하지 않는다.
-                        val hiddenPosition = remember(controlsVisible) {
-                            Snapshot.withoutReadObservation { playback.positionMs }
-                        }
-                        SeekBar(
-                            position = {
-                                dragSeek?.targetMs
-                                    ?: seekBarPosition(if (controlsVisible) playback.positionMs else hiddenPosition, state.durationMs)
-                            },
-                            durationMs = state.durationMs,
-                            enabled = state.seekable && state.durationMs > 0 && state.error == null,
-                            onSeek = { positionMs, tapped ->
-                                seeking = true
-                                resumePosition = null
-                                touchControls()
-                                playback.seekFromBar(positionMs, tapped && !touchExploration)
-                            },
-                            onSeekFinished = {
-                                playback.finishSeek()
-                                seeking = false
-                                touchControls()
-                            },
-                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().safeDrawingPadding()
-                                .padding(horizontal = if (landscape) 24.dp else 16.dp, vertical = 16.dp),
-                        )
+                        // 낮은 가로 화면에서는 배속 조절판이 가운데 버튼을 가리지 않게 재생바 자리를 쓴다.
+                        if (!(speedPanel && landscape)) seekBar(Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
+                            .padding(horizontal = if (landscape) 24.dp else 16.dp, vertical = 16.dp))
                     }
                 }
                 androidx.compose.animation.AnimatedVisibility(
@@ -506,7 +595,10 @@ internal fun PlayerScreen(
                     }
                 }
             }
-            ExternalSubtitle(playback, controlsVisible && !screenLocked, model.playbackRate, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
+            Box(Modifier.matchParentSize().then(videoArea)) {
+                ExternalSubtitle(playback, controlsVisible && !screenLocked && !editing, model.playbackRate,
+                    Modifier.align(Alignment.BottomCenter).then(if (editing) Modifier else Modifier.safeDrawingPadding()))
+            }
             if (state.error == R.string.audio_focus_failed) {
                 Text(stringResource(R.string.audio_focus_failed), color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.align(Alignment.Center).padding(24.dp)
@@ -653,12 +745,16 @@ private class EdgeArcShape(private val left: Boolean) : Shape {
 
 /** 왼쪽 가장자리의 화면 모드. 누를 때마다 맞춤, 채우기, 늘이기 순서로 바뀐다. */
 @Composable
-private fun VideoScaleButton(scale: VideoScale, enabled: Boolean, change: () -> Unit, modifier: Modifier) {
+private fun VideoScaleButton(scale: VideoScale, enabled: Boolean, change: () -> Unit) {
     val label = stringResource(scale.label)
-    val changeLabel = stringResource(R.string.video_scale_change, label, stringResource(scale.next.label))
-    Box(modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-        .clickable(enabled = enabled, role = Role.Button, onClickLabel = changeLabel, onClick = change)
-        .clearAndSetSemantics { contentDescription = changeLabel },
+    EdgeTextButton(label, stringResource(R.string.video_scale_change, label, stringResource(scale.next.label)), enabled, change)
+}
+
+@Composable
+private fun EdgeTextButton(label: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+        .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick)
+        .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center) {
         Text(label, color = Color.White, style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.background(Color.Black.copy(alpha = 0.4f), CircleShape)
@@ -666,40 +762,20 @@ private fun VideoScaleButton(scale: VideoScale, enabled: Boolean, change: () -> 
     }
 }
 
-/** 오른쪽 가장자리에 빠르게, 현재 속도(누르면 1배), 느리게를 세로로 둔다. */
+/** 가운데 재생, 일시정지, 다시 보기 버튼. 아이콘만 부드럽게 바꾼다. */
 @Composable
-private fun SpeedControls(rate: Float, enabled: Boolean, changeRate: (Float) -> Unit, modifier: Modifier) {
-    val rateText = formatPlaybackRate(rate)
-    val resetLabel = stringResource(R.string.speed_reset, rateText)
-    val changed = rate != 1f
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        SpeedStepButton(R.drawable.ic_add, R.string.speed_faster, enabled && rate < PLAYBACK_RATES.last()) {
-            changeRate(stepPlaybackRate(rate, 1))
-        }
-        Box(Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = resetLabel) { changeRate(1f) }
-            .clearAndSetSemantics { contentDescription = resetLabel },
+private fun PlayButton(icon: Int, label: String, enabled: Boolean, size: Dp, onClick: () -> Unit) {
+    VideoIconButton(onClick, Modifier.size(size).semantics { contentDescription = label }, enabled = enabled) {
+        Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.18f), CircleShape),
             contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.speed_value, rateText),
-                color = if (changed) MaterialTheme.colorScheme.onPrimary else Color.White,
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                modifier = Modifier
-                    .background(if (changed) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.4f),
-                        CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 3.dp))
-        }
-        SpeedStepButton(R.drawable.ic_remove, R.string.speed_slower, enabled && rate > PLAYBACK_RATES.first()) {
-            changeRate(stepPlaybackRate(rate, -1))
-        }
-    }
-}
-
-@Composable
-private fun SpeedStepButton(icon: Int, label: Int, enabled: Boolean, onClick: () -> Unit) {
-    VideoIconButton(onClick, Modifier.size(48.dp), enabled = enabled) {
-        Box(Modifier.size(36.dp).background(Color.Black.copy(alpha = 0.4f), CircleShape),
-            contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), stringResource(label), Modifier.size(20.dp))
+            AnimatedContent(icon, transitionSpec = {
+                (fadeIn(tween(200, easing = VideoEasing)) +
+                    scaleIn(tween(200, easing = VideoEasing), initialScale = 0.5f)) togetherWith
+                    (fadeOut(tween(200, easing = VideoEasing)) +
+                        scaleOut(tween(200, easing = VideoEasing), targetScale = 0.5f))
+            }, label = "playIcon") { shown ->
+                Icon(painterResource(shown), null, Modifier.size(size * 0.47f))
+            }
         }
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -30,9 +31,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.forme.video.R
+import dev.forme.video.player.ClipRange
 
 /** 재생 중에는 시간 문구가 바뀔 때만 재생바를 다시 그린다. 3분보다 짧은 영상은 손잡이가 뛰어 보이지 않게 더 자주 그린다. */
 internal fun seekBarPosition(positionMs: Long, durationMs: Long): Long {
@@ -49,6 +52,7 @@ internal fun SeekBar(
     onSeek: (positionMs: Long, tapped: Boolean) -> Unit,
     onSeekFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    clips: List<ClipRange> = emptyList(),
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     var tapping by remember { mutableStateOf(false) }
@@ -97,21 +101,16 @@ internal fun SeekBar(
                     contentDescription = seekLabel
                     stateDescription = timeText
                 },
-                thumb = {
-                    Box(Modifier.size(thumbSize).background(
-                        colors.primary.copy(alpha = if (enabled) 1f else 0.4f), CircleShape))
-                },
+                thumb = { SliderThumb(thumbSize, enabled) },
                 track = { slider ->
-                    Canvas(Modifier.fillMaxWidth().height(thickness)) {
-                        val share = (slider.value / maximum).coerceIn(0f, 1f)
-                        val start = if (layoutDirection == LayoutDirection.Rtl) size.width else 0f
-                        val end = if (layoutDirection == LayoutDirection.Rtl) 0f else size.width
-                        val centerY = size.height / 2
-                        drawLine(colors.outline.copy(alpha = if (enabled) 1f else 0.4f),
-                            Offset(start, centerY), Offset(end, centerY), size.height, StrokeCap.Round)
-                        if (share > 0f) drawLine(colors.primary.copy(alpha = if (enabled) 1f else 0.4f),
-                            Offset(start, centerY), Offset(start + (end - start) * share, centerY),
-                            size.height, StrokeCap.Round)
+                    SliderTrack((slider.value / maximum).coerceIn(0f, 1f), thickness, enabled) { start, end ->
+                        // 편집에서 고른 구간은 재생한 부분과 구분되게 막대 위쪽에 두껍게 얹는다.
+                        clips.forEach { clip ->
+                            val from = start + (end - start) * (clip.startMs / maximum).coerceIn(0f, 1f)
+                            val to = start + (end - start) * (clip.endMs / maximum).coerceIn(0f, 1f)
+                            val above = size.height / 2 - 9.dp.toPx()
+                            drawLine(colors.primary, Offset(from, above), Offset(to, above), 4.dp.toPx())
+                        }
                     }
                 },
             )
@@ -130,6 +129,29 @@ internal fun SeekBar(
         }
         Text(totalTime, style = timeStyle, textAlign = TextAlign.End,
             modifier = Modifier.width(timeWidth).clearAndSetSemantics {})
+    }
+}
+
+@Composable
+internal fun SliderThumb(size: Dp, enabled: Boolean = true) {
+    Box(Modifier.size(size).background(
+        MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.4f), CircleShape))
+}
+
+/** 가는 막대에 [share]만큼 밝게 채운다. [drawAbove]는 글 방향을 반영한 막대의 시작과 끝 x를 받는다. */
+@Composable
+internal fun SliderTrack(share: Float, thickness: Dp, enabled: Boolean = true,
+    drawAbove: DrawScope.(start: Float, end: Float) -> Unit = { _, _ -> }) {
+    val colors = MaterialTheme.colorScheme
+    Canvas(Modifier.fillMaxWidth().height(thickness)) {
+        val start = if (layoutDirection == LayoutDirection.Rtl) size.width else 0f
+        val end = if (layoutDirection == LayoutDirection.Rtl) 0f else size.width
+        val centerY = size.height / 2
+        drawLine(colors.outline.copy(alpha = if (enabled) 1f else 0.4f),
+            Offset(start, centerY), Offset(end, centerY), size.height, StrokeCap.Round)
+        if (share > 0f) drawLine(colors.primary.copy(alpha = if (enabled) 1f else 0.4f),
+            Offset(start, centerY), Offset(start + (end - start) * share, centerY), size.height, StrokeCap.Round)
+        drawAbove(start, end)
     }
 }
 

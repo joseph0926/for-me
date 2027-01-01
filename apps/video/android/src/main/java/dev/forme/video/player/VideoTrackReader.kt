@@ -6,6 +6,12 @@ import android.media.MediaFormat
 import android.net.Uri
 import java.io.IOException
 
+internal fun MediaExtractor.trackMime(track: Int): String =
+    getTrackFormat(track).getString(MediaFormat.KEY_MIME).orEmpty()
+
+internal fun MediaExtractor.firstVideoTrack(): Int? =
+    (0 until trackCount).firstOrNull { trackMime(it).startsWith("video/") }
+
 /** 첫 영상 트랙을 고른 채로 연다. Android가 파일이나 트랙을 읽지 못하면 null이다. 연 쪽이 release를 부른다. */
 internal fun openVideoTrack(resolver: ContentResolver, uri: Uri): MediaExtractor? {
     val extractor = MediaExtractor()
@@ -15,10 +21,7 @@ internal fun openVideoTrack(resolver: ContentResolver, uri: Uri): MediaExtractor
         resolver.openFileDescriptor(uri, "r")?.use { fd ->
             extractor.setDataSource(fd.fileDescriptor)
         } ?: return null
-        val track = (0 until extractor.trackCount).firstOrNull {
-            extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
-        } ?: return null
-        extractor.selectTrack(track)
+        extractor.selectTrack(extractor.firstVideoTrack() ?: return null)
         opened = true
         extractor
     } catch (_: IOException) {

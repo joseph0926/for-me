@@ -21,10 +21,15 @@ import dev.forme.video.data.QueuedVideo
 import dev.forme.video.data.folderQueue
 import dev.forme.video.data.keepDocumentAccess
 import dev.forme.video.data.readVideoFolder
+import dev.forme.video.player.ClipContainer
+import dev.forme.video.player.ClipRange
+import dev.forme.video.player.ClipTargetExistsException
 import dev.forme.video.player.VideoScale
+import dev.forme.video.player.exportClips
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +50,15 @@ class VideoSelection(
     var wantsToPlay by mutableStateOf(true)
     var queue by mutableStateOf(queue)
         internal set
+}
+
+/** 새 영상으로 저장할 내용. 저장할 곳을 고르는 동안과 실패한 뒤 다시 저장할 때까지 쓴다. */
+internal data class ClipRequest(val source: Uri, val container: ClipContainer, val clips: List<ClipRange>, val fileName: String)
+
+internal sealed interface ClipSave {
+    data class Running(val percent: Int) : ClipSave
+    data class Saved(val uri: Uri) : ClipSave
+    data class Failed(val message: Int) : ClipSave
 }
 
 class VideoViewModel(application: Application, saved: SavedStateHandle) : AndroidViewModel(application) {
@@ -68,6 +82,12 @@ class VideoViewModel(application: Application, saved: SavedStateHandle) : Androi
     /** 모든 영상에 쓰는 화면 모드. 앱을 다시 시작해도 유지한다. */
     var videoScale by mutableStateOf(VideoScale.fromStored(playerSettings.getString(VIDEO_SCALE_KEY, null)))
         private set
+
+    /** 구간을 이어 새 영상으로 저장하는 작업. 화면을 돌리거나 다른 앱에 다녀와도 이어진다. */
+    internal var clipSave by mutableStateOf<ClipSave?>(null)
+        private set
+    internal var clipRequest: ClipRequest? = null
+    private var clipJob: Job? = null
 
     init {
         saved.get<Bundle>(PAUSED_SCREEN)?.let(::restorePausedScreen)
@@ -122,6 +142,39 @@ class VideoViewModel(application: Application, saved: SavedStateHandle) : Androi
             val restored = folderQueue(queue.tree, queue.directoryId, listing.entries, id)
             if (restored.current != null) current.queue = restored
         }
+    }
+
+    internal fun saveClips(target: Uri) {
+        val (source, container, clips) = clipRequest ?: return
+        if (clipJob?.isActive == true) return
+        clipSave = ClipSave.Running(0)
+        clipJob = viewModelScope.launch {
+            clipSave = try {
+                exportClips(getApplication<Application>().contentResolver, source, target, container, clips) { percent ->
+                    // 취소한 뒤 늦게 도착한 진행률이 닫은 창을 다시 띄우지 않게 한다.
+                    viewModelScope.launch { if (clipSave is ClipSave.Running) clipSave = ClipSave.Running(percent) }
+                }
+                ClipSave.Saved(target)
+            } catch (error: CancellationException) {
+                clipSave = null
+                throw error
+            } catch (_: ClipTargetExistsException) {
+                ClipSave.Failed(R.string.clip_target_exists)
+            } catch (_: IOException) {
+                ClipSave.Failed(R.string.clip_failed)
+            } catch (_: RuntimeException) {
+                // 저장 위치의 제공자나 Android의 파일 쓰기 기능이 거부하면 여러 종류의 예외가 난다.
+                ClipSave.Failed(R.string.clip_failed)
+            }
+        }
+    }
+
+    internal fun cancelClipSave() {
+        clipJob?.cancel()
+    }
+
+    internal fun dismissClipSave() {
+        clipSave = null
     }
 
     fun changeVideoScale(scale: VideoScale) {

@@ -24,6 +24,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.forme.video.ClipRequest
+import dev.forme.video.ClipSave
 import dev.forme.video.R
 import dev.forme.video.VideoViewModel
 import java.util.Locale
@@ -42,6 +44,13 @@ fun VideoApp(model: VideoViewModel, closeApp: (() -> Unit)? = null) {
         uri?.let { model.select(it, fromPicker = true) }
     }
     val openFile = { picker.launch(arrayOf("video/*", "application/octet-stream", "application/x-matroska")) }
+    val clipTarget = rememberLauncherForActivityResult(remember { ClipTargetContract() }) { target ->
+        target?.let(model::saveClips)
+    }
+    val saveClips = { request: ClipRequest ->
+        model.clipRequest = request
+        clipTarget.launch(request)
+    }
     BackHandler(enabled = selection != null) { model.closeVideo() }
     val activity = LocalActivity.current
     val view = LocalView.current
@@ -84,7 +93,7 @@ fun VideoApp(model: VideoViewModel, closeApp: (() -> Unit)? = null) {
                     // 재생 화면을 교차 전환하면 두 재생기가 동시에 열리므로 한 인스턴스만 유지한다.
                     key(current.sequence) {
                         PlayerScreen(current, model, current.savedTitle,
-                            openFile, Modifier.weight(1f), removal = removal,
+                            openFile, Modifier.weight(1f), removal = removal, saveClips = saveClips,
                             closeLabel = if (closeApp != null) R.string.close_video else R.string.back_to_list)
                     }
                 } else if (closeApp != null) {
@@ -99,6 +108,15 @@ fun VideoApp(model: VideoViewModel, closeApp: (() -> Unit)? = null) {
                 }
             }
             Box(Modifier.align(Alignment.BottomCenter)) { RemovalDialogs(removal) }
+            model.clipSave?.let { save ->
+                ClipSaveDialog(save, model::cancelClipSave, dismiss = model::dismissClipSave, retry = {
+                    model.dismissClipSave()
+                    model.clipRequest?.let(saveClips)
+                }, open = {
+                    model.dismissClipSave()
+                    if (save is ClipSave.Saved) model.select(save.uri, fromPicker = true)
+                })
+            }
         }
     }
 }
