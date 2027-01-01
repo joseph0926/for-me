@@ -16,7 +16,7 @@
 
 | 앱 | 폴더 | 대상 | 하는 일 |
 |---|---|---|---|
-| [장면](apps/video/README.md) | `apps/video` | Android, Windows, 이후 macOS | 영상과 자막을 열고 보던 위치에서 이어보며, 여러 편을 골라 지울 수 있습니다. |
+| [장면](apps/video/README.md) | `apps/video` | Android, Windows, 이후 macOS | 영상과 자막을 열고 보던 위치에서 이어보며, 여러 편을 골라 지울 수 있습니다. Android에서는 구간을 골라 새 영상으로 저장합니다. |
 | [Trackfold](apps/music/README.md) | `apps/music` | Android | 음악을 묶어 찾고 여러 곡을 재생 목록에 담습니다. |
 | [Stillfold](apps/gallery/README.md) | `apps/gallery` | Android, macOS, Windows | Android는 날짜별 보관함과 앨범을, Mac과 Windows는 폴더의 사진 훑기와 두 장 비교를 제공합니다. |
 | [Lineglow](apps/english/README.md) | `apps/english` | Android | 단어를 복습하고 짧은 글부터 독해를 연습합니다. |
